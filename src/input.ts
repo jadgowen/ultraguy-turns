@@ -59,7 +59,8 @@ const was = new Set<Button>();
 let wait = 0, padded = false;
 export function pollPad(dt: number): void {
   const p = navigator.getGamepads?.().find((g) => g?.connected);
-  if (!p) return;
+  // A pad's heard by every window there is. If you're off looking at another one, it isn't meant for this
+  if (!p || !document.hasFocus()) { if (was.size || padded) { was.forEach((b) => held.delete(b)); was.clear(); stick.x = stick.y = 0; padded = false; } return; }
   const now = new Set<Button>();
   p.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) now.add(PAD[i]); });
   const [x, y] = p.axes, live = Math.hypot(x, y) > 0.3;
