@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vitest run && vite build",
+    "deploy": "node scripts/deploy.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "balance": "BALANCE=1 vitest run tests/balance.test.ts --disable-console-intercept"

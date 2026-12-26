@@ -3,12 +3,15 @@
 An old-school role-playing game in the world of [Ultraguy](https://github.com/jadgowen/ultraguy): flat people, deep places, and
 everybody has to wait their go. TypeScript, Three.js and Vite, in the browser.
 
+**Play it:** https://turns.ultraguy.net/
+
 ```bash
 npm install
 npm run dev        # http://localhost:5177
 npm test
 npm run balance    # a bot plays through the fights, and says how they went
 npm run build
+npm run deploy     # builds, then publishes to turns.ultraguy.net (GitHub Pages, the gh-pages branch)
 ```
 
 **Playing:** arrows or WASD walk, ENTER (or SPACE) picks and talks, ESC backs out, M is the menu, Q and E spend a GO in a fight. Game
@@ -29,4 +32,4 @@ pads and touch work too.
 
 While it's being made: `?at=wood,16,60` starts somewhere, `?fight=tout,moth` starts a fight, `&lv=4` sets the level, `&flags=mayor,wood` what's happened, `&party=pip,rivet` who's with you, `&once=100` fills the bar.
 
-Fonts and libraries: [Three.js](https://threejs.org) (MIT) and Jersey 15 (SIL Open Font License); their notices are in `public/licenses/`.
+Fonts and libraries: [Three.js](https://threejs.org) (MIT, with Mapbox's Earcut inside it, ISC) and Jersey 15 (SIL Open Font License); their notices are in `public/licenses/`.
