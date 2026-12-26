@@ -20,7 +20,7 @@ export interface About {
 }
 const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
 const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
-const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.' };
+const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.', cull: 'A frame swings across them. Tap when it’s DEAD ON.', tock: 'The ring’s late. WAIT for it, and tap when it gets there.' };
 const bar = (n: number, x: number, k: string): string => `<div class="bar ${k === 'EN' ? 'en' : ''}"><span><small>${k}</small>${n}/${x}</span><i><u style="width:${(100 * n) / x}%"></u></i></div>`;
 const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 

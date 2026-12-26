@@ -32,10 +32,21 @@ export const struck = (off: number, k = 1): boolean => Math.abs(off) <= Math.min
 export const TUNES = [[230, 230], [230, 460], [460, 230], [460, 460]] as const;
 export const echoed = (off: number, k = 1): boolean => Math.abs(off) <= 105 * k;
 
-/** Whose attacks have a knack to them, so far. (CULL and TOCK's come with their chapters.) */
-export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet'];
+/** CULL: a frame that swings across and back, quicker each time. When it's dead on, from the start. */
+export const PASSES = [820, 1520, 2100] as const;
+/** Where the frame is, from -1 to 1: nought's dead on. */
+export function swing(t: number): number {
+  const i = Math.max(1, PASSES.findIndex((p) => t < p) < 0 ? PASSES.length - 1 : PASSES.findIndex((p) => t < p)), a = PASSES[i - 1], b = PASSES[i];
+  return Math.sin(((t - a) / (b - a) + i - 1) * Math.PI);
+}
+export const lined = (t: number, k = 1): number => { const d = Math.min(...PASSES.map((p) => Math.abs(t - p))) / k; return d <= 60 ? 3 : d <= 115 ? 2 : d <= 200 ? 1 : 0; };
+/** TOCK: the ring's late. It comes so far, hangs on for one of these, and then it comes the rest of the way. */
+export const HANGS = [380, 620, 900] as const, COMES = 420, REST = 520;
+
+/** Whose attacks have a knack to them. */
+export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock'];
 /** How much harder it hits. RIVET's is mostly in the GRIP: all three, and one more of it goes. */
 export const harder = (who: string, well = 0): number => 1 + well * (who === 'rivet' ? 0.08 : 0.15);
 
 /** From a foe setting off to it landing, by how it's acted out (src/battleScene.ts). */
-export const LEAD: Partial<Record<Look, number>> = { spores: 500, dust: 500, ticket: 180, revolve: 600 };
+export const LEAD: Partial<Record<Look, number>> = { spores: 500, dust: 500, ticket: 180, revolve: 600, cord: 110, ring: 110, cold: 780, wave: 300, scribble: 150, ink: 80, copy: 460, quake: 440 };

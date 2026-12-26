@@ -12,7 +12,7 @@ import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
-import { blows, clearRings, drawRings, guard, helped, hold, tune } from './ui/knack';
+import { blows, clearRings, drawRings, frame, guard, helped, hold, late, tune } from './ui/knack';
 import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
@@ -28,6 +28,8 @@ const teach = (what: string): readonly Line[] => {
     ultraguy: [['', `${thumb ? 'Put a thumb down, anywhere, and hold it.' : `Hold ${KEY.ok} down.`} Let go as the ring shuts, and it’s a better shot.`], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
     pip: [['pip', 'bwee, bwee, bwee.'], ['', `PIP says it. Then you say it back: ${thumb ? 'tap' : KEY.ok}, three times, with the same gaps.`]],
     rivet: [['rivet', 'Three good ones with the hammer, love. Each a bit sooner than the last.'], ['', `${press} each time the ring shuts. Get all three, and it knocks off one more bit of GRIP.`]],
+    cull: [['cull', 'I LINE THEM UP. THEY WILL NOT KEEP STILL. IT MAY BE ME THAT WILL NOT KEEP STILL.'], ['', `The frame swings across them, and back, and across. ${press} when it’s dead on. In the middle, everybody can see what it’s doing: it takes half as much again for a turn.`]],
+    tock: [['tock', 'I’m a bit... it’ll be along. Only it’s a bit...'], ['', `His ring stops half way. It’s late. Wait for it. ${press} when it does get there, and whoever it hits is as late as he is.`]],
   } as Record<string, readonly Line[]>)[what];
 };
 
@@ -214,6 +216,14 @@ export class BattleScene {
         noise(hit ? 'punch' : 'deflect', 0.9 + i * 0.2, hit ? 0.8 : 0.3);
         if (hit) for (const a of at) { this.fx.burst(this.mid(a), ['#ffffff', '#ffe0a0'], { n: 8 + i * 6, speed: 4 + i * 2 }); a.s.flash('#ffffff', 0.4); this.fx.shake = 0.15 + i * 0.12; }
       });
+    } else if (u.key === 'cull') {
+      me.pose = 'cast'; noise('rpgSpell', 0.8, 0.4);
+      well = await frame(spots, slack, (i) => noise('select', 0.8 + i * 0.2, 0.4));
+      noise(well ? 'deflect' : 'select', 1.4, 0.6);
+    } else if (u.key === 'tock') {
+      me.pose = 'cast'; noise('door', 1.5, 0.4);
+      well = await late(spots, slack, () => { noise('bell', 1.8, 0.35); });
+      if (well) noise('bell', 1 + well * 0.12, 0.7);
     } else {
       well = await tune(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.15 + me.s.mesh.position.y, 0))), slack, (i, mine, ok) => {
         me.pose = 'attack'; setTimeout(() => { me.pose = null; }, 110);

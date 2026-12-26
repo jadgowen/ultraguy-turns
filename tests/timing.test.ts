@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, type Command } from '../src/game/battle';
 import { join, newGame } from '../src/game/party';
-import { answer, landings, echoed, guarded, held, struck } from '../src/game/timing';
-import type { FoeId } from '../src/game/data';
+import { PASSES, answer, landings, echoed, guarded, held, lined, struck, swing } from '../src/game/timing';
+import { FOES, SKILLS, type FoeId, type Skill, type SkillId } from '../src/game/data';
 import { rng } from './bot';
 
 const fresh = (foe: FoeId = 'turnstile') => { const g = newGame(); join(g, 'pip'); join(g, 'rivet'); return new Battle(g, [foe], undefined, rng(3)); };
@@ -35,10 +35,14 @@ describe('pushing in', () => {
     expect(go('dodge').back).toBe(0);
     expect(go(null).back).toBeGreaterThan(0);
   });
-  it('isn’t in the other chapters yet', () => {
+  it('is in everything there is to fight', () => {
+    for (const id of Object.keys(FOES) as FoeId[]) {
+      expect(FOES[id].timed, id).toBe(true);
+      for (const [m] of [...FOES[id].moves, ...(FOES[id].later ?? [])]) { const s: Skill = SKILLS[m], w: Skill = s.winds ? SKILLS[s.winds as SkillId] : s; if (w.power) expect(w.back, `${id} ${m}`).toBeGreaterThanOrEqual(480); for (const b of w.beats ?? []) expect(b, m).toBeGreaterThanOrEqual(320); }
+    }
     const b = fresh('gull'), u = b.unit('rivet'), hp = u.hp;
     b.act(turnOf(b, 'foe0'), does('peck', 'rivet'), { guard: 'push' });
-    expect(u.hp).toBeLessThan(hp);
+    expect(u.hp).toBe(hp);
   });
 });
 describe('several blows', () => {
@@ -90,4 +94,8 @@ describe('how close is close enough', () => {
     expect(guarded(-120)).toBe('dodge'); expect(guarded(-120, 1.8)).toBe('push');
   });
   it('knows the top from nearly', () => { expect([0, -100, 200, 400].map((n) => held(n))).toEqual([3, 2, 1, 0]); expect(struck(90)).toBe(true); expect(struck(-150)).toBe(false); expect(echoed(100)).toBe(true); expect(echoed(160)).toBe(false); });
+  it('CULL’s frame is dead on when it says it is', () => {
+    for (const p of PASSES) { expect(Math.abs(swing(p))).toBeLessThan(1e-6); expect(lined(p)).toBe(3); }
+    expect(Math.abs(swing((PASSES[0] + PASSES[1]) / 2))).toBeCloseTo(1); expect(swing(0)).toBeLessThan(0.9); expect(lined((PASSES[0] + PASSES[1]) / 2)).toBe(0);
+  });
 });

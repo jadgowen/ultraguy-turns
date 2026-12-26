@@ -12,6 +12,7 @@ setInterval(() => {
     else if (word === 'LET GO') { if (scale <= 1.06) ug.lift(); }
     else if (!seen.has(r) && scale <= (hands === 'dodge' ? 1.42 : hands === 'early' ? 2.3 : 1.06)) { seen.add(r); ug.press('ok'); }
   }
+  const c = document.querySelector('.crop:not(.great, .good, .bad)'); if (c && !seen.has(c) && Math.abs(+/translateX\((-?[\d.e-]+)/.exec(c.lastChild.style.transform)?.[1]) < 0.35) { seen.add(c); ug.press('ok'); }
   if (t && !t.classList.contains('mine')) { const n = t.querySelectorAll('.on').length; if (n === 1 && demo.length !== 1) { demo = [now]; back = 0; } else if (n > demo.length) demo.push(now); }
   else if (t && demo.length === 3) { if (!back) back = now + 120; const n = t.querySelectorAll('.on, .off').length; if (n < 3 && now >= back + demo[n] - demo[0]) ug.press('ok'); }
 }, 4);

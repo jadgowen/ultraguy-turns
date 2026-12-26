@@ -10,7 +10,7 @@
 | 4 | THE BACK OF THE QUEUE | nobody. Then everybody | THE BACKLOG |
 | 5 | THE DESK | | NEXT (don't hit it: everybody WAITs, one after another) |
 
-**Timing** is in Chapter One only: dodging, PUSHING IN, and a knack each for ULTRAGUY, PIP and RIVET. A foe has it if it says `timed` in `data.ts`, and a
+**Timing** is in every fight: dodging, PUSHING IN, and a knack for each hero. Bosses get goes oftener the more of you there are (`pace` in `battle.ts`), each a bit softer, and can only be shoved so far between goes, so there's always something coming to dodge. A foe has it if it says `timed` in `data.ts`, and a
 fight has it if everybody in it does. CULL (line up the crop) and TOCK (press late) don't have theirs yet. It waits there until it's been played by
 hand. An attack can be several blows: give it `beats` (the gaps between them) and each gets its own ring and its own press. The weevils have one, and
 the bosses from THE DAILY GRIND on (`?fight=turnstile&in=ruin&move=triple` has it do nothing else). PUSH IN on every blow and it's your go next; on some, and you hit back that much softer. The numbers to change are at the top of `src/game/timing.ts`, and `back` on each foe's move, which is how long it draws back for.

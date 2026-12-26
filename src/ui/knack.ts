@@ -1,6 +1,6 @@
 // The bits of a fight you do with your hands. It's always the same picture: a ring closes on another ring, and that's when.
 // How close is close enough is in src/game/timing.ts; this is the rings, and the listening.
-import { BLOWS, HOLD, TUNES, answer, echoed, grace, held, struck, type Guard } from '../game/timing';
+import { BLOWS, COMES, HANGS, HOLD, PASSES, REST, TUNES, answer, echoed, grace, held, lined, struck, swing, type Guard } from '../game/timing';
 import { tapped, touch } from '../input';
 import { el, sleep } from './ui';
 
@@ -15,7 +15,7 @@ export function moreHelp(): void { help = HELPS[(HELPS.indexOf(help) + 1) % HELP
 const ease = (): number => (help === 'easy' ? 1.8 : 1) * (touch ? 1.2 : 1);
 
 type Spot = () => [x: number, y: number];
-interface Ring { e: HTMLElement; o: HTMLElement; spot: Spot; at: number; ms: number; still: boolean }
+interface Ring { e: HTMLElement; o: HTMLElement; spot: Spot; at: number; ms: number; still: boolean; /** How far off shut it starts from. */ from?: number; to?: number }
 const rings = new Set<Ring>();
 /** Every frame, from whoever's got the camera. */
 export function drawRings(now = performance.now()): void {
@@ -23,10 +23,10 @@ export function drawRings(now = performance.now()): void {
     const [x, y] = r.spot();
     r.e.style.left = `${x}px`; r.e.style.top = `${y}px`;
     if (r.still) continue;
-    const k = Math.min(1, (r.at - now) / r.ms);
+    const p = Math.min(1, (r.at - now) / r.ms), a = r.to ?? 0, k = p > 0 ? a + ((r.from ?? 1) - a) * p : a || p;
     r.o.style.transform = `scale(${k > 0 ? 1 + 2.3 * k : Math.max(0.35, 1 + (k * r.ms) / 420)})`;
     r.o.style.opacity = `${k > 0 ? 1 - k * 0.55 : 1}`;
-    r.e.classList.toggle('now', Math.abs(r.at - now) < 75);
+    r.e.classList.toggle('now', !r.to && Math.abs(r.at - now) < 75);
   }
 }
 class Rings {
@@ -36,6 +36,8 @@ class Rings {
     drawRings();
   }
   run(at: number, ms: number, word = this.word): void { for (const r of this.all) { r.at = at; r.ms = ms; const s = r.e.querySelector('span'); if (s) s.textContent = word; } }
+  /** Only so far: from here to there. */
+  part(at: number, ms: number, from: number, to: number, word: string): void { this.run(at, ms, word); for (const r of this.all) { r.from = from; r.to = to; } }
   end(how: 'great' | 'good' | 'bad'): void { for (const r of this.all) { r.still = true; r.e.classList.remove('now'); r.e.classList.add(how); r.e.querySelector('span')?.remove(); setTimeout(() => { rings.delete(r); r.e.remove(); }, 320); } }
 }
 export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune').forEach((e) => e.remove()); }
@@ -117,4 +119,36 @@ export async function tune(spot: Spot, slack: number, say: (i: number, mine: boo
       if (i > 2) end(); else t = setTimeout(() => end(), gaps[i - 1] + 420);
     });
   });
+}
+/** CULL's: a frame that won't keep still. Press when it's round them. `tick` each time it goes by. */
+export function frame(spots: readonly Spot[], slack: number, tick: (i: number) => void): Promise<number> {
+  const k = ease() * slack, t0 = performance.now(), all = spots.map(() => el('crop', '<i></i><b></b>'));
+  return new Promise((done) => {
+    let live = true, gone = 0;
+    const end = (n: number) => { if (!live) return; live = false; off(); for (const e of all) { e.classList.add(n > 2 ? 'great' : n ? 'good' : 'bad'); setTimeout(() => e.remove(), 340); } done(n); };
+    const off = tapped((up) => { const t = performance.now() - t0; if (!up && t > PASSES[0] / 2) end(lined(t, k)); });
+    void (async () => {
+      while (live) {
+        const t = performance.now() - t0, x = swing(t);
+        all.forEach((e, i) => { const [a, b] = spots[i](); e.style.left = `${a}px`; e.style.top = `${b}px`; (e.lastChild as HTMLElement).style.transform = `translateX(${x * 5.5}em)`; e.classList.toggle('now', Math.abs(x) < 0.2); });
+        if (gone < PASSES.length && t >= PASSES[gone]) tick(gone++);
+        if (t > PASSES[PASSES.length - 1] + 230 * k) end(0);
+        await sleep(8);
+      }
+    })();
+  });
+}
+/** TOCK's: it comes, and hangs on a minute, and then it comes. */
+export async function late(spots: readonly Spot[], slack: number, bong: () => void): Promise<number> {
+  const k = ease() * slack, t0 = performance.now(), hang = HANGS[Math.floor(Math.random() * HANGS.length)], land = t0 + COMES + hang + REST, r = new Rings(spots, t0 + COMES, COMES, '...');
+  let got: number | null = null;
+  const off = tapped((up) => { if (!up && got === null && performance.now() > t0 + 150) got = held(performance.now() - land, k); });
+  r.part(t0 + COMES, COMES, 1, 0.5, '...');
+  await till(t0 + COMES); r.part(Infinity, 1, 0.5, 0.5, 'HANG ON...');
+  while (got === null && performance.now() < land - REST) await sleep(8);
+  if (got === null) { bong(); r.part(land, REST, 0.5, 0, 'NOW'); }
+  while (got === null && performance.now() < land + 280 * k) await sleep(8);
+  off(); const n = got ?? 0;
+  r.end(n > 2 ? 'great' : n ? 'good' : 'bad');
+  return n;
 }

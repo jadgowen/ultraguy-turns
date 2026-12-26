@@ -38,12 +38,12 @@ function hands(u: Unit, h: Hands, rnd: () => number): Timing {
   let r = rnd();
   return KNACK.includes(u.key as HeroId) ? { well: o.well.findIndex((w) => (r -= w) <= 0) } : {};
 }
-export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = [], h: Hands = 'none'): { won: boolean; turns: number; b: Battle } {
+export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = [], h: Hands = 'none'): { won: boolean; turns: number; theirs: number; b: Battle } {
   const b = new Battle(g, foes, g.bag, rnd, rescue);
-  let turns = 0;
-  while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit), b.timed ? hands(unit, h, rnd) : {}); turns++; }
+  let turns = 0, theirs = 0;
+  while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit), b.timed ? hands(unit, h, rnd) : {}); turns++; if (unit.side === 'them') theirs++; }
   const won = b.over === 'won', w = b.finish();
   if (won) { gain(g, w.xp); g.bolts += w.bolts; for (const i of w.found) g.bag[i]++; }
-  return { won, turns, b };
+  return { won, turns, theirs, b };
 }
 export { newGame, rest };
