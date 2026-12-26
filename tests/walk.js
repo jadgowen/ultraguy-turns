@@ -17,6 +17,11 @@ setInterval(() => { if (!window.ug || window.hold) return;
   const f = ug.fight, t = document.querySelector('.talk'), s = document.querySelector('.spoils');
   if (t) { log(t.innerText.replace(/\s+/g, ' ').slice(0, 90)); ug.press('ok'); return; }
   if (s) { log(s.innerText.replace(/\s+/g, ' ')); ug.press('ok'); return; }
+  const note = document.querySelector('.note'); if (note) { log('NOTE ' + note.innerText.replace(/\s+/g, ' ')); ug.press('ok'); return; }
+  const ch = document.querySelector('.toast .menu button.on, .toast .menu button'); if (ch && !f && window.auto) { log('PICK ' + ch.innerText); ug.press('ok'); return; }
+  // window.quick: fights a sixth as long. window.after: wait, wait, wait (for NEXT)
+  if (window.quick && f && !f.cut) { f.cut = true; for (const u of f.b.units) if (u.side !== 'us') { u.maxHp = Math.ceil(u.maxHp / 6); u.hp = Math.min(u.hp, u.maxHp); } }
+  if (f && window.after && f.b.units.some((u) => u.side !== 'us' && u.key === 'next' && u.hp <= u.maxHp / 2)) { const w = [...document.querySelectorAll('.cmd button')].find((x) => /WAIT/.test(x.innerText)); if (w) { w.click(); return; } }
   if (f && document.querySelector('.cmd')) { n++; ug.press('ok'); }
 }, 150);
 const route = (f, x, z, near) => {

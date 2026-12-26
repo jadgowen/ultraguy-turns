@@ -3,14 +3,20 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { canvas, noise, seeded } from '../art/pix';
 import { bits, bush, cliff, ground, props, shingles, tree, wall, type HouseLook, type Season } from '../art/scenery';
-import type { GameMap, House, Thing } from '../game/maps';
+import type { GameMap, House, Mood, Thing } from '../game/maps';
 import { PX, Sprite, tex } from './sprite';
 
-const MOODS = {
+const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
   dusk: { sun: '#ffb070', sunK: 3.1, from: [-9, 11, 8], sky: '#a898e0', earth: '#7a5a58', skyK: 1.9, fog: '#7a5a8a', near: 20, far: 52, rim: '#ffb070', mote: '#ffc060' },
-  wood: { sun: '#b8e0ff', sunK: 3, from: [7, 13, 5], sky: '#5a98b8', earth: '#1e4a4a', skyK: 2.6, fog: '#123c50', near: 17, far: 40, rim: '#90e0ff', mote: '#a0ffb0' },
-  ruin: { sun: '#ffd0a0', sunK: 3.1, from: [-7, 12, 6], sky: '#6a78c8', earth: '#2a3050', skyK: 2.5, fog: '#2c2658', near: 17, far: 42, rim: '#ffc890', mote: '#ffb0e0' },
-} as const;
+  wood: { sun: '#b8e0ff', sunK: 3, from: [7, 13, 5], sky: '#5a98b8', earth: '#1e4a4a', skyK: 2.6, fog: '#123c50', near: 17, far: 40, rim: '#90e0ff', mote: '#a0ffb0', shafts: '#a0f0e0' },
+  ruin: { sun: '#ffd0a0', sunK: 3.1, from: [-7, 12, 6], sky: '#6a78c8', earth: '#2a3050', skyK: 2.5, fog: '#2c2658', near: 17, far: 42, rim: '#ffc890', mote: '#ffb0e0', shafts: '#ffc8a0' },
+  sea: { sun: '#ffe8c0', sunK: 3.3, from: [-6, 12, 9], sky: '#a0d8f0', earth: '#7a8a80', skyK: 2, fog: '#a8d0dc', near: 22, far: 58, rim: '#fff0d0', mote: '#ffffff' },
+  storm: { sun: '#c8c0ff', sunK: 2.8, from: [8, 12, 6], sky: '#6a80b8', earth: '#3a4058', skyK: 2.3, fog: '#4a5478', near: 19, far: 46, rim: '#d0c8ff', mote: '#ffd890' },
+  snow: { sun: '#ffc8a0', sunK: 2.2, from: [-9, 10, 7], sky: '#7a8ad8', earth: '#5a6088', skyK: 1.7, fog: '#5c64a0', near: 19, far: 50, rim: '#ffd8b8', mote: '#ffffff' },
+  works: { sun: '#ffc888', sunK: 3, from: [6, 13, 6], sky: '#b07870', earth: '#4a2a38', skyK: 2, fog: '#3a2030', near: 17, far: 42, rim: '#ffd090', mote: '#ffc860', shafts: '#ffb870' },
+  blank: { sun: '#fff8f0', sunK: 1.9, from: [-7, 13, 7], sky: '#e8ecff', earth: '#c8cce4', skyK: 1.6, fog: '#e4e6f4', near: 20, far: 50, rim: '#ffffff', mote: '#c0c8f0' },
+  desk: { sun: '#ffd8a0', sunK: 3, from: [9, 13, 4], sky: '#5a5a90', earth: '#403858', skyK: 1.2, fog: '#1c1830', near: 18, far: 42, rim: '#ffe0b0', mote: '#ffe0a0', shafts: '#ffd8a0' },
+};
 export const time = { value: 0 };
 /** Where the hero is on the screen, and how far off: trees in front of him thin out. */
 const hero = { value: new THREE.Vector3(0, 0, -1) };
@@ -70,7 +76,7 @@ export class World {
   private readonly motes: THREE.ShaderMaterial;
   private t = 0;
 
-  constructor(readonly map: GameMap, readonly stand = 1.18) {
+  constructor(readonly map: GameMap, readonly stand = 1.18, flags: Record<string, boolean> = {}) {
     const m = MOODS[map.mood], s = this.scene;
     this.rim = m.rim;
     s.background = new THREE.Color(m.fog);
@@ -85,8 +91,8 @@ export class World {
     s.add(this.sun, this.sun.target);
     this.land(); this.trees(); this.tufts(); this.water();
     for (const h of map.houses) this.house(h);
-    for (const t of map.things) this.thing(t);
-    if (map.mood !== 'dusk') this.beams();
+    for (const t of map.things) if (!t.when || t.when(flags)) this.thing(t);
+    if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
   }
 
@@ -118,7 +124,7 @@ export class World {
     const floor = tex(ground(w, h, map.season, (x, z) => map.at(x, z)));
     this.scene.add(top.mesh(new THREE.MeshLambertMaterial({ map: floor })), side.mesh(new THREE.MeshLambertMaterial({ map: cliffTex(map.season) })));
     // Rails along a bridge
-    const wood = new THREE.MeshLambertMaterial({ color: map.season === 'gold' ? '#8a5a3c' : '#5a4a44' });
+    const wood = new THREE.MeshLambertMaterial({ color: ({ gold: '#8a5a3c', coast: '#a08a78', snow: '#584a5c', works: '#8a5a38', blank: '#dfe2f0' } as Record<string, string>)[map.season] ?? '#5a4a44' });
     const planks = map.cells.flatMap((c, i) => (c.kind === 'plank' ? [[i % w, Math.floor(i / w)]] : []));
     if (planks.length) {
       const xs = planks.map(([x]) => x), zs = planks.map(([, z]) => z), z0 = Math.min(...zs), z1 = Math.max(...zs) + 1;
@@ -162,7 +168,7 @@ export class World {
     const put = (n: string, x: number, z: number, k: number) => (spots[n] ??= []).push(new THREE.Matrix4().compose(new THREE.Vector3(x, map.height(x, z), z), new THREE.Quaternion(), new THREE.Vector3(2 * k * (r() < 0.5 ? -1 : 1), 1.5 * k * this.stand, 1)));
     for (let z = 0; z < map.h; z++) for (let x = 0; x < map.w; x++) {
       const c = map.at(x, z)!;
-      if (c.kind !== 'grass' || c.bare) continue;
+      if (c.kind !== 'grass' || c.bare || ((map.season === 'snow' || map.season === 'blank' || map.season === 'works') && !c.tree && r() < 0.72)) continue;
       const lush = noise(x / 4, z / 4, 12);
       for (let i = 0; i < (c.tree ? 1 : lush > 0.55 ? 3 : 1); i++) { const q = r(); put(q < 0.36 ? 'tuft0' : q < 0.62 ? 'tuft1' : q < 0.82 ? 'tuft2' : c.tree ? 'fern' : q < 0.89 ? 'flower0' : q < 0.95 ? 'flower1' : 'fern', x + r(), z + 0.1 + r() * 0.8, 0.6 + r() * 0.3); }
       if (c.tree && r() < 0.05) put('rock', x + 0.5, z + 0.5, 0.8 + r() * 0.5);
@@ -188,7 +194,7 @@ export class World {
       textureWidth: 768, textureHeight: 512, clipBias: 0.002, multisample: 0,
       shader: {
         name: 'Water',
-        uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uT: time, mask: { value: mask }, size: { value: new THREE.Vector2(map.w, map.h) }, deep: { value: new THREE.Color(map.season === 'gold' ? '#2a4a78' : '#0c4458') }, sun: { value: new THREE.Color(m.sun) }, fogC: { value: new THREE.Color(m.fog) }, fogR: { value: new THREE.Vector2(m.near, m.far) } },
+        uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uT: time, mask: { value: mask }, size: { value: new THREE.Vector2(map.w, map.h) }, deep: { value: new THREE.Color(({ gold: '#2a4a78', coast: '#1c6c88', snow: '#5a78b0', blank: '#c8d0f0' } as Record<string, string>)[map.season] ?? '#0c4458') }, sun: { value: new THREE.Color(m.sun) }, fogC: { value: new THREE.Color(m.fog) }, fogR: { value: new THREE.Vector2(m.near, m.far) } },
         vertexShader: 'uniform mat4 textureMatrix; varying vec4 vP; varying vec3 vW; varying float vD; void main(){ vP=textureMatrix*vec4(position,1.); vW=(modelMatrix*vec4(position,1.)).xyz; vec4 q=modelViewMatrix*vec4(position,1.); vD=-q.z; gl_Position=projectionMatrix*q; }',
         fragmentShader: `uniform sampler2D tDiffuse,mask; uniform vec2 size,fogR; uniform vec3 deep,sun,fogC,color; uniform float uT; varying vec4 vP; varying vec3 vW; varying float vD;
           float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -240,7 +246,36 @@ export class World {
   private thing(t: Thing): void {
     const x = t.x + 0.5, z = t.z + 0.5, y = this.map.at(t.x, t.z)!.h, sprite = (frame: string, glow?: number) => { const s = new Sprite(getBits(), this.stand, glow); s.set(frame); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.scene.add(s.root); if (t.id) this.sprites.set(t.id, s); return s; };
     const stone = (w: number, h: number) => new THREE.MeshLambertMaterial({ map: tex(wall(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { wall: 'stone', colour: '#7a86a0', roof: '' }).map) });
+    const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c });
+    if (t.kind === 'boat') { const hull = flat('#e8e4d8'), red = flat('#c04038'); this.box(5, 0.8, 1.9, x, y + 0.7, z, red); this.box(5.4, 0.35, 2.1, x, y + 1.25, z, hull); this.box(1.8, 1.3, 1.4, x - 0.9, y + 2, z, hull); this.box(2, 0.2, 1.6, x - 0.9, y + 2.7, z, flat('#3a6a8a')); this.box(0.14, 4, 0.14, x + 1.2, y + 3.2, z, flat('#6a5048')); this.lamp(x - 0.9, y + 2.2, z + 1.2, '#ffc870', 6, 5); return; }
+    if (t.kind === 'clock') {
+      const m = stone(4, 7), roof = flat('#3a4478'), [c, g] = canvas(32, 32), px = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
+      for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const d = Math.hypot(i - 15.5, j - 15.5); if (d < 15.6) px(d > 13.6 ? '#b88028' : '#fff6e0', i, j, 1, 1); }
+      for (let i = 0; i < 12; i++) px('#3a2c3a', Math.round(15 + Math.sin(i * 0.5236) * 11), Math.round(15 - Math.cos(i * 0.5236) * 11), 2, 2);
+      // Four minutes past five
+      const hand = (a: number, l: number, w: number) => { for (let i = 0; i < l; i++) px('#1a1428', Math.round(15.5 + Math.sin(a) * i - w / 2), Math.round(15.5 - Math.cos(a) * i - w / 2), w, w); };
+      hand(((5 + 4 / 60) / 12) * 6.283, 7, 3); hand((4 / 60) * 6.283, 11, 2);
+      const dial = new THREE.MeshLambertMaterial({ map: tex(c), transparent: true, emissive: '#ffe0a0', emissiveIntensity: 0.55, emissiveMap: tex(c) });
+      this.box(4, 9, 3, x, y + 4.5, z, m); this.box(4.6, 0.4, 3.5, x, y + 5.4, z, flat('#8088a8')); this.box(4.6, 0.5, 3.5, x, y + 9, z, flat('#8088a8'));
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3, 4).rotateY(Math.PI / 4), roof); cone.position.set(x, y + 10.7, z); cone.scale.z = 0.8; cone.castShadow = true; this.scene.add(cone);
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), dial); o.position.set(x, y + 7.2, z + 1.52); this.scene.add(o);
+      this.box(1.3, 2.1, 0.1, x, y + 1.05, z + 1.53, flat('#40283a')); this.box(1.6, 0.2, 0.3, x, y + 2.2, z + 1.55, flat('#b88028'));
+      this.lamp(x, y + 2.8, z + 2.4, '#ffc870', 10, 7); this.lamp(x, y + 7.2, z + 3, '#ffe0a0', 9, 6);
+      return;
+    }
+    if (t.kind === 'train') {
+      // Only pencilled in
+      const paper = new THREE.MeshLambertMaterial({ color: '#f6f6ff', emissive: '#5a6088' }), lead = new THREE.LineBasicMaterial({ color: '#5a6498' }), part = (w: number, h: number, d: number, X: number, Y: number, Z: number) => { const o = this.box(w, h, d, X, Y, Z, paper); for (let k = 0; k < 2; k++) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lead); e.position.copy(o.position).addScalar(k * 0.04); e.scale.setScalar(1.01 + k * 0.012); this.scene.add(e); } };
+      part(3.6, 1.7, 1.7, x - 5, y + 1.6, z); part(1.8, 2.7, 1.9, x - 2.6, y + 2, z); part(0.5, 1.2, 0.5, x - 6, y + 3, z);
+      for (const X of [1.4, 7]) { part(5, 2.4, 1.9, x + X, y + 1.9, z); for (let i = 0; i < 3; i++) part(0.9, 0.9, 0.08, x + X - 1.6 + i * 1.6, y + 2.2, z + 0.98); }
+      for (const X of [-6.2, -4.6, -2.6, 0, 2.8, 5.6, 8.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 10).rotateX(Math.PI / 2), paper); w.position.set(x + X, y + 0.5, z); this.scene.add(w); }
+      this.lamp(x, y + 2.4, z + 2, '#d0d8ff', 14, 12);
+      return;
+    }
+    if (t.kind === 'rail') { for (const d of [0, 1]) this.box(t.h!, 0.12, 0.12, x + t.h! / 2, y + 0.14, z + d, flat('#a8b0c8')); for (let i = 0; i < t.h!; i += 0.9) this.box(0.3, 0.08, 1.8, x + i, y + 0.05, z + 0.5, flat('#4a3a44')); return; }
     if (t.kind === 'lamp') { sprite('lamp', 1.5); this.lamp(x, y + 2.6, z + 0.35, '#ffb050', 15, 8.5); }
+    else if (t.kind === 'phone') { sprite('phone', 1.3).size(1.1); this.lamp(x, y + 1.6, z + 0.9, '#ffd890', 7, 5); }
+    else if (t.kind === 'pencil') sprite('pencil').size(t.h ?? 1.6);
     else if (t.kind === 'fire') { this.fires.push(sprite('fire0', 1.9).size(1.25)); this.lamp(x, y + 1.1, z + 0.4, '#ff8030', 26, 11); }
     else if (t.kind === 'shroom') { const s = new Sprite(propSheet(this.map.season), this.stand, 1.6); s.set('shroom', t.x % 2 === 0); s.pos.set(x, y, z); s.size(0.75); this.scene.add(s.root); }
     else if (t.kind === 'pillar') { const h = t.h!; this.box(1.2, 0.4, 1.2, x, y + 0.2, z, stone(1, 1)); this.box(0.85, h, 0.85, x, y + 0.4 + h / 2, z, stone(1, h)); if (h > 3) this.box(1.25, 0.35, 1.25, x, y + h + 0.5, z, stone(1, 1)); }
@@ -273,9 +308,9 @@ export class World {
   }
 
   /** Light coming down through the leaves. */
-  private beams(): void {
+  private beams(colour: string): void {
     const { map } = this, r = seeded(21), mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: time, c: { value: new THREE.Color(map.mood === 'ruin' ? '#ffc8a0' : '#a0f0e0') } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: time, c: { value: new THREE.Color(colour) } },
       vertexShader: 'varying vec2 vUv; varying float vS; void main(){ vUv=uv; vS=modelMatrix[3].x*1.7+modelMatrix[3].z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'uniform vec3 c; uniform float uT; varying vec2 vUv; varying float vS; void main(){ float e=smoothstep(0.,.4,vUv.x)*smoothstep(1.,.6,vUv.x); float a=e*smoothstep(0.,.35,vUv.y)*smoothstep(1.,.55,vUv.y); gl_FragColor=vec4(c*a*(.13+.05*sin(uT*.5+vS)),1.); }',
     });

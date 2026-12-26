@@ -104,3 +104,4 @@ body.scene #ui::before, body.scene #ui::after { height: 7vh; }
 .note { width: min(30em, 92vw); left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.5deg); background: #f4ead0; color: #3a2c3a; text-shadow: none; padding: 1.4em 1.8em; border-radius: .15em; box-shadow: 0 .5em 1.5em #000a; font-size: 1.15em; } .note b { display: block; margin-bottom: .5em; letter-spacing: .1em; }
 .sheet .foot { flex-wrap: wrap; } .sheet .foot .goal { flex-basis: 100%; color: var(--gold); }
 .talk.phone p { font-style: normal; color: #ffd8c8; letter-spacing: .12em; }
+.talk.small p { color: #e8ecff; letter-spacing: .06em; }

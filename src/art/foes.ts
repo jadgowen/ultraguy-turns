@@ -1,5 +1,6 @@
 // What's in the wood. Facing right, as everybody is; two frames of standing about, one of having a go, and one of being hit.
 import type { FoeId } from '../game/data';
+import { tick } from './cast';
 import { K, Pix, and, box, cap, ell, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
 const MOSS: Ramp = ['#d8f08a', '#8cc84a', '#4e8c38', '#2a5a34'], STONE: Ramp = ['#d0d4d8', '#9aa0a8', '#6a7080', '#454a5e'], BARK: Ramp = ['#d8a878', '#a87048', '#74462e', '#46281e'];
@@ -25,7 +26,170 @@ const touter = (coat: Ramp, hat: boolean) => foe(40, 52, (p, pose, y0) => {
   p.part(cap(26 + x, 25 + y, hx - 1, hy + 1 + y, 3, 2.2), coat).part(ell(hx, hy + 1 + y, 2.2), BARK);
 });
 
+const FEATHER: Ramp = ['#ffffff', '#f2f4fa', '#c2ccdc', '#8492ac'], WING: Ramp = ['#c8d2e2', '#8c9ab4', '#5c6a88', '#3a4460'], BEAK: Ramp = ['#fff0a0', '#ffc840', '#f09028', '#a8541c'];
+const SEA: Ramp = ['#a0f0f0', '#48b8c8', '#2a7c98', '#1c4a68'], RUST: Ramp = ['#ffc090', '#e07840', '#a84a2c', '#66281e'], BOOTH: Ramp = ['#ff9a8a', '#e0383c', '#a82030', '#641420'], SNOW: Ramp = ['#ffffff', '#f0f6ff', '#c4d8f0', '#8aa4cc'], COPPER: Ramp = ['#ffe0c0', '#f0a068', '#b8683c', '#743a24'], HIDE: Ramp = ['#e8b888', '#b07040', '#784426', '#482616'];
+const INK: Ramp = ['#9a90ff', '#4a3ec0', '#2a2080', '#181050'], PINK: Ramp = ['#ffe0ea', '#ffb0c8', '#e07898', '#a84a70'], SHEET: Ramp = ['#ffffff', '#fbfaff', '#e4e4f4', '#b8bad4'], DARK: Ramp = ['#241830', '#1c1228', '#140c20', '#140c20'];
+const LEAD = '#6a74a0';
+const eyes = (p: Pix, pose: string, a: number, b: number, y: number, r = 2): void => { if (pose === 'hurt') p.px(a - 2, y, K, 4, 1).px(b - 2, y, K, 4, 1); else p.part(ell(a, y, r, r * 1.2), EYE, { glow: true }).part(ell(b, y, r * 0.9, r * 1.15), EYE, { glow: true }); };
+/** Three goes round with a pencil, never quite in the same place. */
+const sketch = (p: Pix, pts: readonly (readonly [number, number])[], seed: number, c = LEAD, n = 3, wob = 1.6): void => { const r = seeded(seed), j = () => (r() - 0.5) * wob * 2; for (let k = 0; k < n; k++) for (let i = 0; i + 1 < pts.length; i++) p.line(pts[i][0] + j(), pts[i][1] + j(), pts[i + 1][0] + j(), pts[i + 1][1] + j(), k ? c : '#8f98c0'); };
+const ring = (cx: number, cy: number, rx: number, ry = rx, n = 14): [number, number][] => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos((i / n) * 6.283) * rx, cy + Math.sin((i / n) * 6.283) * ry]);
+/** NEXT. A head, two hands, some guide lines. `fill`: what colour it got to be, in the end. */
+const nextArt = (fill?: Ramp): (() => Sheet) => () => {
+  const d = (p: Pix, pose: string, y0: number) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, y = y0 + 2, s = pose === 'idle1' ? 2 : 1, body: [number, number][] = [[24 + x, 38 + y], [44 + x, 38 + y], [50 + x, 82], [18 + x, 82], [24 + x, 38 + y]];
+    if (fill) p.part(poly(...body.slice(0, 4)), fill).part(ell(34 + x, 23 + y, 17, 17), fill);
+    else { p.part(poly(...body.slice(0, 4)), SHEET, { line: false }).part(ell(34 + x, 23 + y, 17, 17), SHEET, { line: false }); }
+    if (!fill) { p.line(34 + x, 1, 34 + x, 86, '#b8c4f0').line(10 + x, 23 + y, 58 + x, 23 + y, '#b8c4f0').line(14, 82, 54, 82, '#b8c4f0'); }
+    sketch(p, body, 3 + s, fill ? K : LEAD, fill ? 1 : 3, fill ? 0.5 : 1.6); sketch(p, ring(34 + x, 23 + y, 17), 8 + s, fill ? K : LEAD, fill ? 1 : 3, fill ? 0.4 : 1.5);
+    // The hands were the first thing they got right
+    for (const [hx, hy] of pose === 'attack' ? [[62, 40], [58, 58]] : pose === 'hurt' ? [[8, 34], [56, 34]] : [[10, 60 + y0], [56, 60 + y0]]) { p.part(ell(hx, hy, 6, 5.4), fill ?? SHEET, { line: false }); sketch(p, ring(hx, hy, 6, 5.4, 9), hx + s, fill ? K : LEAD, fill ? 1 : 2, 0.7); for (let i = 0; i < 3; i++) p.line(hx - 3 + i * 3, hy + 1, hx - 3 + i * 3, hy + 5, fill ? K : LEAD); }
+    if (pose === 'hurt') p.px(36 + x, 22 + y, K, 5, 1).px(45 + x, 22 + y, K, 4, 1); else p.part(ell(38 + x, 22 + y, 2.4, 3.6), [K, K, K, K], { flat: true }).part(ell(47 + x, 22 + y, 2.2, 3.4), [K, K, K, K], { flat: true }).px(38 + x, 19 + y, '#ffffff', 1, 2, true).px(47 + x, 19 + y, '#ffffff', 1, 2, true);
+    if (fill) p.line(39 + x, 30 + y, 42 + x, 32 + y, K).line(42 + x, 32 + y, 46 + x, 30 + y, K); else p.px(41 + x, 31 + y, LEAD, 3, 1);
+  };
+  return sheet(70, 90, Object.fromEntries(['idle0', 'idle1', 'attack', 'hurt'].map((pose) => [pose, (p: Pix) => { d(p, pose, pose === 'idle1' ? 1 : 0); if (fill) p.outline(); }])));
+};
+
+/** NEXT, once it's been finished. (It'd been on tiptoe) */
+export const nextDone = (fill: Ramp): (() => Sheet) => () => sheet(30, 34, Object.fromEntries(['idle0', 'idle1'].map((pose, y) => [pose, (p: Pix) => {
+  p.part(poly([11, 18 + y], [19, 18 + y], [22, 32], [8, 32]), fill).part(ell(15, 11 + y, 8.6, 8.2), fill);
+  for (const x of [4.5, 25.5]) p.part(ell(x, 24 + y, 2.6, 2.4), fill);
+  p.px(12, 9 + y, K, 2, 4).px(18, 9 + y, K, 2, 4).px(12, 9 + y, '#ffffff', 1, 1, true).px(18, 9 + y, '#ffffff', 1, 1, true).px(13, 15 + y, K).px(14, 16 + y, K, 4, 1).px(18, 15 + y, K);
+  p.outline();
+}])));
+
 export const FOE_ART: Record<FoeId, () => Sheet> = {
+  tick, next: nextArt(),
+  gull: foe(46, 38, (p, pose, y) => {
+    const f = pose === 'idle1' ? 9 : 0, x = pose === 'attack' ? 3 : 0;
+    p.part(poly([20 + x, 18], [8 + x, 2 + f], [2 + x, 5 + f * 1.4], [12 + x, 22]), WING, { shade: 0.2 });
+    p.part(poly([4 + x, 22 + y], [1 + x, 28 + y], [12 + x, 26 + y]), WING).part(ell(19 + x, 23 + y, 12, 7), FEATHER).part(ell(32 + x, 15 + y, 6.4), FEATHER);
+    p.part(poly([37 + x, 14 + y], [45 + x, 17 + y], [44 + x, 20 + y], [36 + x, 19 + y]), BEAK).px(42 + x, 19 + y, '#d02828', 2, 1);
+    p.part(poly([24 + x, 20], [16 + x, 1 + f], [24 + x, 0 + f * 1.5], [31 + x, 21]), WING);
+    // It's had somebody's chips, and their telephone
+    if (pose === 'hurt') p.px(33 + x, 14 + y, K, 3, 1); else p.px(33 + x, 12 + y, K, 2, 3).px(33 + x, 11 + y, K, 4, 1);
+    p.part(cap(17 + x, 29 + y, 17 + x, 34 + y, 1), BEAK).part(cap(23 + x, 29 + y, 23 + x, 34 + y, 1), BEAK).part(cap(12 + x, 35, 28 + x, 35, 1.8), [K, '#2a2540', '#1a1428', '#1a1428']);
+  }),
+  kiosk: foe(40, 62, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0;
+    for (const a of [11, 25]) p.part(cap(a, 52, a, 60, 2.6), IRON);
+    p.part(box(5 + x, 8 + y, 35 + x, 56, 2), BOOTH).part(box(3 + x, 3 + y, 37 + x, 11 + y, 3), BOOTH).px(9 + x, 6 + y, '#fff1d0', 22, 3, true);
+    p.part(box(9 + x, 14 + y, 31 + x, 50 + y, 1), DARK);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) if (j !== 1) p.px(10 + i * 7 + x, 15 + j * 9 + y, i === 1 ? '#ffe8a0' : '#e0b868', 6, 8, true);
+    eyes(p, pose, 17 + x, 26 + x, 28 + y, 2.6);
+    p.part(cap(34 + x, 26 + y, pose === 'attack' ? 38 : 36 + x, 40 + y, 1.4), IRON);
+  }),
+  eel: foe(54, 36, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : 0;
+    // A telephone cord that's been left too long
+    for (let i = 0; i < 17; i++) { const a = i / 16, px = 3 + a * 36 + x * a, py = 27 - Math.sin(a * 5 + y) * 5 - a * 6; p.part(not(ell(px, py, 3.6, 5), ell(px + 0.6, py, 1.4, 2.8)), i % 2 ? SEA : ['#6ad0d8', '#2a90a8', '#1e6480', '#163c58']); }
+    p.part(cap(36 + x, 12 + y, 48 + x, 14 + y, 3), DARK).part(ell(37 + x, 14 + y, 5), DARK).part(ell(48 + x, 17 + y, 5), DARK);
+    for (let i = 0; i < 3; i++) p.px(45 + i * 2 + x, 18 + y, '#80f0ff', 1, 2, true);
+    eyes(p, pose, 39 + x, 45 + x, 10 + y, 1.8);
+  }),
+  hermit: foe(50, 42, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0;
+    for (const a of [12, 19, 27]) p.part(cap(a + 4, 32, a, 40, 1.6), RUST);
+    // It's living in a telephone
+    p.part(poly([4 + x, 34 + y], [9 + x, 13 + y], [28 + x, 13 + y], [33 + x, 34 + y]), BOOTH).part(ell(18.5 + x, 24 + y, 7.4), PAPER);
+    for (let i = 0; i < 8; i++) p.px(18 + Math.cos(i * 0.785) * 5 + x, 23.5 + Math.sin(i * 0.785) * 5 + y, K, 2, 2);
+    p.part(cap(5 + x, 10 + y, 31 + x, 10 + y, 2.6), DARK).part(ell(6 + x, 12 + y, 4), DARK).part(ell(30 + x, 12 + y, 4), DARK);
+    p.part(ell(36 + x, 31 + y, 6.4, 5), RUST).part(cap(36 + x, 27 + y, 36 + x, 20 + y, 1), RUST).part(cap(41 + x, 28 + y, 42 + x, 21 + y, 1), RUST);
+    eyes(p, pose, 36 + x, 42 + x, 20 + y, 1.9);
+    const c = pose === 'attack' ? 18 : 30; p.part(cap(38 + x, 35, 45, c + 5, 1.8), RUST).part(not(ell(45, c, 4.6, 5.6), poly([44, c - 7], [50, c - 7], [46, c + 1])), RUST);
+  }),
+  operator: foe(104, 100, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0, r = seeded(12);
+    // A switchboard, that's grown somebody to work it
+    p.part(box(6, 22, 66, 98, 3), HIDE).part(box(2, 16, 70, 26, 2), HIDE).part(box(10, 30, 62, 80, 1), DARK);
+    for (let j = 0; j < 7; j++) for (let i = 0; i < 8; i++) { const lit = r() > 0.55; p.px(13 + i * 6, 33 + j * 6.5, lit ? ['#ffd860', '#ff6a4a', '#80f0d0'][Math.floor(r() * 3)] : '#5a4048', 3, 3, lit); }
+    const C = ['#ff6a6a', '#ffd060', '#6ac0ff', '#80e0a0'];
+    for (let i = 0; i < 7; i++) { let px = 14 + i * 7, py = 36 + (i % 3) * 12; const ex = 70 + x + (i % 2) * 10, ey = 58 + i * 4 + y; for (let k = 1; k <= 12; k++) { const t = k / 12, nx = 14 + i * 7 + (ex - 14 - i * 7) * t, ny = 36 + (i % 3) * 12 + (ey - 36 - (i % 3) * 12) * t + Math.sin(t * 3.14) * 14; p.line(px, py, nx, ny, C[i % 4]).line(px, py + 1, nx, ny + 1, C[i % 4]); px = nx; py = ny; } }
+    p.part(poly([62 + x, 98], [66 + x, 56 + y], [88 + x, 56 + y], [98 + x, 98]), ['#b0a0e0', '#6a58a8', '#443878', '#2a2250']).part(poly([72 + x, 56 + y], [84 + x, 56 + y], [79 + x, 68 + y]), PAPER);
+    p.part(ell(78 + x, 40 + y, 14, 15), COPPER);
+    // Hair, up, and the headset she's never taken off
+    p.part(and(ell(76 + x, 34 + y, 17, 17), (a, b) => b < 36 + y || a < 66 + x), IRON).part(ell(72 + x, 13 + y, 9, 7), IRON).part(cap(64 + x, 40 + y, 64 + x, 44 + y, 4.4), DARK).line(64 + x, 47 + y, 82 + x, 52 + y, K).px(82 + x, 51 + y, K, 4, 3);
+    if (pose === 'hurt') p.px(78 + x, 41 + y, K, 5, 1).px(87 + x, 41 + y, K, 4, 1); else p.part(ell(80.5 + x, 41 + y, 3, 3.6), FLAME, { glow: true }).part(ell(89 + x, 41 + y, 2.4, 3.4), FLAME, { glow: true });
+    p.px(82 + x, 48 + y, '#c02848', 6, 2);
+    const arm = (ax: number, ay: number, bx: number, by: number, c: string) => p.part(cap(ax + x, ay + y, bx + x, by + y, 3), ['#b0a0e0', '#6a58a8', '#443878', '#2a2250']).part(ell(bx + x, by + y, 3.4), COPPER).part(cap(bx + x, by + y, bx + 6 + x, by - 5 + y, 1.4), BRASS).px(bx + 5 + x, by - 8 + y, c, 3, 3, true);
+    if (pose === 'attack') { arm(86, 62, 95, 50, '#ff6a6a'); arm(70, 62, 90, 74, '#6ac0ff'); } else { arm(88, 62, 94, 78, '#ff6a6a'); arm(68, 62, 60, 78, '#6ac0ff'); }
+  }),
+  snowman: foe(46, 56, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0;
+    p.part(ell(22, 43, 17, 13), SNOW).part(ell(22 + x * 0.6, 26 + y, 12.5, 11), SNOW).part(ell(23 + x, 12 + y, 9, 8.6), SNOW);
+    p.part(cap(12 + x, 24 + y, 3 + x, pose === 'attack' ? 12 : 30 + y, 1.2), BARK).part(cap(32 + x, 24 + y, 43, pose === 'attack' ? 14 : 28 + y, 1.2), BARK);
+    p.part(box(13 + x, 18 + y, 33 + x, 22 + y, 1.5), REDS).part(box(27 + x, 20 + y, 31 + x, 32 + y, 1), REDS);
+    p.part(poly([27 + x, 12 + y], [39 + x, 14 + y], [27 + x, 16 + y]), ['#ffd0a0', '#ff9a40', '#e06a20', '#983c14']);
+    p.part(box(15 + x, -4 + y, 29 + x, 5 + y, 1), IRON).part(box(11 + x, 4 + y, 33 + x, 6 + y, 1), IRON);
+    // Been waiting for a train
+    if (pose === 'hurt') p.px(21 + x, 11 + y, K, 3, 1).px(28 + x, 11 + y, K, 3, 1); else p.px(21 + x, 9 + y, K, 3, 3).px(28 + x, 9 + y, K, 3, 3).px(22 + x, 9 + y, '#80e0ff', 1, 1, true).px(29 + x, 9 + y, '#80e0ff', 1, 1, true);
+    for (let i = 0; i < 3; i++) p.px(24 + x * 0.6, 26 + i * 6 + y, K, 2, 2);
+  }),
+  case: foe(50, 44, (p, pose, y) => {
+    const o = pose === 'attack' ? 13 : pose === 'hurt' ? 2 : 5 + y;
+    for (const a of [10, 34]) p.part(cap(a, 38, a, 42, 2), IRON);
+    p.part(box(5, 24, 45, 40, 2), HIDE).part(poly([5, 24], [5, 20 - o], [40, 13 - o * 0.9], [46, 18 - o]), DARK);
+    p.part(poly([4, 21 - o * 0.7], [3, 10 - o * 0.4], [42, 5 - o * 0.4], [46, 18 - o * 0.7]), HIDE).part(cap(18, 6 - o * 0.4, 30, 5 - o * 0.4, 1.2), BRASS);
+    for (let i = 0; i < 6; i++) p.part(poly([10 + i * 6, 24], [13 + i * 6, 19], [16 + i * 6, 24]), PAPER);
+    // It's got something of somebody's in there
+    if (pose !== 'hurt') eyes(p, pose, 24, 34, 17 - o * 0.5, 1.8);
+    p.part(box(8, 28, 17, 35, 0), PAPER).px(10, 30, '#b02838', 5, 1).px(10, 32, '#7a7a9a', 4, 1).part(box(30, 29, 40, 34, 0), ['#a0e0ff', '#58a8d8', '#3a78a8', '#24486a']).px(22, 24, '#f0c050', 4, 5);
+  }),
+  cog: foe(44, 44, (p, pose, y) => {
+    const a0 = pose === 'idle1' ? 0.2 : pose === 'attack' ? 0.33 : 0;
+    for (let i = 0; i < 9; i++) { const a = a0 + i * 0.698; p.part(cap(22 + Math.cos(a) * 14, 22 + y + Math.sin(a) * 14, 22 + Math.cos(a) * 19, 22 + y + Math.sin(a) * 19, 3.4), COPPER); }
+    p.part(ell(22, 22 + y, 16), COPPER).part(ell(22, 22 + y, 11), BRASS).part(ell(22, 22 + y, 8.4), DARK);
+    eyes(p, pose, 20, 26.5, 21 + y, 2.2); p.px(20, 27 + y, '#ffc040', 7, 1, true);
+  }),
+  commuter: foe(36, 58, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, C: Ramp = ['#a8b0c8', '#687290', '#444c6c', '#282e48'];
+    p.part(cap(13, 48, 13 - x, 56, 2.6), DARK).part(cap(22, 48, 22 + x, 56, 2.6), DARK);
+    p.part(poly([9 + x, 20 + y], [26 + x, 20 + y], [30 + x * 0.5, 50], [5 + x * 0.5, 50]), C).part(poly([15 + x, 20 + y], [23 + x, 20 + y], [20 + x, 30 + y]), PAPER).px(19 + x, 21 + y, '#c02838', 2, 8);
+    // There's nobody in it. There's just a hat, and being late
+    p.part(ell(18 + x, 13 + y, 7, 7), DARK); eyes(p, pose, 17 + x, 23 + x, 13 + y, 1.6);
+    p.part(and(ell(18 + x, 9 + y, 8, 8), (_, b) => b < 9 + y), IRON).part(box(6 + x, 8 + y, 30 + x, 10 + y, 1), IRON);
+    p.part(cap(9 + x, 24 + y, 5 + x, 36 + y, 2.2), C).part(box(0 + x, 37 + y, 11 + x, 47 + y, 1), HIDE);
+    const h = pose === 'attack' ? 20 : 30; p.part(cap(26 + x, 24 + y, 32, h + y, 2.2), C).part(ell(32, h - 3 + y, 3.6), PAPER).line(32, h - 3 + y, 32, h - 5 + y, K).line(32, h - 3 + y, 34, h - 3 + y, K);
+  }),
+  idea: foe(40, 46, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : 0;
+    p.part(ell(20 + x, 17 + y, 14, 14), ['#ffffff', '#fffbe0', '#f8ecb0', '#d0c088'], { line: false }).part(poly([14 + x, 29 + y], [26 + x, 29 + y], [24 + x, 38 + y], [16 + x, 38 + y]), SHEET, { line: false });
+    sketch(p, ring(20 + x, 17 + y, 14), 5 + y); sketch(p, [[14 + x, 29 + y], [16 + x, 38 + y], [24 + x, 38 + y], [26 + x, 29 + y]], 6 + y); sketch(p, [[15 + x, 32 + y], [25 + x, 32 + y]], 9, LEAD, 2, 0.6);
+    // It was, too. A good one
+    for (const a of [-2.6, -2, -1.4, -0.8]) p.line(20 + x + Math.cos(a) * 17, 17 + y + Math.sin(a) * 17, 20 + x + Math.cos(a) * 20, 17 + y + Math.sin(a) * 20, '#ffd860', true);
+    if (pose === 'hurt') p.px(19 + x, 16 + y, K, 3, 1).px(26 + x, 16 + y, K, 3, 1); else p.px(20 + x, 14 + y, K, 2, 4).px(27 + x, 14 + y, K, 2, 4);
+    p.px(22 + x, 22 + y, K, 4, pose === 'attack' ? 3 : 1);
+  }),
+  scribble: foe(48, 44, (p, pose, y) => {
+    const r = seeded(pose === 'idle1' ? 4 : pose === 'attack' ? 6 : 3), x = pose === 'attack' ? 4 : 0; let a = 24, b = 24;
+    p.part(ell(23 + x, 24 + y, 13, 12), ['#d8d8ee', '#c0c2e0', '#a0a4cc', '#8488b4'], { line: false });
+    for (let i = 0; i < 46; i++) { const t = r() * 6.28, d = 10 + r() * 10, c = 23 + x + Math.cos(t) * d, e = 24 + y + Math.sin(t) * d * 0.88; p.line(a + x, b, c, e, i % 5 ? '#3a4070' : '#7a84b8'); a = c - x; b = e; }
+    eyes(p, pose, 21 + x, 31 + x, 22 + y, 3);
+  }),
+  rubber: foe(48, 44, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, k = pose === 'attack' ? 3 : 0;
+    p.part(poly([5 + x, 38], [9 + x, 13 + y + k], [38 + x, 9 + y + k], [45 + x, 34]), PINK).part(poly([4 + x, 40], [6 + x, 26 + y], [42 + x, 24 + y], [46 + x, 37], [40 + x, 41]), ['#c0d8ff', '#6a90e0', '#4060b0', '#283c78']).px(12 + x, 31 + y, '#ffffff', 5, 2).px(19 + x, 31 + y, '#ffffff', 9, 2);
+    eyes(p, pose, 24 + x, 34 + x, 17 + y + k, 2.4);
+    const r = seeded(8); for (let i = 0; i < 9; i++) p.px(2 + r() * 44, 41 + r() * 2, '#e07898', 2, 1);
+  }),
+  inkblot: foe(48, 42, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : 0;
+    p.part(ell(24, 38, 20, 4), INK).part(poly([8, 38], [12 + x, 16 + y], [22 + x, 5 + y], [35 + x, 14 + y], [41, 38]), INK);
+    for (const [a, b, c] of [[7, 22, 2.4], [42, 18, 2], [36, 6, 1.6], [12, 9, 1.8]]) p.part(ell(a, b - y * 2, c), INK);
+    p.part(ell(18 + x, 14 + y, 3, 5), ['#ffffff', '#d0ccff', '#a098ff', '#6a60e0'], { line: false });
+    eyes(p, pose, 23 + x, 33 + x, 22 + y, 2.8);
+  }),
+  backlog: foe(116, 104, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, r = seeded(31), P = [PAPER, SHEET, ['#fff8d8', '#f4e8b0', '#d8c488', '#a08c58'] as Ramp, ['#e0f0ff', '#c0d8f0', '#98b4d4', '#6c88ac'] as Ramp];
+    // Everything there was to do. It's been piling up
+    for (let i = 0; i < 74; i++) { const t = i / 74, h = 100 - t * 88, w = 46 * (1 - t * 0.62), cx = 54 + x * t + (r() - 0.5) * 2 * w, a = (r() - 0.5) * 0.8, W = 9 + r() * 9, H = 3 + r() * 5; p.part(poly([cx - W, h + a * W], [cx + W, h - a * W], [cx + W + 1, h + H - a * W], [cx - W + 1, h + H + a * W]), P[Math.floor(r() * 4)]); if (r() > 0.5) p.line(cx - W * 0.6, h + 2, cx + W * 0.4, h + 2, '#8a90b8'); }
+    p.part(poly([30 + x, 52 + y], [50 + x, 30 + y], [86 + x, 36 + y], [94 + x, 62 + y], [66 + x, 72 + y], [38 + x, 68 + y]), DARK);
+    const e = pose === 'hurt' ? REDS : FLAME; for (const [a, b, c] of [[56, 46, 5.4], [78, 48, 5], [66, 38, 2.6], [47, 58, 2.2], [88, 57, 2]]) p.part(pose === 'hurt' ? box(a - c + x, b + y, a + c + x, b + 1.6 + y, 0) : ell(a + x, b + y, c), e, { glow: true, line: false });
+    for (let i = 0; i < 7; i++) p.part(poly([44 + i * 7 + x, 62 + y], [48 + i * 7 + x, 69 + y], [51 + i * 7 + x, 62 + y]), PAPER);
+    const ax = pose === 'attack' ? 110 : 102, ay = pose === 'attack' ? 38 : 74; p.part(cap(88 + x, 64 + y, ax, ay, 5, 4), PAPER).part(poly([ax - 8, ay - 9], [ax + 5, ay - 7], [ax + 4, ay + 8], [ax - 9, ay + 6]), SHEET);
+    // A spike, for the ones that're done. There's nothing on it
+    p.part(cap(54 + x * 0.9, 15, 54 + x * 0.9, 1, 1.2), IRON).part(ell(54 + x * 0.9, 16, 6, 2), IRON);
+  }),
   bud: foe(30, 34, (p, pose, y) => {
     const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, open = pose === 'attack';
     // Two leaves to stand on, a stalk, and a flower that won't come out till it's told

@@ -1,6 +1,6 @@
 // Somebody sensible, but not clever: heals when it's bad, waits when something's winding up, hits what's weak.
 import { Battle, type Command, type Unit } from '../src/game/battle';
-import { SKILLS, type FoeId, type HeroId } from '../src/game/data';
+import { FOES, SKILLS, type FoeId, type HeroId } from '../src/game/data';
 import { gain, newGame, rest, type Game } from '../src/game/party';
 
 export function rng(seed: number): () => number {
@@ -10,6 +10,7 @@ export function choose(b: Battle, u: Unit): Command {
   const us = b.alive('us'), them = b.alive('them'), has = (s: string) => u.skills.includes(s as never) && u.en >= SKILLS[s as 'shoot'].cost;
   const worst = us.reduce((a, c) => (c.hp / c.maxHp < a.hp / a.maxHp ? c : a)), dead = b.units.find((x) => x.side === 'us' && x.hp <= 0);
   const skill = (s: string, at: string): Command => ({ do: 'skill', skill: s as never, at, goes: u.goes });
+  if (them.some((t) => FOES[t.key as FoeId].yields && t.hp <= t.maxHp / 2)) return { do: 'wait' };
   if (dead && has('jump')) return skill('jump', dead.id);
   if (dead && b.bag.fuse > 0) return { do: 'item', item: 'fuse', at: dead.id };
   if (them.some((t) => t.winding) && u.goes < 3) return { do: 'wait' };
@@ -25,7 +26,7 @@ export function choose(b: Battle, u: Unit): Command {
   const good = attacks.find((s) => SKILLS[s].el && t.known.includes(SKILLS[s].el!));
   return skill(good && them[0].maxHp > 40 ? good : u.fight, t.id);
 }
-export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: HeroId | null = null): { won: boolean; turns: number; b: Battle } {
+export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = []): { won: boolean; turns: number; b: Battle } {
   const b = new Battle(g, foes, g.bag, rnd, rescue);
   let turns = 0;
   while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit)); turns++; }

@@ -56,6 +56,8 @@ export type Event =
   | { t: 'rage'; who: string }
   | { t: 'join'; who: string }
   | { t: 'once'; who: string[]; at: string[] }
+  | { t: 'let'; who: string }
+  | { t: 'cant'; who: string }
   | { t: 'fled'; ok: boolean };
 
 export type Command = { do: 'skill'; skill: SkillId; at: string; goes: number } | { do: 'item'; item: ItemId; at: string } | { do: 'wait' } | { do: 'run' } | { do: 'once'; at: string };
@@ -70,10 +72,14 @@ export class Battle {
   units: Unit[];
   now = 0;
   fled = false;
+  /** You let it go first. */
+  let = false;
+  /** How many of you in a row have waited. */
+  patience = 0;
   private runs = 0;
 
-  /** `rescue`: who turns up when the boss is half way down. */
-  constructor(readonly g: Game, readonly foes: readonly FoeId[], readonly bag = g.bag, private rnd: () => number = Math.random, private rescue: HeroId | null = null) {
+  /** `rescue`: who turns up, once the boss is far enough down. */
+  constructor(readonly g: Game, readonly foes: readonly FoeId[], readonly bag = g.bag, private rnd: () => number = Math.random, private rescue: readonly HeroId[] = []) {
     const us = g.party.map((m) => this.hero(m.id));
     const them = foes.map((k, i): Unit => {
       const d = FOES[k], same = foes.filter((x) => x === k).length > 1;
@@ -92,7 +98,7 @@ export class Battle {
   unit(id: string): Unit { return this.units.find((u) => u.id === id)!; }
   alive(side: 'us' | 'them'): Unit[] { return this.units.filter((u) => u.side === side && u.hp > 0); }
   get over(): 'won' | 'lost' | 'fled' | null {
-    return this.fled ? 'fled' : !this.alive('us').length ? 'lost' : !this.alive('them').length ? 'won' : null;
+    return this.fled ? 'fled' : this.let ? 'won' : !this.alive('us').length ? 'lost' : !this.alive('them').length ? 'won' : null;
   }
 
   /** Whoever's up. */
@@ -159,6 +165,8 @@ export class Battle {
       u.goes = Math.min(MAX_GOES, u.goes + 1);
       weight = 0.8;
       ev.push({ t: 'wait', who: u.id });
+      const last = this.alive('them').find((x) => FOES[x.key as FoeId].yields && x.hp <= x.maxHp / 2);
+      if (last && u.side === 'us' && ++this.patience >= this.alive('us').length) { this.let = true; ev.push({ t: 'let', who: last.id }); }
     } else if (c.do === 'once') {
       // Everybody at the same time. (It isn't allowed)
       const all = this.alive('us');
@@ -241,9 +249,11 @@ export class Battle {
     if (t.waiting) n *= 0.5;
     if (t.barrier > 0) { n *= 0.5; t.barrier--; }
     const dmg = Math.max(1, Math.round(n)), was = t.hp;
-    t.hp = Math.max(0, t.hp - dmg);
+    t.hp = Math.max(t.side === 'them' && FOES[t.key as FoeId].yields ? 1 : 0, t.hp - dmg);
+    if (u.side === 'us') this.patience = 0;
     ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved });
     if (weak) this.learn(t, el!);
+    if (was === 1 && t.hp === 1) ev.push({ t: 'cant', who: t.id });
     if (!once && this.alive('us').length > 1) this.fill(t.side === 'us' ? 3 : weak ? 7 : 2);
     if (t.hp <= 0) {
       Object.assign(t, { goes: 0, waiting: false, barrier: 0, exposed: 0, turrets: 0, winding: null, lost: false });
@@ -265,16 +275,18 @@ export class Battle {
       t.spd = Math.round(t.spd * 1.2);
       t.atk = Math.round(t.atk * 1.1);
       ev.push({ t: 'rage', who: t.id });
-      if (this.rescue) {
-        const id = this.rescue;
-        this.rescue = null;
+    }
+    // Never mind how far down it is: whoever's coming is coming
+    if (this.rescue.length && t.side === 'them' && FOES[t.key as FoeId].boss && t.hp <= t.maxHp * (FOES[t.key as FoeId].helpAt ?? 0.5)) {
+      for (const [i, id] of this.rescue.entries()) {
         join(this.g, id);
         const x = this.hero(id);
-        x.at = this.now + 0.01; x.goes = 1;
+        x.at = this.now + 0.01 * (i + 1); x.goes = 1;
         this.units.push(x);
-        this.g.once = 100;
         ev.push({ t: 'join', who: id });
       }
+      this.rescue = [];
+      this.g.once = 100;
     }
   }
   private fill(n: number): void { this.g.once = Math.min(100, this.g.once + n); }

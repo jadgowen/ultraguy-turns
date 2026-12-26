@@ -1,15 +1,21 @@
 // The places: trees, houses, the ground. All painted here, sixteen pixels to a square, the same as the people.
 import { K, Pix, box, canvas, cap, ell, noise, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
-export type Season = 'gold' | 'deep';
+export type Season = 'gold' | 'deep' | 'coast' | 'snow' | 'works' | 'blank';
 const LEAVES: Record<Season, Ramp[]> = {
   gold: [['#ffe890', '#f0b040', '#c87028', '#80381e'], ['#f8f0a0', '#c8c048', '#8a8a30', '#4a5028'], ['#ffc080', '#e87838', '#b0442a', '#6a2426'], ['#d8f0a0', '#90b850', '#527e3c', '#2c4e34']],
   deep: [['#a8f0c0', '#4aa888', '#23685e', '#123c42'], ['#c0f0a0', '#5aa05a', '#2a6444', '#143a34'], ['#90d8e8', '#3a88a0', '#20566e', '#122f48']],
+  coast: [['#d8f0a8', '#88b868', '#4a8458', '#285048'], ['#c8f0c8', '#68b090', '#3a7c70', '#204c54'], ['#f0e8a0', '#b8b060', '#78803e', '#445030']],
+  snow: [['#ffffff', '#e8f2ff', '#a8c4e4', '#5a78a4'], ['#ffffff', '#dcecfc', '#7ca4b8', '#36586c'], ['#ffffff', '#f0f6ff', '#b8cce8', '#6a84b0']],
+  works: [['#ffe0c0', '#f0a068', '#b8683c', '#743a24'], ['#fff0b0', '#f0c050', '#b88028', '#74481c'], ['#c0c8dc', '#7e88a4', '#525a78', '#30364e']],
+  blank: [['#ffffff', '#fcfbff', '#eeeef8', '#d8daea'], ['#ffffff', '#ffffff', '#f4f4fc', '#dfe1f0']],
 };
-const TRUNK: Record<Season, Ramp> = { gold: ['#d8a878', '#a07048', '#6e4632', '#422822'], deep: ['#90a0a8', '#5e6a78', '#3e4658', '#24283c'] };
+const EDGE: Record<Season, string> = { gold: '#3a1c24', deep: '#0c1c2c', coast: '#1c2c3c', snow: '#24304c', works: '#201420', blank: '#7a84b0' };
+const TRUNK: Record<Season, Ramp> = { gold: ['#d8a878', '#a07048', '#6e4632', '#422822'], deep: ['#90a0a8', '#5e6a78', '#3e4658', '#24283c'], coast: ['#c8b098', '#8e7460', '#5e4c48', '#38303a'], snow: ['#a898a0', '#6e6070', '#483e54', '#2c263c'], works: ['#a8b0c8', '#6a7290', '#444a68', '#282c46'], blank: ['#ffffff', '#f4f4fc', '#dfe1f0', '#c4c8de'] };
 
 /** A tree, 72 by 88, standing on the bottom middle. */
 export function tree(season: Season, seed: number): Pix {
+  if (season === 'works') return cogs(72, 88, seed, 5);
   const p = new Pix(72, 88), r = seeded(seed * 31 + 7), leaf = LEAVES[season][seed % LEAVES[season].length], bark = TRUNK[season], lean = (r() - 0.5) * 8;
   p.part(poly([28, 88], [32, 78], [33 + lean * 0.5, 48], [41 + lean * 0.5, 48], [42, 78], [47, 88], [39, 84], [36, 88], [33, 84]), bark);
   p.part(cap(37 + lean * 0.4, 60, 22 + lean, 42, 2.4, 1.6), bark).part(cap(38 + lean * 0.4, 56, 52 + lean, 40, 2.4, 1.6), bark);
@@ -22,17 +28,30 @@ export function tree(season: Season, seed: number): Pix {
   for (const [x, y, s] of clumps) p.part(rag(x + 1, y + 5, s + 2, s * 0.85 + 2, seed), shade, { line: false });
   for (const [x, y, s] of clumps) p.part(rag(x, y, s, s * 0.82, seed), leaf, { line: false, shade: (y - 28) / 90 });
   for (let i = 0; i < 90; i++) { const x = Math.round(r() * 71), y = Math.round(r() * 58), c = p.c[y * 72 + x]; if (c === leaf[1] || c === leaf[2]) p.px(x, y, c === leaf[1] ? leaf[0] : leaf[1], 2, 1); }
-  return p.outline(season === 'gold' ? '#3a1c24' : '#0c1c2c');
+  return p.outline(EDGE[season]);
 }
 /** A bush: the same leaves, with no trunk to speak of. 48 by 32. */
 export function bush(season: Season, seed: number): Pix {
+  if (season === 'works') return cogs(48, 32, seed, 3);
   const p = new Pix(48, 32), r = seeded(seed * 17 + 3), leaf = LEAVES[season][seed % LEAVES[season].length], at: [number, number, number][] = [];
   for (let i = 0; i < 9; i++) at.push([11 + r() * 26, 13 + r() * 11, 6 + r() * 4]);
   at.sort((a, b) => a[1] - b[1]);
   for (const [x, y, s] of at) p.part(rag(x + 1, y + 4, s + 1, s * 0.8 + 2, seed), [leaf[2], leaf[3], leaf[3], leaf[3]], { line: false });
   for (const [x, y, s] of at) p.part(rag(x, y, s, s * 0.8, seed), leaf, { line: false, shade: (y - 16) / 50 });
   for (let i = 0; i < 30; i++) { const x = Math.round(r() * 47), y = Math.round(r() * 28), c = p.c[y * 48 + x]; if (c === leaf[1] || c === leaf[2]) p.px(x, y, c === leaf[1] ? leaf[0] : leaf[1], 2, 1); }
-  return p.outline(season === 'gold' ? '#3a1c24' : '#0c1c2c');
+  return p.outline(EDGE[season]);
+}
+/** What there is instead of trees, inside a clock: wheels, one in front of another. */
+function cogs(w: number, h: number, seed: number, n: number): Pix {
+  const p = new Pix(w, h), r = seeded(seed * 13 + 5);
+  if (h > 50) p.part(box(w / 2 - 3, 20, w / 2 + 3, h, 1), TRUNK.works).part(box(w / 2 - 9, h - 6, w / 2 + 9, h, 1), TRUNK.works);
+  for (let i = 0; i < n; i++) {
+    const R = h > 50 ? 10 + r() * 9 : 7 + r() * 4, x = R + 3 + r() * (w - R * 2 - 6), y = h > 50 ? 20 + (i / n) * (h - 44) + r() * 8 : h - R - 1, c = LEAVES.works[Math.floor(r() * 3)], t = Math.round(R * 0.75), a0 = r() * 3;
+    for (let k = 0; k < t; k++) { const a = a0 + (k / t) * 6.283; p.part(cap(x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8, x + Math.cos(a) * R, y + Math.sin(a) * R, 1.6), c); }
+    p.part(ell(x, y, R * 0.84), c).part(ell(x, y, R * 0.5), [c[3], c[3], c[3], c[3]]).part(ell(x, y, R * 0.24), c);
+    for (let k = 0; k < 3; k++) { const a = a0 + k * 2.094; p.part(cap(x, y, x + Math.cos(a) * R * 0.6, y + Math.sin(a) * R * 0.6, 1), c); }
+  }
+  return p.outline(EDGE.works);
 }
 const rag = (cx: number, cy: number, rx: number, ry: number, seed: number) => (x: number, y: number): boolean => {
   const a = Math.atan2((y - cy) / ry, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (y - cy) / ry);
@@ -41,7 +60,7 @@ const rag = (cx: number, cy: number, rx: number, ry: number, seed: number) => (x
 
 /** Things that stand about: tufts, ferns, flowers, mushrooms... */
 export const props = (season: Season): Sheet => {
-  const G: Ramp = season === 'gold' ? ['#e0e880', '#a0b048', '#687c38', '#3c5030'] : ['#a0e8b0', '#4a9a78', '#286258', '#163c40'];
+  const G = ({ gold: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], deep: ['#a0e8b0', '#4a9a78', '#286258', '#163c40'], coast: ['#f4f0b8', '#c0c880', '#7c9a68', '#48685a'], snow: ['#ffffff', '#e0ecfc', '#a0b8d8', '#6880a8'], works: ['#ffe0a0', '#c89050', '#805030', '#4c2c28'], blank: ['#ffffff', '#c8cce4', '#a4aaca', '#8088b0'] } as Record<Season, Ramp>)[season];
   const blade = (p: Pix, x: number, h: number, lean: number, c: string) => { for (let i = 0; i < h; i++) p.px(x + lean * (i / h) ** 2, 23 - i, i > h * 0.7 ? G[0] : c); };
   const tuft = (seed: number, n: number) => (p: Pix) => { const r = seeded(seed); for (let i = 0; i < n; i++) blade(p, 8 + r() * 16, 5 + r() * 9, (r() - 0.5) * 9, r() > 0.5 ? G[1] : G[2]); };
   const flower = (c: Ramp, seed: number) => (p: Pix) => { tuft(seed, 9)(p); const r = seeded(seed); for (let i = 0; i < 5; i++) { const x = 8 + r() * 15, y = 9 + r() * 8; p.px(x, y, c[1], 3, 3).px(x + 1, y, c[0], 1, 3).px(x + 1, y + 1, '#ffe14a').px(x + 1, y + 3, G[2], 1, 24 - y - 4); } };
@@ -66,6 +85,8 @@ export const bits = (): Sheet => sheet(32, 48, {
   phone: (p) => { const R: Ramp = ['#ffa090', '#e0383c', '#a82030', '#641420']; p.part(box(5, 3, 27, 48, 1.5), R).part(box(3, 1, 29, 7, 2), R).px(8, 3, '#fff1d0', 16, 2, true); for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) p.px(8 + i * 6, 10 + j * 8, '#ffe8a0', 4, 6, true); p.px(15, 24, '#1a1428', 3, 8).outline(); },
   bench: (p) => { p.part(box(2, 30, 30, 34, 0.5), TRUNK.gold).part(box(1, 37, 31, 41, 0.5), TRUNK.gold).px(4, 41, '#24263c', 2, 7).px(26, 41, '#24263c', 2, 7).outline(); },
   post: (p) => { p.part(box(13, 20, 19, 48, 1), TRUNK.deep).part(ell(16, 21, 4.4, 2.4), TRUNK.deep).part(cap(11, 30, 21, 32, 1.5), ['#fff0d0', '#d8c098', '#a08860', '#6a5438']).outline(); },
+  pencil: (p) => { p.part(box(12, 8, 20, 48, 0), ['#fff1a0', '#ffd24a', '#f0a830', '#b87820']).part(poly([12, 9], [16, 0], [20, 9]), ['#fff0d8', '#f0d0a0', '#d0a878', '#a87c54']).part(poly([14.6, 4], [16, 0], [17.4, 4]), [K, K, K, K]).px(14, 10, '#fff8d0', 1, 38).outline(); },
+  papers: (p) => { const r = seeded(4); for (let i = 0; i < 12; i++) { const y = 46 - i * 1.9, x = 16 + (r() - 0.5) * 5; p.part(poly([x - 12, y - 2], [x + 11, y - 3], [x + 12, y + 1], [x - 11, y + 2]), i % 3 ? ['#ffffff', '#f6f4fc', '#dcdcec', '#a8acc8'] : ['#fff8d8', '#f4e8b0', '#d8c488', '#a08c58']); } p.outline('#5a6490'); },
   ticket: (p) => { p.part(box(6, 30, 26, 44, 1), ['#ffffff', '#fff1d0', '#f0d8a0', '#c8a060'], { glow: true }).px(9, 33, '#b02838', 14, 2).px(12, 37, '#1a1428', 2, 5).px(16, 37, '#1a1428', 2, 5).px(20, 37, '#1a1428', 1, 5).outline(); },
 });
 function fire(p: Pix, k: number): void {
@@ -80,6 +101,10 @@ export type Kind = 'grass' | 'path' | 'water' | 'plank' | 'stone' | 'stairs';
 const GROUND: Record<Season, Record<'grass' | 'path' | 'plank' | 'stone' | 'cliff', readonly string[]>> = {
   gold: { grass: ['#4c6234', '#5a743a', '#6c8640', '#8a9c4c', '#b0b45c'], path: ['#8a6448', '#a87c56', '#c09468', '#d4ac7c', '#e6c898'], plank: ['#4a2c20', '#7a4e34', '#986644', '#b48058', '#d0a074'], stone: ['#5e5a6c', '#7c7888', '#96929e', '#aeaab2', '#c8c4c8'], cliff: ['#54382e', '#74503c', '#92684a', '#b0845e', '#c8a078'] },
   deep: { grass: ['#1a4038', '#225042', '#2c6450', '#3a7c5c', '#5aa070'], path: ['#4c4844', '#62584e', '#786a5a', '#8e7e6a', '#a8987e'], plank: ['#38302e', '#544640', '#6c5a4e', '#88725e', '#a48c74'], stone: ['#3e4a5a', '#52606e', '#687884', '#80909a', '#a0b0b4'], cliff: ['#2a3040', '#3c4454', '#525c6a', '#6a7680', '#88949a'] },
+  coast: { grass: ['#4c7058', '#5c8460', '#729a68', '#94b078', '#c0c890'], path: ['#b09468', '#ccb080', '#dcc494', '#ead6a8', '#f8ecc8'], plank: ['#4a4244', '#74645e', '#948074', '#b09c8a', '#ccbca6'], stone: ['#66707c', '#848e98', '#a0a8b0', '#bac0c4', '#d8dcdc'], cliff: ['#7c8088', '#a0a4a4', '#c0c0ba', '#dad8cc', '#f0ece0'] },
+  snow: { grass: ['#a8bcdc', '#c4d4ec', '#dce8f8', '#ecf4ff', '#ffffff'], path: ['#7c80a0', '#9498b4', '#acb2ca', '#c4cade', '#e4ecf8'], plank: ['#3c3440', '#5e5060', '#786878', '#948494', '#b8aab8'], stone: ['#585c78', '#747a96', '#9096b0', '#acb2c8', '#dce4f4'], cliff: ['#4a5070', '#646c8c', '#828cac', '#a4b0cc', '#d0dcf0'] },
+  works: { grass: ['#3a2a34', '#48343a', '#583e40', '#6a4c48', '#8a6450'], path: ['#7a4c30', '#9a6438', '#b87c44', '#d09858', '#f0c078'], plank: ['#40302c', '#604438', '#7c5a44', '#987252', '#b89068'], stone: ['#444660', '#5c607c', '#767c98', '#9098b2', '#b4bcd0'], cliff: ['#38283c', '#543a48', '#745050', '#96685a', '#c08c68'] },
+  blank: { grass: ['#dcdeee', '#eaebf6', '#f2f2fa', '#f6f6fc', '#ffffff'], path: ['#c4c8e0', '#d4d8ea', '#dfe2f0', '#e6e8f4', '#f0f2fa'], plank: ['#a8b0d0', '#dfe2f0', '#ebedf8', '#f2f3fb', '#ffffff'], stone: ['#a8b0d4', '#e4e6f4', '#eeeff9', '#f3f4fb', '#ffffff'], cliff: ['#a0a8cc', '#c8cce2', '#dfe2f0', '#ecedf7', '#ffffff'] },
 };
 /** The whole floor of a map as one picture: no tiles to see, and edges that wander. */
 export function ground(w: number, h: number, season: Season, at: (x: number, z: number) => { kind: Kind; h: number; solid?: boolean } | undefined): HTMLCanvasElement {
@@ -100,7 +125,7 @@ export function ground(w: number, h: number, season: Season, at: (x: number, z: 
       key = 'stone';
       const row = Math.floor(y / 8), sx = x + (row % 2) * 6, edge = y % 8 === 0 || sx % 12 === 0;
       k = edge ? 0 : (y % 8 === 1 || sx % 12 === 1 ? 4 : 2) + (noise(Math.floor(sx / 12) * 3, row * 3, 9) > 0.6 ? -1 : 0);
-      if (cell.kind === 'stone' && noise(x / 6, y / 6, 10) > 0.68) { key = 'grass'; k = Math.floor(n * 4); }
+      if (cell.kind === 'stone' && season !== 'works' && season !== 'blank' && noise(x / 6, y / 6, 10) > (season === 'coast' ? 0.84 : 0.68)) { key = 'grass'; k = Math.floor(n * 4); }
     }
     let m = 1;
     // Darker in under a bank, and a lip along the top of one
@@ -112,6 +137,8 @@ export function ground(w: number, h: number, season: Season, at: (x: number, z: 
       if (up(0, 1) < -0.3 && uy > S1 - 2 - noise(x / 2, 0, 11) * 2) m *= 1.25;
     }
     if (here.solid && here.kind === 'grass') m *= 0.8;
+    // Squared paper
+    if (season === 'blank' && (x % 32 === 0 || y % 32 === 0) && here.kind !== 'stairs') m *= 0.93;
     const col = rgb[key][Math.max(0, Math.min(4, k))], i = (y * w * S + x) * 4;
     img.data[i] = Math.min(255, col[0] * m); img.data[i + 1] = Math.min(255, col[1] * m); img.data[i + 2] = Math.min(255, col[2] * m); img.data[i + 3] = 255;
   }

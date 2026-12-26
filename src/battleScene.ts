@@ -6,7 +6,7 @@ import { EL_INFO, FOES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, SKILLS, type El, type
 import { getMap } from './game/maps';
 import { gain, type Game } from './game/party';
 import { listen } from './input';
-import { noise, play } from './sound';
+import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
@@ -40,12 +40,12 @@ export class BattleScene {
   private readonly gauge: HTMLElement;
 
   /** `lines`: what's said, at the `start`, at `half` way, when somebody turns up to help (`join`), and at the `end`. */
-  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: HeroId; lines?: Record<string, readonly Line[]> } = {}) {
+  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: readonly HeroId[]; lines?: Record<string, readonly Line[]> } = {}) {
     this.world = new World(getMap(`arena_${where}`), 1 / Math.cos(PITCH));
     // Stood further back than when you're walking about, so the mist is too
     Object.assign(this.world.scene.fog!, { near: 27, far: 54 });
     this.fx = new Fx(this.world.scene);
-    this.b = new Battle(g, foes, g.bag, Math.random, o.rescue ?? null);
+    this.b = new Battle(g, foes, g.bag, Math.random, o.rescue ?? []);
     for (const u of this.b.units) this.enter(u);
     this.hud.push((this.queue = el('queue')), (this.party = el('win party')));
     this.gauge = el('once', '', this.party);
@@ -55,7 +55,7 @@ export class BattleScene {
   /** Where they stand: us down the right, in the order we joined, and them wherever there's room. */
   private enter(u: Unit): Actor {
     const s = new Sprite(this.art(u.key), this.world.stand), us = u.side === 'us', d = us ? null : FOES[u.key as FoeId], n = this.foes.length;
-    const mine = us ? HERO_IDS.filter((id) => this.g.party.some((m) => m.id === id) || id === this.o.rescue) : [], i = mine.indexOf(u.key as HeroId), wide = mine.length > 4 ? 1.36 : 1.75;
+    const mine = us ? HERO_IDS.filter((id) => this.g.party.some((m) => m.id === id) || this.o.rescue?.includes(id)) : [], i = mine.indexOf(u.key as HeroId), wide = mine.length > 4 ? 1.36 : 1.75;
     const spots: Record<number, [number, number][]> = { 1: [[17.8, 11.6]], 2: [[15.8, 10.4], [18.6, 12.8]], 3: [[19.8, 9.2], [14.8, 10.6], [18, 12.8]] };
     const [x, z] = us ? (mine.length === 1 ? [25.6, 12] : [24.2 + i * wide, 10.6 + i * (mine.length > 4 ? 0.95 : 1.15)]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
     if (d?.size) s.size(d.size);
@@ -287,7 +287,9 @@ export class BattleScene {
       else if (e.t === 'turret') { const a = A(e.who), t = A(e.at); if (first) { await sleep(180); first = false; } const from = a.home.clone().add(V(-0.9, 0.7, 0.6)); hits = 0; noise('shoot', 1.3, 0.6); this.fx.beam(from, this.mid(t), '#ffd890', 0.09); this.fx.burst(from, ['#fff0b0'], { n: 5, speed: 2 }); await sleep(70); }
       else if (e.t === 'status') { if (e.what === 'go') this.pop(A(e.who), 'A GO!', 'word'); if (e.what === 'exposed') this.pop(A(e.who), 'SEEN', 'word'); this.sync(); }
       else if (e.t === 'rage') { const cry = FOES[A(e.who).u.key as FoeId].cry; if (cry) this.banner(cry, 1700); noise('glitch'); this.fx.shake = 0.8; this.fx.flash(this.mid(A(e.who)), '#ff4030', 120); A(e.who).s.flash('#ff4030', 0.8); await sleep(1300); await this.talk('half'); }
-      else if (e.t === 'join') { const a = this.enter(this.b.unit(e.who)); this.rows(); a.s.pos.copy(a.home).add(V(9, 0, 0)); noise('whoosh', 0.8); this.fx.flash(this.mid(a), '#ffffff', 80); this.banner(`${a.u.name} turns up!`, 1500); await this.slide(a, a.home, 520, 1.6); noise('punch', 0.7); this.fx.shake = 0.7; this.fx.ring(a.home, '#ffd86a', 2.6); a.pose = 'win'; await sleep(900); await this.talk('join'); a.pose = null; this.sync(); }
+      else if (e.t === 'cant') this.banner('It can’t be beaten. It hasn’t had its go.', 1700);
+      else if (e.t === 'let') { const a = A(e.who); hush(1.2); this.banner('AFTER YOU.', 2600); this.fx.ring(a.home, '#ffffff', 5, 1.4); a.s.flash('#ffffff', 1); noise('checkpoint', 0.7); await sleep(2700); }
+      else if (e.t === 'join') { const a = this.enter(this.b.unit(e.who)); this.rows(); a.s.pos.copy(a.home).add(V(9, 0, 0)); noise('whoosh', 0.8); this.fx.flash(this.mid(a), '#ffffff', 80); this.banner(`${a.u.name} turns up!`, 1500); await this.slide(a, a.home, 520, 1.6); noise('punch', 0.7); this.fx.shake = 0.7; this.fx.ring(a.home, '#ffd86a', 2.6); a.pose = 'win'; await sleep(this.o.rescue!.length > 1 ? 350 : 900); if (events[i + 1]?.t !== 'join') await this.talk('join'); a.pose = null; this.sync(); }
       else if (e.t === 'once') { await this.together(e.who.map(A), e.at.map(A)); first = false; }
       else if (e.t === 'fled') { this.banner(e.ok ? 'Legged it!' : 'They’re not having it!', 900); if (e.ok) { noise('whoosh'); await Promise.all([...this.actors.values()].filter((a) => a.u.side === 'us').map((a) => this.slide(a, a.home.clone().add(V(8, 0, 0)), 600))); } else await sleep(700); }
     }

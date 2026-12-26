@@ -67,7 +67,7 @@ describe('at once', () => {
     expect(b.g.once).toBe(0);
   });
   it('brings somebody in half way through', () => {
-    const g = newGame(), b = new Battle(g, ['turnstile'], undefined, rng(2), 'rivet'), foe = b.unit('foe0');
+    const g = newGame(), b = new Battle(g, ['turnstile'], undefined, rng(2), ['rivet']), foe = b.unit('foe0');
     foe.hp = Math.floor(foe.maxHp / 2) + 1;
     const ev = b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 });
     expect(ev.some((e) => e.t === 'join' && e.who === 'rivet')).toBe(true);

@@ -240,5 +240,17 @@ export const FOLK = {
   miles: folk({ skin: '#6a4430', coat: '#2a3a7a', legs: '#1e2850', hat: { kind: 'flat', colour: '#1e2850' }, beard: '#e8e8f0' }),
   plum: folk({ skin: '#e0a880', coat: '#8a3aa8', legs: '#5a6080', hair: '#c85a20', hat: { kind: 'hard', colour: '#f8c820' } }),
   percy: folk({ skin: '#d8a078', coat: '#f0ece0', legs: '#8a7a68', hair: '#2a1a18', hat: { kind: 'beret', colour: '#c82838' } }),
+  // HOLDING-ON-SEA
+  major: folk({ skin: '#c89068', coat: '#a83a5a', legs: '#3a2a4a', hair: '#5a3a28', hat: { kind: 'top', colour: '#6a2a4a' }, glasses: true }),
+  norm: folk({ skin: '#e0a888', coat: '#2a5a7a', legs: '#24344e', hat: { kind: 'flat', colour: '#f0f0f8' }, beard: '#b86a38' }),
+  vi: folk({ skin: '#f0c8a8', coat: '#58b0a0', legs: '#3a4a6a', hair: '#f0c060', hat: { kind: 'bun', colour: '#f0c060' }, apron: '#ffffff' }),
+  salt: folk({ skin: '#a86c4a', coat: '#38405a', legs: '#282c44', hat: { kind: 'rain', colour: '#3a6a5a' }, beard: '#d8dce8' }),
+  bea: folk({ skin: '#8a5a3c', coat: '#e07a4a', legs: '#4a3a5a', hair: '#2a1a1c', glasses: true }),
+  joy: folk({ skin: '#a87050', coat: '#7a5ab0', legs: '#3a2a5a', hair: '#4a3a6a', hat: { kind: 'bun', colour: '#4a3a6a' }, glasses: true }),
+  // SOMEWHERE JUNCTION
+  hetty: folk({ skin: '#7a4c34', coat: '#a02a38', legs: '#2a2038', hair: '#1c1420', hat: { kind: 'flat', colour: '#a02a38' } }),
+  ollie: folk({ skin: '#f0c4a0', coat: '#4a90d0', legs: '#5a4a48', hair: '#b85a28', hat: { kind: 'goggles', colour: '#3a4058' } }),
+  brew: folk({ skin: '#d8a888', coat: '#8a5ab0', legs: '#3a3050', hair: '#c8ccd8', hat: { kind: 'bun', colour: '#c8ccd8' }, apron: '#f4ead0' }),
+  gus: folk({ skin: '#e8b898', coat: '#6a7a48', legs: '#4a4038', hat: { kind: 'hard', colour: '#f08030' }, beard: '#8a5030' }),
 } satisfies Record<string, () => Sheet>;
 export type FolkId = keyof typeof FOLK;

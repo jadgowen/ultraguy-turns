@@ -1,6 +1,6 @@
 // Stage directions. A scene's an ordinary async function that's handed one of these: people walk on, turn round, say things.
 import type { Field, Way } from '../field';
-import type { FoeId } from '../game/data';
+import type { FoeId, HeroId } from '../game/data';
 import type { Game } from '../game/party';
 import { hush, noise, play, type Noise, type Tune } from '../sound';
 import { ask, el, say, sleep, type Line } from '../ui/ui';
@@ -13,8 +13,10 @@ export interface Theatre {
   flash(): void;
   go(map: string, x: number, z: number, way: 's' | 'n'): void;
   /** A fight, and how it went. Losing one puts you back by the last fire, so whatever scene it's in stops there. */
-  fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: 'rivet'; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
+  fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: readonly HeroId[]; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
   save(): void;
+  /** Off somewhere else, properly: whatever happens there on arriving, happens. */
+  travel(map: string, x: number, z: number, way: 's' | 'n'): Promise<void>;
 }
 /** Thrown when a fight's lost in the middle of a scene: there's no rest of it. */
 export class Lost extends Error {}

@@ -105,6 +105,44 @@ const S = {
   stamp: { name: 'NOT VALID', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1.6 },
   hold: { name: 'HOLDS UP A HAND', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'revolve', weight: 0.9 },
   revolve: { name: 'REVOLVE', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 1.9, weight: 1.2 },
+  // TWO: the line
+  peck: { name: 'PECKS', text: '', aim: 'foe', look: 'peck', cost: 0, by: 'atk', power: 0.95 },
+  swoop: { name: 'HAS YOUR CHIPS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.4, weight: 1.2 },
+  splash: { name: 'SPLASHES EVERYBODY', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.85 },
+  tangle: { name: 'GETS YOU IN A TANGLE', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'mag', power: 0.95, shove: 1 },
+  tune: { name: 'PLAYS THE HOLD MUSIC', text: '', aim: 'foes', look: 'ring', cost: 0, by: 'mag', power: 0.65 },
+  slam: { name: 'SHUTS THE DOOR ON YOU', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 1.3, weight: 1.15 },
+  transfer: { name: 'PUTS YOU THROUGH TO SOMEBODY ELSE', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'mag', power: 1.25, shove: 1.5 },
+  engaged: { name: 'ENGAGED', text: '', aim: 'foes', look: 'ring', cost: 0, by: 'mag', power: 0.85 },
+  please: { name: 'PLEASE HOLD', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'cutoff', weight: 0.9 },
+  cutoff: { name: 'CUTS YOU ALL OFF', text: '', aim: 'foes', look: 'cord', cost: 0, by: 'mag', power: 1.9, weight: 1.2 },
+  // THREE: the clock
+  snowball: { name: 'THROWS PART OF ITSELF', text: '', aim: 'foe', look: 'cold', cost: 0, by: 'atk', el: 'frost', power: 1 },
+  flurry: { name: 'COMES OVER ALL WINTRY', text: '', aim: 'foes', look: 'cold', cost: 0, by: 'mag', el: 'frost', power: 0.8 },
+  snap: { name: 'SNAPS SHUT', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 1.25 },
+  grind: { name: 'GRINDS', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15 },
+  tut: { name: 'LOOKS AT ITS WATCH, AND TUTS', text: '', aim: 'foe', look: 'ring', cost: 0, by: 'mag', power: 0.95, shove: 1 },
+  bong: { name: 'BONG', text: '', aim: 'foe', look: 'toll', cost: 0, by: 'atk', power: 1.2 },
+  late: { name: '“YOU’RE LATE.”', text: '', aim: 'foe', look: 'ring', cost: 0, by: 'mag', power: 1.05, shove: 1.5 },
+  early: { name: 'IS EARLY', text: '', aim: 'self', look: 'hurry', cost: 0, hurry: true, weight: 0.3 },
+  windup: { name: 'WINDS IT ALL THE WAY UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'five', weight: 0.9 },
+  five: { name: 'FIVE O’CLOCK', text: '', aim: 'foes', look: 'toll', cost: 0, by: 'mag', power: 1.9, weight: 1.2 },
+  // FOUR: what never got drawn
+  doodle: { name: 'SCRIBBLES ON YOU', text: '', aim: 'foe', look: 'scribble', cost: 0, by: 'mag', power: 1 },
+  whatif: { name: '“WHAT IF...”', text: '', aim: 'foes', look: 'scribble', cost: 0, by: 'mag', power: 0.8 },
+  rubout: { name: 'RUBS YOU OUT A BIT', text: '', aim: 'foe', look: 'rub', cost: 0, by: 'atk', power: 1.25 },
+  blot: { name: 'BLOTS', text: '', aim: 'foes', look: 'ink', cost: 0, by: 'mag', power: 0.85 },
+  file: { name: 'FILES YOU UNDER “LATER”', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 1.2, shove: 1.5 },
+  papers: { name: 'EVERYTHING ELSE THERE IS TO DO', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.95 },
+  heap: { name: 'GETS ON TOP OF ITSELF', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'slide', weight: 0.9 },
+  slide: { name: 'ALL OF IT, AT ONCE', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 1.8, weight: 1.2 },
+  // FIVE
+  isit: { name: '“is it my turn?”', text: '', aim: 'foe', look: 'scribble', cost: 0, by: 'mag', power: 1.1 },
+  likethis: { name: '“is it like this?”', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 0.9 },
+  smudge: { name: '“you had yours.”', text: '', aim: 'foe', look: 'rub', cost: 0, by: 'atk', power: 1.2, shove: 1 },
+  stands: { name: 'stands very still, like it was told', text: '', aim: 'self', look: 'barrier', cost: 0, barrier: 2 },
+  ready: { name: '“i’m ready. i’ve been ready.”', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'me', weight: 0.9 },
+  me: { name: '“ME.”', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 1.8, weight: 1.2 },
 } satisfies Record<string, Skill>;
 export type SkillId = keyof typeof S;
 export const SKILLS: Record<SkillId, Skill> = S;
@@ -172,6 +210,10 @@ export interface FoeDef {
   /** What it says at half life. */
   cry?: string;
   size?: number;
+  /** How far down it is when help turns up (half way, if it doesn't say). */
+  helpAt?: number;
+  /** Can't be beaten, once it's half way down. You've all got to WAIT, one after the other, and let it go first. */
+  yields?: boolean;
 }
 const F = {
   // ONE: the wood
@@ -182,6 +224,26 @@ const F = {
   tout: { name: 'TICKET TOUT', stats: { hp: 42, atk: 16, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 15, bolts: 20, drop: ['fuse', 0.12] },
   headtout: { name: 'HEAD TOUT', stats: { hp: 180, atk: 20, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 45, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
   turnstile: { name: 'TURNSTILE', stats: { hp: 780, atk: 36, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 4], ['stamp', 3], ['hold', 4]], xp: 160, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
+  // TWO: the cliff road, and the EXCHANGE
+  gull: { name: 'HOLDING GULL', stats: { hp: 95, atk: 40, mag: 27, def: 10, spd: 14 }, weak: ['shot', 'spark'], grip: 2, moves: [['peck', 6], ['swoop', 3]], xp: 20, bolts: 16, flies: true, drop: ['crisps', 0.15] },
+  kiosk: { name: 'ENGAGED KIOSK', stats: { hp: 170, atk: 44, mag: 33, def: 17, spd: 8 }, weak: ['clang', 'fire'], grip: 3, moves: [['slam', 5], ['tune', 3], ['tuck', 2]], xp: 30, bolts: 24, drop: ['fuse', 0.12] },
+  eel: { name: 'CROSSED LINE', stats: { hp: 120, atk: 37, mag: 39, def: 10, spd: 12 }, weak: ['cut', 'frost'], grip: 2, moves: [['tangle', 5], ['bump', 3]], xp: 24, bolts: 18, drop: ['orange', 0.25] },
+  hermit: { name: 'HERMIT', stats: { hp: 150, atk: 43, mag: 32, def: 21, spd: 7 }, weak: ['frost', 'clang'], grip: 3, moves: [['bump', 5], ['splash', 3], ['tuck', 2]], xp: 28, bolts: 22, drop: ['flask', 0.12] },
+  operator: { name: 'THE OPERATOR', stats: { hp: 2070, atk: 57, mag: 55, def: 16, spd: 15 }, weak: ['cut', 'spark', 'clang'], grip: 6, moves: [['transfer', 5], ['engaged', 4], ['please', 2]], later: [['transfer', 4], ['engaged', 3], ['please', 4]], xp: 260, bolts: 260, boss: true, cry: 'THE OPERATOR: “your call. is. IMPORTANT.”', size: 0.95 },
+  // THREE: the works of the clock
+  snowman: { name: 'STILL STANDING', stats: { hp: 260, atk: 69, mag: 58, def: 20, spd: 9 }, weak: ['fire', 'clang'], grip: 3, moves: [['snowball', 5], ['flurry', 3]], xp: 46, bolts: 34, drop: ['flask', 0.15] },
+  case: { name: 'LEFT LUGGAGE', stats: { hp: 230, atk: 72, mag: 38, def: 26, spd: 12 }, weak: ['cut', 'shot'], grip: 3, moves: [['snap', 6], ['tuck', 2]], xp: 44, bolts: 42, drop: ['battery', 0.12] },
+  cog: { name: 'LOOSE COG', stats: { hp: 210, atk: 71, mag: 50, def: 27, spd: 14 }, weak: ['clang', 'spark'], grip: 2, moves: [['grind', 6], ['pushin', 2]], xp: 42, bolts: 30, flies: true },
+  commuter: { name: 'LATE COMMUTER', stats: { hp: 240, atk: 62, mag: 65, def: 18, spd: 13 }, weak: ['spark', 'fire'], grip: 3, moves: [['tut', 5], ['bump', 4], ['pushin', 2]], xp: 48, bolts: 40, drop: ['fuse', 0.15] },
+  tick: { name: 'TICK', stats: { hp: 3465, atk: 93, mag: 90, def: 24, spd: 19 }, weak: ['clang', 'frost', 'shot'], grip: 6, moves: [['bong', 5], ['late', 4], ['early', 3], ['windup', 2]], later: [['bong', 4], ['late', 3], ['early', 3], ['windup', 4]], xp: 460, bolts: 420, boss: true, cry: 'TICK: “It’s all got to be ON TIME!”', size: 1.5 },
+  // FOUR: the back of the queue
+  idea: { name: 'GOOD IDEA', stats: { hp: 340, atk: 83, mag: 88, def: 25, spd: 14 }, weak: ['cut', 'shot'], grip: 2, moves: [['whatif', 4], ['bump', 4]], xp: 76, bolts: 50, flies: true, drop: ['battery', 0.12] },
+  scribble: { name: 'SCRIBBLE', stats: { hp: 360, atk: 93, mag: 81, def: 24, spd: 16 }, weak: ['cut', 'fire'], grip: 3, moves: [['doodle', 5], ['bump', 4], ['pushin', 1]], xp: 80, bolts: 52 },
+  rubber: { name: 'RUBBER', stats: { hp: 480, atk: 100, mag: 61, def: 38, spd: 10 }, weak: ['fire', 'cut'], grip: 3, moves: [['rubout', 6], ['tuck', 2]], xp: 92, bolts: 60, drop: ['flask', 0.2] },
+  inkblot: { name: 'BLOT', stats: { hp: 420, atk: 83, mag: 95, def: 30, spd: 11 }, weak: ['frost', 'spark'], grip: 3, moves: [['blot', 4], ['bump', 4]], xp: 88, bolts: 56, drop: ['fuse', 0.15] },
+  backlog: { name: 'THE BACKLOG', stats: { hp: 6000, atk: 86, mag: 80, def: 36, spd: 15 }, weak: ['fire', 'clang', 'spark'], grip: 7, moves: [['file', 5], ['papers', 4], ['heap', 2]], later: [['file', 4], ['papers', 4], ['heap', 4]], xp: 900, bolts: 500, boss: true, cry: 'THE BACKLOG has got rather a lot on.', size: 0.9, helpAt: 0.96 },
+  // FIVE
+  next: { name: 'NEXT', stats: { hp: 8000, atk: 108, mag: 106, def: 34, spd: 19 }, weak: ['cut', 'frost', 'shot'], grip: 7, moves: [['isit', 5], ['likethis', 4], ['smudge', 4], ['stands', 2], ['ready', 2]], later: [['isit', 5], ['likethis', 4], ['smudge', 3], ['ready', 3]], xp: 0, bolts: 0, boss: true, size: 1.05, yields: true },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;
@@ -191,5 +253,11 @@ export const PACKS = {
   edge: [['bud'], ['moth'], ['bud', 'bud'], ['bud', 'moth']],
   near: [['moth', 'moth'], ['mossback'], ['bud', 'moth'], ['tout'], ['mossback', 'bud']],
   deep: [['stump', 'moth'], ['tout', 'bud'], ['stump'], ['mossback', 'moth'], ['tout', 'moth'], ['mossback', 'bud', 'bud']],
+  shore: [['gull', 'gull'], ['hermit'], ['eel', 'gull'], ['hermit', 'gull'], ['eel', 'eel']],
+  line: [['kiosk', 'eel'], ['eel', 'gull', 'gull'], ['hermit', 'eel'], ['kiosk', 'gull'], ['kiosk', 'hermit']],
+  works: [['cog', 'cog'], ['case', 'commuter'], ['snowman'], ['snowman', 'cog'], ['case', 'case']],
+  high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],
+  white: [['idea', 'idea'], ['scribble', 'idea'], ['rubber'], ['inkblot', 'idea'], ['scribble', 'scribble']],
+  whiter: [['rubber', 'inkblot'], ['idea', 'idea', 'scribble'], ['inkblot', 'scribble'], ['rubber', 'scribble', 'idea'], ['inkblot', 'inkblot']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
 export type PackId = keyof typeof PACKS;

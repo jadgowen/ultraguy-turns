@@ -8,6 +8,12 @@ export const GRADES: Record<Mood, Grade> = {
   dusk: { shadows: '#6a4a9a', lights: '#ffd8a8', bloom: 0.75, sat: 1.12, exposure: 1.12 },
   wood: { shadows: '#1e5a80', lights: '#d8ffe0', bloom: 0.95, sat: 1.1, exposure: 1.2 },
   ruin: { shadows: '#4a3a90', lights: '#ffe0b8', bloom: 1, sat: 1.1, exposure: 1.18 },
+  sea: { shadows: '#4a78b0', lights: '#fff4d8', bloom: 0.5, sat: 1.14, exposure: 1.02 },
+  storm: { shadows: '#4a4a98', lights: '#ffe8d0', bloom: 0.9, sat: 1.1, exposure: 1.2 },
+  snow: { shadows: '#5a58b0', lights: '#ffe8d8', bloom: 0.6, sat: 1.12, exposure: 1.02 },
+  works: { shadows: '#6a3060', lights: '#ffe0b0', bloom: 1, sat: 1.12, exposure: 1.18 },
+  blank: { shadows: '#a0a8d8', lights: '#ffffff', bloom: 0.2, sat: 1.05, exposure: 0.98 },
+  desk: { shadows: '#50408a', lights: '#ffe8c0', bloom: 0.8, sat: 1.1, exposure: 1.15 },
 };
 
 const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';

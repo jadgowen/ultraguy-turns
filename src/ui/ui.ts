@@ -46,7 +46,7 @@ export interface Option { text: string; side?: string; no?: boolean; cls?: strin
 /** Up, down and pick one: -1 if you back out. `moved` hears what you're pointing at. */
 export function choose(into: HTMLElement, options: readonly Option[], o: { at?: number; moved?: (i: number) => void; back?: boolean; other?: (b: 'left' | 'right' | 'less' | 'more', i: number) => boolean | void } = {}): Promise<number> {
   const m = el('menu', '', into);
-  let at = Math.min(o.at ?? 0, options.length - 1);
+  let at = Math.min(o.at ?? Math.max(0, options.findIndex((x) => !x.no)), options.length - 1);
   return new Promise((done) => {
     const btns = options.map((x, i) => {
       const b = document.createElement('button');

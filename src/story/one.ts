@@ -182,7 +182,7 @@ const gate: Scene = async (c) => {
   } else await c.say(['turnstile', 'YOU ARE STILL NOT NEXT.']);
   c.t.save();
   await c.fight(['turnstile'], 'ruin', {
-    boss: true, rescue: 'rivet', tune: 'boss',
+    boss: true, rescue: ['rivet'], tune: 'boss',
     lines: {
       half: [['', 'Something goes CLUNK, inside it. Something that sounds a lot like a spanner.']],
       join: [['rivet', '...four thousand and SIX? I’ll give you four thousand and six!'], ['rivet', 'Hello, love. Hello, PIP. What day is it? Never mind. BUDGE UP.']],
@@ -242,9 +242,9 @@ async function won(c: Cue): Promise<void> {
   await c.say(['', 'There’s a telephone ringing. There’s a telephone, on the gatepost. It wasn’t there before.'], ['rivet', 'Hello? Yes? ...This is she.']);
   await c.wait(600);
   await c.say(
-    ['operator', 'thank you for waiting. your call is important to us. you are number. four. thousand. and. six.'],
+    ['voice', 'thank you for waiting. your call is important to us. you are number. four. thousand. and. six.'],
     ['rivet', 'I’ve just BEEN four thousand and'],
-    ['operator', 'please hold.'],
+    ['voice', 'please hold.'],
     ['', '(There’s some music. It isn’t good music.)'],
     ['rivet', 'It’s a HOLDING number. ...Holding. HOLDING-ON-SEA. It’s on the dial, look.'],
     ['rivet', 'Right. If somebody’s giving out tickets, somebody’s giving THEM the tickets. Back to the Hauler. I’ll drive.'],

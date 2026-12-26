@@ -49,12 +49,12 @@ export class Field {
   near: Near | null = null;
 
   constructor(readonly map: GameMap, readonly g: Game, private art: (id: string) => Sheet, private on: { fight(kind: PackId): void; exit(to: string, x: number, z: number, face: 's' | 'n'): void }, face: 's' | 'n' = 'n') {
-    this.world = new World(map, 1 / Math.cos(PITCH));
+    this.world = new World(map, 1 / Math.cos(PITCH), g.flags);
     this.pos = new THREE.Vector3(g.x, map.height(g.x, g.z), g.z);
     this.face = face;
     this.gather();
     this.still = !!map.still?.(g.flags);
-    for (const n of map.npcs) if (n.when?.(g.flags) ?? true) this.npcs.set(n.id, this.make(n));
+    for (const n of map.npcs) if (!n.when || n.when(g.flags)) this.npcs.set(n.id, this.make(n));
     for (const [id, s] of this.world.sprites) if (g.flags[id]) s.set('chest1');
     this.look.copy(this.pos);
     this.reset();
@@ -129,7 +129,7 @@ export class Field {
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
     for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
-    for (const n of this.npcs.values()) { const wide = n.n.who in { turnstile: 1, operator: 1 } ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
+    for (const n of this.npcs.values()) { const wide = n.n.who in { turnstile: 1, operator: 1, backlog: 1 } ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
     return true;
   }
 
@@ -153,14 +153,14 @@ export class Field {
     this.people(dt);
     this.find();
     // The camera, keeping off the edges of the world
-    const m = this.map, o = this.shot ?? this.pos, tx = Math.max(10.5, Math.min(m.w - 10.5, o.x)), tz = Math.max(4, Math.min(m.h - 4.2, o.z)), k = 1 - Math.exp(-dt * (this.shot ? 2.6 : 6));
+    const m = this.map, o = this.shot ?? this.pos, tx = Math.max(10.5, Math.min(m.w - 10.5, o.x)), tz = Math.max(4, Math.min(m.h - 5.8, o.z)), k = 1 - Math.exp(-dt * (this.shot ? 2.6 : 6));
     this.close += ((this.shot?.near ?? 1) - this.close) * (1 - Math.exp(-dt * 2.6)); this.shake = Math.max(0, this.shake - dt * 1.4);
     this.look.x += (tx - this.look.x) * k; this.look.y += ((this.shot ? m.height(this.shot.x, this.shot.z) : this.pos.y) - this.look.y) * k; this.look.z += (tz - this.look.z) * k;
     this.aim();
     this.world.update(dt, this.look, this.cam, this.pos, this.still);
     this.point(); this.float();
   }
-  snap(): void { this.look.set(Math.max(10.5, Math.min(this.map.w - 10.5, this.pos.x)), this.pos.y, Math.max(4, Math.min(this.map.h - 4.2, this.pos.z))); this.aim(); }
+  snap(): void { this.look.set(Math.max(10.5, Math.min(this.map.w - 10.5, this.pos.x)), this.pos.y, Math.max(4, Math.min(this.map.h - 5.8, this.pos.z))); this.aim(); }
   private aim(): void {
     // Narrow screens stand further back
     const d = this.focus, j = () => (Math.random() - 0.5) * this.shake * 0.4;
@@ -209,7 +209,7 @@ export class Field {
     const d = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[this.face], x = this.pos.x + d[0] * 0.8, z = this.pos.z + d[1] * 0.8;
     let best = 1.35;
     this.near = null;
-    for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in { turnstile: 1, operator: 1 } ? 2.2 : p.n.who === 'dot' ? 1.2 : 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
+    for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in { turnstile: 1, operator: 1, backlog: 1 } ? 2.2 : p.n.who === 'dot' ? 1.2 : 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
     for (const t of this.map.things) if (t.id && t.kind !== 'stall' && !(t.kind === 'chest' && this.g.flags[t.id])) { const q = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z) - (t.kind === 'hauler' ? 1.9 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
   }
   private point(): void {

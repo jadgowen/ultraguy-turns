@@ -1,0 +1,150 @@
+// CHAPTER FIVE: YOU'RE NEXT. A desk, with the lamp left on.
+import { rest } from '../game/party';
+import { chat, type Chapter, type Scene } from './cue';
+
+const arrive: Scene = async (c) => {
+  if (c.is('desk')) return;
+  c.set('desk'); c.g.fire = { map: 'desk', x: 20.5, z: 23.5 };
+  await c.card('CHAPTER FIVE', 'YOU’RE NEXT');
+  c.look(16, 9, 1.2);
+  await c.t.light(2000);
+  await c.wait(2400);
+  c.look();
+  await c.out('n');
+  await c.say(['', 'It’s a desk. You’re stood on it. The lamp’s the size of a church.'], ['', 'There’s a chair, a long way off, pushed back. There’s nobody in it.'], ['cull', 'THIS IS WHERE THEY SAT.'], ['tock', 'They’ve left the light on.'], ['rivet', 'Well, you do. If you’re only going to be a minute.']);
+  await c.emote('pip', '!', 700);
+  await c.say(['pip', '...bwee.'], ['', 'There’s somebody up there. They’re standing very still, and very straight, like you do when somebody’s about to look at you.']);
+  await c.in();
+};
+
+export const COLOURS = ['orange', 'blue', 'green', 'pink'] as const;
+const next: Scene = async (c) => {
+  const first = !c.is('nextmet');
+  await c.walk('ultraguy', 16, 13, 2.6);
+  c.look(16, 9.4, 1.3);
+  await c.out('n');
+  if (first) {
+    c.set('nextmet');
+    c.tune(null);
+    await c.say(['next', 'hello.'], ['next', 'is it my turn?']);
+    await c.wait(1200);
+    await c.say(['rivet', '...Hello, love. How long’ve you been stood there?'], ['next', 'since they said. they were sat just there. they did a hill, and a river, and a man with a hat. and then they looked right at me.'], ['next', 'they said: you’re next.'], ['next', 'and then they got up.']);
+    await c.wait(900);
+    await c.say(['next', 'i’ve been very good. i haven’t moved.'], ['next', 'i thought, if everybody takes turns, properly, then it’s got to be me. sooner or later. it’s got to be.'], ['next', 'but there’s always one more. there’s always one more in front.']);
+    await c.emote('next', '?', 900);
+    await c.say(['next', 'you’re him. you’re orange.'], ['next', 'it was me, and then it was you.'], ['next', 'you had my go.']);
+    await c.emote('ultraguy', '...', 1300);
+    await c.say(['next', 'was it good?']);
+    await c.wait(1300);
+    await c.say(['', '(He thinks about it. The river. The oranges. Being shouted at by RIVET.)'], ['', '(He nods.)'], ['next', '...'], ['next', 'i want it back.']);
+  } else await c.say(['next', 'is it my turn NOW?']);
+  c.t.save();
+  await c.fight(['next'], 'desk', {
+    boss: true, tune: 'finalboss',
+    lines: {
+      half: [
+        ['next', 'why isn’t it WORKING? i’m next! i’ve had everybody else! there’s only you! why isn’t it ME?'],
+        ['tock', 'Oh, no. Oh, I see. It can’t. It can’t EVER be its go. There’s always somebody in front of it.'],
+        ['rivet', 'Who’s in front of it? There’s nobody left! There’s only...'],
+        ['cull', 'US.'],
+        ['pip', 'bwee?'],
+        ['rivet', '...So stop hitting it. We’ve all got a go saved up, haven’t we? All of us. WAIT. One after another. Let the poor thing past.'],
+      ],
+    },
+  });
+  // After you
+  c.tune('memories');
+  c.f.put('ultraguy', 16, 13);
+  c.look(16, 9.4, 1.3);
+  await c.out('n');
+  await c.t.light(1400);
+  await c.say(['next', 'you’ve stopped.'], ['next', 'why’ve you stopped? it’s your go. it’s all of your go.']);
+  await c.wait(700);
+  await c.walk('ultraguy', 14.6, 12.2, 1.5); c.face('ultraguy', 'e');
+  await c.say(['', '(He’s stepped to one side. He holds out the ticket. ADMIT ONE.)']);
+  await c.wait(900);
+  await c.say(['next', '...me?'], ['rivet', 'After you, love.']);
+  await c.wait(900);
+  await c.walk('next', 16, 11.4, 1);
+  await c.say(['next', 'oh.'], ['next', 'what do i do? i’ve only practised the waiting.'], ['rivet', 'Anything you like.'], ['next', 'i don’t know what i AM. they never got that far. i’m only a head. they did the hands, and then they went.']);
+  await c.emote('cull', '!', 700);
+  await c.say(['cull', 'I HAVE A PENCIL.'], ['cull', 'I USED TO TAKE THINGS OUT WITH IT. I AM BETTER AT THIS.'], ['cull', 'I HAVE FOUR COLOURS. IT WAS A SET. WHICH WOULD YOU LIKE?'], ['next', 'can he pick? he’s had a go. he’d know a good one.']);
+  const i = Math.max(0, await c.pick('What colour’s NEXT?', 'ORANGE. LIKE HIM', 'BLUE. LIKE THE SEA', 'GREEN. LIKE THE LONG WAY ROUND', 'PINK. WHY NOT')), colour = COLOURS[i];
+  c.noise('powerUp'); c.t.flash();
+  c.gone('next'); c.set('next', `next_${colour}`);
+  c.add('nextdone', `next_${colour}`, 16, 11.4, 's');
+  c.look(16, 11.4, 0.8);
+  await c.wait(1800);
+  await c.emote('nextdone', '!', 900);
+  await c.say(['next', 'oh!'], ['next', 'oh, look. look at my hands.'], ['rivet', 'You’re only LITTLE.'], ['next', 'i was on tiptoe. so they’d see me.']);
+  await c.wait(900);
+  await c.say(['next', 'is that it? is that my go? do i have to stop now?'], ['tock', 'No. No, that’s... I think that’s just you started.'], ['next', 'what happens to the turns?']);
+  await c.wait(600);
+  await c.say(['', 'Everybody looks at ULTRAGUY. He looks at the ticket. He tears it in half, and in half again, and there’s a bit each.'], ['rivet', 'I think we just all have a go, love. At once. It’s a bit of a racket, but you get used to it.']);
+  await c.wait(700);
+  await c.say(['', 'There’s one more bit of paper on the desk. It’s been under NEXT’s feet the whole time. It’s in the Creator’s writing.'], ['', '“Everybody gets a go. That was the whole idea. Back in a minute.”']);
+  if (!c.g.notes.includes(5)) c.g.notes.push(5);
+  await c.emote('cull', '...', 1000);
+  await c.say(['cull', 'SHOULD WE TURN OFF THE LIGHT?'], ['rivet', '...No. Leave it on.'], ['pip', 'bwee.']);
+  await c.t.dark(1800);
+  await home(c, colour);
+};
+
+/** Home, and everybody in the square. */
+const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
+  rest(c.g);
+  c.t.go('halfway', 19, 18.6, 'n');
+  c.tune('ending');
+  c.add('n1', `next_${colour}`, 17.8, 18.7, 'e'); c.add('h1', 'major', 16.2, 16.4, 'e'); c.add('h2', 'joy', 14.6, 17.6, 'e'); c.add('h3', 'idea', 14.2, 20, 's'); c.add('h4', 'hetty', 21.6, 14.4, 's');
+  await c.out('n');
+  c.look(18.8, 16.4, 1.15);
+  await c.t.light(2200);
+  await c.wait(1500);
+  await c.say(
+    ['mayor', 'and in CONCLUSION, on behalf of HALFWAY, which has, I’m told, been going for a week and three days without a stop'],
+    ['major', 'He’s been doing this since half past two.'],
+    ['mayor', 'I would like to welcome our newest resident! Who’s going in the old lamp house! And who’s asked me to keep it SHORT!'],
+    ['next', 'you can have as long as you like. i don’t mind. i’m not waiting for anything.'],
+  );
+  await c.wait(700);
+  await c.say(['', 'Up at the top of the steps, somebody’s put in a clock. It’s only little. RIVET did the works, and CULL did the face.']);
+  c.look(19, 11.5, 0.8);
+  await c.wait(900);
+  c.noise('bell', 0.8);
+  await c.wait(800);
+  await c.say(['', 'It’s two bits of wood, this one.']);
+  c.add('t1', 'tick', 18.2, 9.8, 's'); c.add('t2', 'tock', 20, 9.8, 's'); c.f.leave('tock');
+  await Promise.all([c.walk('t1', 18.4, 11.3, 1), c.walk('t2', 19.7, 11.3, 1)]);
+  await c.emote('t1', '!', 800);
+  await c.say(['tick', 'You’ve sewn my button on.'], ['tock', 'I drew it. CULL helped. Is it straight?'], ['tick', 'It’s exactly right.'], ['tock', '...Tea?'], ['tick', 'Is it hot?'], ['', 'It’s hot.']);
+  await c.wait(900);
+  c.f.loose = true; c.f.put('pip', 16.4, 17.6); c.f.put('cull', 15, 18.4); c.f.put('rivet', 21.8, 18.8);
+  c.look(19, 18.2, 0.72);
+  c.face('ultraguy', 'w'); await c.wait(1200);
+  await c.say(['next', 'can i ask you something?'], ['next', 'what’s next?']);
+  await c.emote('ultraguy', '...', 1500);
+  await c.wait(500);
+  await c.walk('ultraguy', 19.2, 18.7, 1.2); c.face('ultraguy', 's'); c.face('n1', 's');
+  await c.say(['', '(He sits down, right where he is. He budges up.)']);
+  await c.wait(1600);
+  await c.t.dark(2600);
+  c.set('done');
+  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND TICK, WHO WAS EARLY', 'JOY AT THE EXCHANGE IS HAVING A CUP OF TEA', 'THE BLUE DOG IS AFTER LUNCH', 'SOMEBODY IS ON THE BENCH']);
+  await c.card('THANK YOU FOR WAITING', 'THE END');
+  await c.wait(600);
+  // And you can wander about in it, afterwards
+  c.t.go('halfway', 19, 18.6, 's');
+  await c.t.light(1400);
+  await c.got('That’s the end. Everywhere’s still there, if you’d like to go and see how they’re all getting on.');
+};
+
+export const FIVE: Chapter = {
+  talk: {
+    next,
+    resident: (c) => chat('resident', [[['next', 'i had an orange. then i had ANOTHER one. nobody stopped me.']], [['next', 'i went first at cards. i went first TWICE. DOT says that’s cheating. isn’t it good?']], [['next', 'do you ever just stand somewhere, and it isn’t for anything?'], ['', '(He does, as it goes.)']]]) as ReturnType<Scene>,
+  },
+  spots: [{ map: 'desk', x0: 8, z0: 5, x1: 24, z1: 14.4, when: (f) => !f.next, run: next }],
+  enter: { desk: arrive },
+  chests: {},
+  goals: [[(f) => !!f.desk && !f.next, 'It’s right there. It’s been waiting.']],
+};

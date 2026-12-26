@@ -1,8 +1,8 @@
 // ULTRAGUY: TAKING TURNS. Starts it all up, and says what comes after what.
 import '@fontsource/jersey-15/400.css';
 import './style.css';
-import { FOLK, cull, pip, rivet, tick as tickArt, tock, ultraguy } from './art/cast';
-import { FOE_ART } from './art/foes';
+import { FOLK, cull, pip, rivet, tock, ultraguy } from './art/cast';
+import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
@@ -25,13 +25,14 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, tick: tickArt, ...FOLK, ...FOE_ART };
+const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, ...FOLK, ...FOE_ART,
+  next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
 const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
-  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], operator: ['A VOICE', 480, 'phone', 'none'],
+  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
-for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
+for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
 const over = async (ms: number, f: (k: number) => void): Promise<void> => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); f(k); if (k >= 1) return; await sleep(12); } };
 const dark = (ms = 320): Promise<void> => over(ms, (k) => { stage.fade = k; });
@@ -55,8 +56,8 @@ async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<vo
   enter(map, x, z, way);
   save(g);
   await sleep(120);
-  void light();
-  place(getMap(map).name);
+  // A new chapter puts its own lights up
+  if (!['harbour', 'junction', 'back', 'desk'].includes(map) || g.flags[map]) { void light(); place(getMap(map).name); }
   for (const f of ENTER(map)) await scene(f);
   free();
 }
@@ -82,7 +83,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
   if (field!.still) hush(1); else play(field!.map.music as Tune);
   field!.reset();
   // Whoever turned up to help hasn't yet, if it all went wrong
-  if (how === 'lost' && o.rescue) g.party = g.party.filter((m) => m.id !== o.rescue);
+  if (how === 'lost' && o.rescue) g.party = g.party.filter((m) => !o.rescue!.includes(m.id));
   if (how === 'lost' && o.boss) { const i = await ask('That didn’t go well.', [{ text: 'HAVE ANOTHER GO' }, { text: 'BACK TO THE LAST FIRE' }]); if (i !== 1) { rest(g); return battle(foes, where, o); } }
   if (how === 'lost') {
     // No going back to a save: back to the last fire, and nothing lost
@@ -98,6 +99,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
 
 // Scenes, talking to people, and opening things --------------------------------------------------------------------------------
 const theatre: Theatre = {
+  travel: (map, x, z, way) => go(map, x, z, way),
   get g() { return g; }, field: () => field!, dark, light, go: enter, save: () => save(g),
   flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
   async fight(foes, where, o) {
@@ -128,7 +130,7 @@ async function use(): Promise<void> {
   if (n.kind === 'npc') {
     f.turn(n.npc.id);
     await scene(TALK[n.npc.id] ?? (async () => undefined));
-    if (n.npc.id === 'dot' || SHOPS.has(n.npc.id)) await shop();
+    if (SHOPS.has(n.npc.id)) await shop();
   } else if (CHESTS[n.id]) await chest(n.id);
   else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
   else if (n.what === 'hauler') await drive();
@@ -136,7 +138,7 @@ async function use(): Promise<void> {
   save(g);
   free();
 }
-const SHOPS = new Set(['dot']);
+const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea']);
 async function chest(id: string): Promise<void> {
   const c = CHESTS[id], what: string[] = [];
   field!.open(id); g.flags[id] = true;
@@ -283,7 +285,7 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
   rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
-  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'rpg', rescue: (q.get('rescue') ?? undefined) as 'rivet' | undefined }).then(() => light()).then(free); } else field!.free = true;
+  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'rpg', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
 if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, tick } });
 requestAnimationFrame(frame);

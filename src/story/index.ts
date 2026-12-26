@@ -1,9 +1,13 @@
 // All the chapters, as one lot, and the Creator's notes.
 import type { Game } from '../game/party';
 import type { Chapter, Scene, Spot } from './cue';
+import { FIVE } from './five';
+import { FOUR } from './four';
 import { ONE } from './one';
+import { THREE } from './three';
+import { TWO } from './two';
 
-export const CHAPTERS: readonly Chapter[] = [ONE];
+export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE];
 export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk));
 export const THINGS: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.things ?? {}));
 export const SPOTS: readonly Spot[] = CHAPTERS.flatMap((c) => c.spots ?? []);
@@ -14,4 +18,8 @@ export const goal = (g: Game): string => CHAPTERS.flatMap((c) => c.goals).find((
 /** Out of the bottom of the Creator's bin. They turn up in chests. */
 export const NOTES: Record<number, { name: string; text: string }> = {
   1: { name: 'ONE THING AT A TIME', text: 'Made a list. It’s the only way. One thing, then the next thing, then the next. Nobody gets left out if there’s a list. -C' },
+  2: { name: 'HOLD THE LINE', text: 'Rang up to order more blue. The girl said PLEASE HOLD. I said no, YOU hold, I’ll only be a minute. Must ring her back. -C' },
+  3: { name: 'THE 5:04', text: 'Trains are hard. Did it in pencil. I’ll ink it in once I know where it goes. -C' },
+  4: { name: 'THE LOOKING', text: 'You can’t see all of it from up here. You’d have to be IN it. Need somebody who’d go and have a look, and not make a fuss. -C' },
+  5: { name: 'THE WHOLE IDEA', text: 'Everybody gets a go. That was the whole idea. Back in a minute. -C' },
 };
