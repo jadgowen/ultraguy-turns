@@ -16,7 +16,7 @@ npm run deploy     # builds, then publishes to turns.ultraguy.net (GitHub Pages,
 ```
 
 **Playing:** arrows or WASD walk, ENTER (or SPACE) picks and talks, ESC backs out, M is the menu, Q and E spend a GO in a fight. Game
-pads and touch work too. It saves by itself, all the time: there's nothing to press.
+pads and touch work too, and the game shows the buttons for whichever you touched last (PlayStation, Xbox, Switch, keys or thumbs). It saves by itself, all the time: there's nothing to press.
 
 **Timing (Chapter One, so far):** when something comes at you, a ring closes. Press just before it shuts to dodge; press right as it shuts and you
 PUSH IN: it misses, you hit back, and it's your go next. Your own attacks have a knack each: ULTRAGUY holds and lets go, PIP says a tune and you

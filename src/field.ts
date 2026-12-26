@@ -9,6 +9,7 @@ import { held, stick } from './input';
 import { noise } from './sound';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
+import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
 const BIG = { turnstile: 1, operator: 1, backlog: 1, grind: 1 };
@@ -223,7 +224,7 @@ export class Field {
     const at = n.kind === 'npc' ? this.npcs.get(n.npc.id)!.s : this.world.sprites.get(n.id), v = at ? at.pos.clone() : new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
     v.y += (at?.height ?? 1.6) * (n.kind === 'npc' ? 1 : 0.8) + 0.25; v.project(this.cam);
     this.prompt.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; this.prompt.style.top = `${(0.5 - v.y * 0.5) * innerHeight}px`;
-    this.prompt.innerHTML = `<i>●</i> ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
+    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
   }
   open(id: string): void { this.world.sprites.get(id)?.set('chest1'); noise('door', 1.5); }
   hide(): void { this.prompt.style.display = 'none'; }

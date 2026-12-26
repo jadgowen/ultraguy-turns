@@ -10,7 +10,8 @@ import { Field } from './field';
 import { type GearId, FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { getMap, hasMap } from './game/maps';
 import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
-import { lift, listen, pollPad, press, touch, touchPads } from './input';
+import { lift, listen, pollPad, press, touchPads } from './input';
+import { key } from './ui/keys';
 import { GRADES, Stage } from './render/stage';
 import { load, save as write } from './save';
 import { hush, noise, play, type Tune } from './sound';
@@ -255,7 +256,7 @@ async function title(): Promise<void> {
   enter('halfway', 19, 18.2, 's');
   play('title');
   void light(1200);
-  const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot">${touch ? 'Tap to pick. Your left thumb walks.' : 'ARROWS or WASD · ENTER picks · ESC backs out · M menu · game pads work too'}</div>`);
+  const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
   const i = await choose(t.querySelector<HTMLElement>('.pick')!, [...(was ? [{ text: 'CONTINUE' }] : []), { text: 'NEW GAME' }], { back: false });
   if (was && i === 1 && (await ask('Start again? The old one goes.', [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) { t.remove(); void title(); return; }
   await dark(500);

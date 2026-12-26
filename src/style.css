@@ -32,7 +32,13 @@ canvas.px { image-rendering: pixelated; }
 @keyframes place { 0% { opacity: 0; letter-spacing: .4em; } 18%, 78% { opacity: 1; letter-spacing: .14em; } 100% { opacity: 0; } }
 .toast { left: 50%; top: 14%; transform: translateX(-50%); white-space: nowrap; }
 .prompt { transform: translate(-50%, -100%); background: #11153edd; border: .1em solid var(--edge); border-radius: .4em; padding: .05em .5em; font-size: .85em; }
-.prompt i { color: var(--gold); font-style: normal; }
+/* A button, in with the words */
+kbd { display: inline-grid; place-items: center; vertical-align: baseline; font: inherit; font-size: .82em; line-height: 1; min-width: .75em; padding: .12em .32em .16em; border-radius: .3em; background: #2a3478; border: .08em solid #aeb8ec; box-shadow: 0 .12em 0 #0a0c24; color: #fff; text-shadow: none; letter-spacing: 0; }
+kbd:empty { display: none; } kbd svg { width: .8em; height: .8em; fill: none; stroke: #fff; stroke-width: 2.4; }
+[data-by=ps] kbd:is([data-b=ok], [data-b=back], [data-b=menu]), [data-by=xbox] kbd:is([data-b=ok], [data-b=back], [data-b=menu]), [data-by=switch] kbd:is([data-b=ok], [data-b=back], [data-b=menu]) { border-radius: 1em; min-width: .85em; padding: .16em .2em .18em; background: #1c1e2c; }
+[data-by=ps] [data-b=ok] svg { stroke: #9ab8ff; } [data-by=ps] [data-b=back] svg { stroke: #ff8a8a; } [data-by=ps] [data-b=menu] svg { stroke: #6ae0b8; }
+[data-by=xbox] [data-b=ok] { color: #8ae070; } [data-by=xbox] [data-b=back] { color: #ff8a7a; } [data-by=xbox] [data-b=menu] { color: #ffd86a; }
+.thumbs, [data-by=touch] .hands { display: none; } [data-by=touch] .thumbs { display: inline; }
 .kept { right: 1.2em; bottom: calc(.9em + env(safe-area-inset-bottom)); font-size: .8em; letter-spacing: .1em; animation: kept 1.9s both; } .kept::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .6em; background: #7af0c0; transform: rotate(45deg); }
 @keyframes kept { 0%, 100% { opacity: 0; } 15%, 70% { opacity: .85; } }
 .corner { right: 1em; top: calc(.8em + env(safe-area-inset-top)); color: #fffb; font-size: .8em; text-align: right; }
@@ -119,7 +125,7 @@ canvas.px { image-rendering: pixelated; }
 .worn { display: grid; gap: .1em; border-top: .08em solid #6a7ac0; padding-top: .35em; } .worn div { display: flex; justify-content: space-between; gap: 1em; align-items: baseline; } .can { font-size: .9em; line-height: 1.2; border-top: .08em solid #6a7ac0; padding-top: .35em; } .can small { display: block; }
 .notes-page .paper { background: #f4ead0; color: #3a2c3a; text-shadow: none; padding: 1em 1.3em; border-radius: .15em; transform: rotate(-.8deg); margin: .5em 1em; font-size: 1.1em; } .notes-page .paper b { display: block; color: #8a2430; }
 
-#pads { position: fixed; inset: 0; pointer-events: none; display: none; } .touch #pads { display: block; }
+#pads { position: fixed; inset: 0; pointer-events: none; display: none; } .touch #pads { display: block; } .touch:is([data-by=ps], [data-by=xbox], [data-by=switch]) #pads { display: none; }
 #pads button { all: unset; pointer-events: auto; position: absolute; width: 3.6em; height: 3.6em; border-radius: 50%; display: grid; place-items: center; background: #ffffff26; border: .12em solid #fff8; right: 1em; bottom: 42%; } #pads button[data-b='back'] { right: 5.2em; bottom: calc(42% - 2.4em); } #pads button[data-b='menu'] { right: 1em; bottom: auto; top: 1em; width: 2.6em; height: 2.6em; }
 /* With a window up you tap that instead, and B's only for changing your mind */
 body:has(.win) #pads button { display: none; } body:has(.win .menu) #pads button[data-b='back'] { display: grid; left: 1em; right: auto; top: 4.6em; bottom: auto; width: 2.6em; height: 2.6em; }

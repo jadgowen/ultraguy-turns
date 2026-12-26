@@ -1,10 +1,25 @@
 // Keys, pads and thumbs, all as the same few buttons. Whoever's on top of the stack hears a press; `held` is for walking.
+import { sort, type By } from './pads';
 export type Button = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'menu' | 'less' | 'more';
 const KEYS: Record<string, Button> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'ok', Space: 'ok', KeyZ: 'ok', KeyJ: 'ok', Escape: 'back', Backspace: 'back', KeyX: 'back', KeyK: 'back', KeyM: 'menu', KeyC: 'menu', KeyQ: 'less', KeyE: 'more',
 };
 const PAD: Record<number, Button> = { 0: 'ok', 1: 'back', 3: 'menu', 9: 'menu', 4: 'less', 5: 'more', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+
+// What you're using: whatever you touched last ------------------------------------------------------------------------------------
+export const touch = matchMedia('(pointer: coarse)').matches;
+const idle: By = touch ? 'touch' : 'keys', swaps: (() => void)[] = [];
+let using: By = idle;
+export const by = (): By => using;
+/** Hears about it when you pick something else up. */
+export function swapped(f: () => void): void { swaps.push(f); }
+function use(b: By): void { document.body.dataset.by = b; if (b === using) return; using = b; for (const f of swaps) f(); }
+use(idle);
+addEventListener('pointerdown', (e) => use(e.pointerType === 'touch' ? 'touch' : 'keys'), true);
+// (A browser only owns up to a pad once you've pressed something on it)
+addEventListener('gamepadconnected', (e) => use(sort(e.gamepad.id)));
+addEventListener('gamepaddisconnected', () => { if (!navigator.getGamepads().some((g) => g?.connected) && using !== 'keys' && using !== 'touch') use(idle); });
 
 export const held = new Set<Button>();
 /** Which way a stick (or a thumb) is pushed, for walking at any angle. */
@@ -31,6 +46,7 @@ addEventListener('keydown', (e) => {
   const b = KEYS[e.code];
   if (!b || e.metaKey || e.ctrlKey || e.altKey) return;
   e.preventDefault();
+  use('keys');
   down.add(e.code); held.add(b);
   if (!e.repeat || ['up', 'down', 'left', 'right'].includes(b)) press(b);
 });
@@ -49,6 +65,7 @@ export function pollPad(dt: number): void {
   const [x, y] = p.axes, live = Math.hypot(x, y) > 0.3;
   if (live) { stick.x = x; stick.y = y; padded = true; } else if (padded) { stick.x = stick.y = 0; padded = false; }
   if (y < -0.6) now.add('up'); if (y > 0.6) now.add('down'); if (x < -0.6) now.add('left'); if (x > 0.6) now.add('right');
+  if (live || [...now].some((b) => !was.has(b))) use(sort(p.id));
   wait -= dt;
   for (const b of now) {
     const way = b === 'up' || b === 'down' || b === 'left' || b === 'right';
@@ -58,7 +75,6 @@ export function pollPad(dt: number): void {
   was.clear(); now.forEach((b) => was.add(b));
 }
 
-export const touch = matchMedia('(pointer: coarse)').matches;
 /** A stick wherever your left thumb lands, and two buttons. */
 export function touchPads(on: () => boolean): void {
   if (!touch) return;

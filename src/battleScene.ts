@@ -6,7 +6,8 @@ import { EL_INFO, FOES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, SKILLS, type El, type
 import { getMap } from './game/maps';
 import { gain, type Game } from './game/party';
 import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
-import { listen, touch } from './input';
+import { by, listen } from './input';
+import { KEY, key } from './ui/keys';
 import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
@@ -19,12 +20,15 @@ const ICON: Record<El, string> = { shot: '•', clang: '⚒', spark: '⚡', fire
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
 
-const press = touch ? 'Tap anywhere' : 'Press ENTER';
-const TEACH: Record<string, readonly Line[]> = {
-  guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
-  ultraguy: [['', touch ? 'Put a thumb down, anywhere, and hold it. Let go as the ring shuts, and it’s a better shot.' : 'Hold ENTER down. Let go as the ring shuts, and it’s a better shot.'], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
-  pip: [['pip', 'bwee, bwee, bwee.'], ['', `PIP says it. Then you say it back: ${touch ? 'tap' : 'ENTER'}, three times, with the same gaps.`]],
-  rivet: [['rivet', 'Three good ones with the hammer, love. Each a bit sooner than the last.'], ['', `${press} each time the ring shuts. Get all three, and it knocks off one more bit of GRIP.`]],
+/** What it says, the first time, on whatever you're holding. */
+const teach = (what: string): readonly Line[] => {
+  const thumb = by() === 'touch', press = thumb ? 'Tap anywhere' : `Press ${KEY.ok}`;
+  return ({
+    guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
+    ultraguy: [['', `${thumb ? 'Put a thumb down, anywhere, and hold it.' : `Hold ${KEY.ok} down.`} Let go as the ring shuts, and it’s a better shot.`], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
+    pip: [['pip', 'bwee, bwee, bwee.'], ['', `PIP says it. Then you say it back: ${thumb ? 'tap' : KEY.ok}, three times, with the same gaps.`]],
+    rivet: [['rivet', 'Three good ones with the hammer, love. Each a bit sooner than the last.'], ['', `${press} each time the ring shuts. Get all three, and it knocks off one more bit of GRIP.`]],
+  } as Record<string, readonly Line[]>)[what];
 };
 
 export class BattleScene {
@@ -184,7 +188,7 @@ export class BattleScene {
     const k = `taught:${what}`;
     if (this.g.flags[k] || helped() === 'auto') return 1;
     this.g.flags[k] = true;
-    this.party.style.visibility = 'hidden'; await say(TEACH[what]); this.party.style.visibility = '';
+    this.party.style.visibility = 'hidden'; await say(teach(what)); this.party.style.visibility = '';
     await sleep(250);
     return 1.6;
   }
@@ -284,7 +288,7 @@ export class BattleScene {
     noise('move', 1.2, 0.8);
     const def = HEROES[u.key as keyof typeof HEROES], w = el('win cmd'), who = el('who', '', w), body = el('', '', w), hint = el('hint', '', w);
     let showing: () => void = () => undefined;
-    const head = () => { who.innerHTML = `<span>${u.name}</span><small>${u.goes ? `◀ Q ${this.goes}/${u.goes} GO${u.goes > 1 ? 'ES' : ''} E ▶` : def.job}</small>`; };
+    const head = () => { who.innerHTML = `<span>${u.name}</span><small>${u.goes ? `◀ ${key('less')} ${this.goes}/${u.goes} GO${u.goes > 1 ? 'ES' : ''} ${key('more')} ▶` : def.job}</small>`; };
     const spend = (n: number) => { const v = Math.max(0, Math.min(u.goes, this.goes + n)); if (v !== this.goes) { this.goes = v; noise(n > 0 ? 'powerUp' : 'select', 1 + v * 0.15, 0.35); if (n > 0) this.fx.burst(a.s.pos.clone().add(V(0, 0.8, 0.2)), ['#ffd86a', '#ff9a3a'], { n: 14, up: 2, speed: 2 }); } head(); showing(); };
     who.addEventListener('click', () => spend(this.goes >= u.goes ? -3 : 1));
     const other = (b: string) => { spend(b === 'less' || b === 'left' ? -1 : 1); };

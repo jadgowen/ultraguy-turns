@@ -1,6 +1,7 @@
 // Windows: talking, choosing, and telling you things. Everything that asks you something hands back a promise.
 import type { Sheet } from '../art/pix';
 import { listen } from '../input';
+import { rich } from './keys';
 import { blip, noise } from '../sound';
 
 export const root = document.getElementById('ui')!;
@@ -41,12 +42,12 @@ export async function say(lines: readonly Line[]): Promise<void> {
     if (v?.art) { const f = document.createElement('div'); f.className = 'face'; f.append(v.art()); w.append(f); }
     // All of it's there from the start, so the window's the right size, and it only has to be seen
     const d = document.createElement('div'), p = document.createElement('p'), seen = document.createElement('span'), rest = document.createElement('span');
-    rest.className = 'yet'; rest.textContent = text;
+    rest.className = 'yet'; rest.innerHTML = rich(text);
     if (v?.name) { const b = document.createElement('b'); b.textContent = v.name; d.append(b); }
     p.append(seen, rest); d.append(p); w.append(d);
     await new Promise<void>((done) => {
       let n = 0;
-      const ms = SPEEDS[speed][1], show = () => { seen.textContent = text.slice(0, n); rest.textContent = text.slice(n); };
+      const ms = SPEEDS[speed][1], show = () => { seen.innerHTML = rich(text.slice(0, n)); rest.innerHTML = rich(text.slice(n)); };
       const t = setInterval(() => { n++; show(); if (v && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n >= text.length) full(); }, ms || 1);
       const full = () => { clearInterval(t); n = text.length; show(); if (!w.querySelector('.more')) el('more', '▼', w); };
       const go = () => { if (n < text.length) full(); else { off(); w.removeEventListener('pointerdown', go); noise('move', 0.9, 0.5); done(); } };
