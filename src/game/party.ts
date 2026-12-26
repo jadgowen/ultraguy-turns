@@ -32,7 +32,7 @@ export interface Game {
 
 const empty = (): Record<ItemId, number> => Object.fromEntries(ITEM_IDS.map((i) => [i, 0])) as Record<ItemId, number>;
 /** Goes up whenever there's more of the middle of it. */
-export const MADE = 3;
+export const MADE = 4;
 export const newGame = (): Game => {
   const g: Game = { v: 2, made: MADE, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
   join(g, 'ultraguy');
@@ -104,6 +104,7 @@ export function mend(g: Game): Game {
   // Every chapter's got longer, a bit at a time. If you were past somewhere before it was there, you've been
   if ((g.made ?? 1) < 2 && g.flags.cliffin) for (const f of ['sluice', 'relay', 'answered', ...(g.flags.operator ? ['april'] : [])]) g.flags[f] = true;
   if ((g.made ?? 1) < 3 && g.flags.worksin) for (const f of ['weights', 'quarters', 'cuckood']) g.flags[f] = true;
+  if ((g.made ?? 1) < 4) { if (g.flags.back) g.flags.dots = true; if (g.flags.list) g.flags.redpen = true; if (g.flags.backlog) g.flags.inks = g.flags.envelope = true; if (g.flags.desk) for (const f of ['lock', 'stapled', 'folder']) g.flags[f] = true; }
   g.made = MADE;
   g.bag = { ...empty(), ...g.bag };
   g.tally ??= { won: 0, push: 0, dodge: 0 };

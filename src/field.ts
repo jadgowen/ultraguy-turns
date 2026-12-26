@@ -13,7 +13,7 @@ import { World } from './render/world';
 import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
-const BIG = { turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
+const BIG = { redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
 export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
@@ -63,6 +63,7 @@ export class Field {
       if (t.kind === 'switch') this.world.flip(t.id!, isOn(g.flags, t.id!));
       if (t.kind === 'block') this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
     }
+    this.lines();
     // All done: they're where they ought to be
     for (const p of PUZZLES) if (p.map === map.id && p.how === 'pads' && g.flags[p.id]) { const at = [...this.blocks]; p.of.forEach((id, i) => { const t = map.things.find((x) => x.id === id)!, [b, o] = at[i]; o.x = t.x; o.z = t.z; this.world.shift(b, t.x - o.x0, t.z - o.z0); }); }
     this.look.copy(this.pos);
@@ -150,6 +151,10 @@ export class Field {
   readonly blocks = new Map<string, { x: number; z: number; x0: number; z0: number }>();
   private lean = 0;
   private blockAt(x: number, z: number, but?: string): string | null { for (const [id, b] of this.blocks) if (id !== but && Math.floor(x) === b.x && Math.floor(z) === b.z) return id; return null; }
+  /** Whatever's been joined up so far. */
+  lines(): void {
+    for (const p of PUZZLES) if (p.line && p.map === this.map.id) { const at = p.of.filter((s) => isOn(this.g.flags, s)).map((s) => this.map.things.find((t) => t.id === s)!); this.world.join(this.g.flags[p.id] ? [...at, at[0]] : at); }
+  }
   private async shove(id: string, dx: number, dz: number): Promise<void> {
     const b = this.blocks.get(id)!, x = b.x + dx + 0.5, z = b.z + dz + 0.5, c = this.map.at(x, z);
     if (!c || c.solid || c.kind === 'stairs' || this.map.shut?.(x, z, this.g.flags) || this.blockAt(x, z) || [...this.npcs.values()].some((n) => Math.hypot(n.x - x, n.z - z) < 0.8)) return;

@@ -310,6 +310,13 @@ export class World {
   private readonly levers = new Map<string, { lever: THREE.Object3D; knob: THREE.MeshLambertMaterial; l: THREE.PointLight }>();
   /** Up or down, and lit or not. */
   flip(id: string, on: boolean): void { const o = this.levers.get(id); if (!o) return; o.lever.rotation.z = on ? -0.6 : 0.6; o.knob.emissiveIntensity = on ? 1.7 : 0.12; const f = this.flicker.find((x) => x.l === o.l); if (f) f.k = on ? 9 : 0; }
+  private joined: THREE.Mesh[] = [];
+  /** A line on the ground, from each of these to the next. */
+  join(pts: readonly { x: number; z: number }[]): void {
+    for (const o of this.joined) o.parent?.remove(o);
+    const ink = new THREE.MeshLambertMaterial({ color: '#4a56b8', emissive: '#3a48d0', emissiveIntensity: 0.7 });
+    this.joined = pts.slice(1).map((b, i) => { const a = pts[i], o = this.box(Math.hypot(b.x - a.x, b.z - a.z), 0.05, 0.16, (a.x + b.x) / 2 + 0.5, 0.06, (a.z + b.z) / 2 + 0.5, ink); o.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); o.castShadow = false; return o; });
+  }
   /** Moves something along: this far from where it was put. */
   shift(id: string, dx: number, dz: number): void { this.pieces.get(id)?.position.set(dx, 0, dz); }
   /** Into the floor. */

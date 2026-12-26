@@ -186,6 +186,12 @@ const ROOMS: Record<string, () => Room> = {
       { kind: 'clockcase', x: 7, z: 6, id: 'cu_a' }, { kind: 'clockcase', x: 9, z: 6 }, { kind: 'clockcase', x: 17, z: 6 }, { kind: 'clockcase', x: 19, z: 6 }, { kind: 'sack', x: 6, z: 12, id: 'cu_seed' }, { kind: 'papers', x: 19, z: 11, id: 'cu_list' }, { kind: 'trunk', x: 6, z: 9, id: 'cu_trunk' },
     ],
     npcs: [{ who: 'cuckoo', x: 13, z: 8, id: 'cuckoo', awake: true, size: 0.72, when: (f) => !f.cuckood }] }),
+  // FOUR
+  halfhouse: () => ({ w: 12, d: 7, paper: '#e8e6f0', windows: [3], out: ['back', 24.5, 61.9], ch: 4, music: 'back',
+    things: [
+      { kind: 'table', x: 8, z: 9, id: 'hh_table' }, { kind: 'pencil', x: 16, z: 7, id: 'hh_lamp', h: 1.4 }, { kind: 'papers', x: 17, z: 11, id: 'hh_stairs' }, { kind: 'bed', x: 11, z: 6, id: 'hh_bed' }, { kind: 'shelf', x: 7, z: 6, id: 'hh_shelf' }, { kind: 'pot', x: 18, z: 7, id: 'hh_pot' },
+    ],
+    npcs: [{ who: 'idea', x: 14.5, z: 9.5, id: 'halfidea', face: 's' }] }),
   // The back wall's at 6, and the front at 6 and however deep it is. Across, 13's the middle
   inn: () => ({ w: 12, d: 8, paper: '#a8584a', windows: [3, 9], rug: [11, 10, 4, 3], out: ['halfway', 8, 14.9], ch: 1, still: STILL, music: 'halfway',
     things: [
@@ -565,19 +571,113 @@ function weights(): GameMap {
 // FOUR ------------------------------------------------------------------------------------------------------------------------
 function back(): GameMap {
   const l = new Land(38, 88, 51);
-  l.road([[18, 88], [18, 74], [14, 66], [20, 58], [20, 48], [14, 40], [18, 32], [18, 16]], 3.4, 'path', 2.6).clear(18, 80, 9, 5).clear(26, 66, 6, 4).road([[15, 66], [26, 66]], 1.6, 'path').clear(9, 52, 5, 4).road([[20, 52], [9, 52]], 1.6, 'path').clear(25, 39, 6, 4).clear(18, 33, 8, 4.4).road([[17, 24], [27, 24]], 1.6).clear(27, 24, 4, 3).clear(18, 12, 10, 6.6);
+  l.road([[18, 88], [18, 74], [14, 66], [20, 58], [20, 48], [14, 40], [18, 32], [18, 16]], 3.4, 'path', 2.6).clear(18, 80, 9, 5).clear(26, 66, 6, 4).road([[15, 66], [26, 66]], 1.6, 'path').clear(9, 52, 5, 4).road([[20, 52], [9, 52]], 1.6, 'path').clear(25, 39, 6, 4).clear(18, 33, 8, 4.4).road([[17, 24], [27, 24]], 1.6).clear(27, 24, 4, 3).clear(18, 12, 10, 6.6).road([[20, 62.6], [25, 62.6]], 2, 'path', 0.6);
+  for (const [x, z] of [[22, 74], [9, 46], [25, 20]]) l.rect(x, z, x + 2, z + 2, (c) => { c.tree = c.solid = false; });
   const line: Npc[] = [[17.2, 70.5], [15.4, 67], [15.6, 62.6], [18.6, 58.4], [19.4, 54], [19.6, 49]].map(([x, z], i) => ({ who: (['idea', 'scribble', 'idea', 'commuter', 'idea', 'scribble'] as const)[i], x: x - 1.9, z, id: `wait${i}` }));
   return make('back', 'THE BACK OF THE QUEUE', l, {
-    season: 'blank', mood: 'blank', music: 'back', ch: 4, houses: [], arena: 'blank', stop: [18.5, 82],
+    season: 'blank', mood: 'blank', music: 'back', ch: 4, houses: [{ x: 22, z: 58, w: 5, d: 3, h: 3, door: 2, wall: 'timber', colour: '#f4f2fa', roof: '#d8dae8', to: 'halfhouse' }], arena: 'blank', stop: [18.5, 82],
     things: [
       { kind: 'fire', x: 24, z: 38, id: 'fire' }, { kind: 'chest', x: 29, z: 65, id: 'c_back1' }, { kind: 'chest', x: 6, z: 51, id: 'c_back2' }, { kind: 'chest', x: 29, z: 23, id: 'c_back3' }, { kind: 'train', x: 14, z: 86 },
-      { kind: 'pencil', x: 11, z: 77, h: 2 }, { kind: 'pencil', x: 25, z: 79, h: 2.6 }, { kind: 'papers', x: 12, z: 81 }, { kind: 'papers', x: 24, z: 62 }, { kind: 'pencil', x: 12, z: 48, h: 1.8 }, { kind: 'papers', x: 24, z: 55 }, { kind: 'pencil', x: 23, z: 29, h: 2.2 }, { kind: 'papers', x: 12, z: 10 }, { kind: 'papers', x: 25, z: 11 }, { kind: 'papers', x: 23, z: 7 }, { kind: 'papers', x: 11, z: 14 },
+      { kind: 'pencil', x: 11, z: 77, h: 2 }, { kind: 'pencil', x: 25, z: 79, h: 2.6 }, { kind: 'papers', x: 12, z: 81, id: 'bk_papers3' }, { kind: 'papers', x: 29, z: 68, id: 'bk_papers1' }, { kind: 'pencil', x: 12, z: 48, h: 1.8 }, { kind: 'papers', x: 11, z: 54, id: 'bk_papers2' }, { kind: 'pencil', x: 23, z: 29, h: 2.2 }, { kind: 'papers', x: 12, z: 10 }, { kind: 'papers', x: 25, z: 11 }, { kind: 'papers', x: 23, z: 7 }, { kind: 'papers', x: 11, z: 14 },
+      { kind: 'arch', x: 23, z: 75 }, { kind: 'arch', x: 10, z: 47 }, { kind: 'arch', x: 26, z: 21 }, { kind: 'bars', x: 11, z: 72, h: 14, id: 'bk_bars1', until: 'dots', colour: '#a8b4e0' }, { kind: 'bars', x: 12, z: 45, h: 14, id: 'bk_bars2', until: 'redpen', colour: '#e04048' }, { kind: 'bars', x: 10, z: 19, h: 15, id: 'bk_bars3', until: 'inks', colour: '#a8b4e0' }, { kind: 'sign', x: 20, z: 74, id: 'sign_dots' }, { kind: 'sign', x: 13, z: 48, id: 'sign_red' },
       { kind: 'post', x: 18, z: 29, id: 'list' }, { kind: 'post', x: 21, z: 81, id: 'home' },
     ],
-    npcs: [...line, ...([['rivet', 22.6, 39.4], ['cull', 26.6, 39.2], ['tock', 23.4, 37.4], ['pip', 26, 40.8]] as const).map(([who, x, z]): Npc => ({ who, x, z, id: `z_${who}`, face: x < 24 ? 'e' : 'w', when: (f) => !!f.alone && !f.together })), { who: 'idea', x: 26.4, z: 64.8, id: 'shopidea' }, { who: 'backlog', x: 18, z: 10, id: 'backlog', when: (f) => !f.backlog }],
-    exits: [{ x0: 13, z0: 4, x1: 23, z1: 6, to: 'desk', x: 15.5, z: 25, face: 'n' }],
+    npcs: [...line, { who: 'idea', x: 21.6, z: 52.4, id: 'grand1', when: (f) => !f.caked }, { who: 'grandson', x: 21.6, z: 52.4, id: 'grand2', when: (f) => !!f.caked && !f.next }, ...([['rivet', 22.6, 39.4], ['cull', 26.6, 39.2], ['tock', 23.4, 37.4], ['pip', 26, 40.8]] as const).map(([who, x, z]): Npc => ({ who, x, z, id: `z_${who}`, face: x < 24 ? 'e' : 'w', when: (f) => !!f.alone && !f.together })), { who: 'idea', x: 26.4, z: 64.8, id: 'shopidea' }, { who: 'backlog', x: 18, z: 10, id: 'backlog', when: (f) => !f.backlog }],
+    exits: [{ x0: 13, z0: 4, x1: 23, z1: 6, to: 'desk', x: 15.5, z: 25, face: 'n' }, { x0: 22.3, z0: 74, x1: 24.7, z1: 75.3, to: 'dots', x: 14, z: 15.5, face: 'n', need: 'n' }, { x0: 9.3, z0: 46, x1: 11.7, z1: 47.3, to: 'markbook', x: 12, z: 15.5, face: 'n', need: 'n' }, { x0: 25.3, z0: 20, x1: 27.7, z1: 21.3, to: 'drafts', x: 11, z: 27.5, face: 'n', need: 'n' }],
     danger: (x, z, f) => (z > 73 || z < 36 || Math.hypot(x - 25, z - 39) < 6 || f.backlog || Math.hypot(x - 27, z - 65) < 5 ? null : z > 55 ? 'white' : 'whiter'),
   });
+}
+
+/** A page out of somebody's puzzle book. It's the only bit that's been numbered. */
+function dots(): GameMap {
+  const dot = (id: string, colour: string) => (x: number, z: number): Thing => ({ kind: 'switch', x, z, id, colour });
+  const { l, things, npcs } = drawn([
+    '                              ',
+    '   ########################   ',
+    '   #,,,,,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,p,,,,,,,,c,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,4,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,5,,,,,,,,,,#   ',
+    '   #,,3,,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,6,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,,,q,#   ',
+    '   #,,,2,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,1,,,,s,,,,,,,,#   ',
+    '   #########,,,,###########   ',
+    '            ,,,,              ',
+    '            ,,,,              ',
+    '            ,,,,              ',
+  ], 'path', { 1: dot('dot_1', '#6a74a0'), 2: dot('dot_2', '#6a74a0'), 3: dot('dot_3', '#6a74a0'), 4: dot('dot_4', '#6a74a0'), 5: dot('dot_5', '#6a74a0'), 6: dot('dot_6', '#6a74a0'),
+    p: (x, z) => ({ kind: 'pencil', x, z, h: 2.4 }), q: (x, z) => ({ kind: 'papers', x, z, id: 'dt_papers' }), c: (x, z) => ({ kind: 'chest', x, z, id: 'c_dots' }), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_join' }) });
+  return make('dots', 'JOIN THE DOTS', l, { season: 'blank', mood: 'blank', music: 'back', ch: 4, houses: [], arena: 'blank', things, npcs, exits: [{ x0: 12, z0: 16.8, x1: 16, z1: 18, to: 'back', x: 23.5, z: 76.4, face: 's' }], danger: () => null });
+}
+/** Where the marking's done. */
+function markbook(): GameMap {
+  const { l, things, npcs } = drawn([
+    '                          ',
+    '   ####################   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,a,,,,,,,,,,,,b,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,p,,,,,,,,,,,,,,p,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,d,,,,,,,,,,,,e,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,,,,,#   ',
+    '   #######,,,,,########   ',
+    '          ,,,,,           ',
+    '          ,,,,,           ',
+    '          ,,,,,           ',
+    '          ,,,,,           ',
+  ], 'path', { a: (x, z) => ({ kind: 'papers', x, z, id: 'mk_a' }), b: (x, z) => ({ kind: 'papers', x, z, id: 'mk_b' }), d: (x, z) => ({ kind: 'papers', x, z, id: 'mk_c' }), e: (x, z) => ({ kind: 'desk', x, z, id: 'mk_desk' }), p: (x, z) => ({ kind: 'pencil', x, z, h: 3 }) });
+  return make('markbook', 'THE MARKING', l, { season: 'blank', mood: 'blank', music: 'back', ch: 4, houses: [], arena: 'blank', things,
+    npcs: [...npcs, { who: 'redpen', x: 12.5, z: 6, id: 'redpen', awake: true, size: 0.75, when: (f) => !f.redpen }, { who: 'idea', x: 7, z: 8.6, id: 'marked1' }, { who: 'idea', x: 18, z: 8.6, id: 'marked2' }],
+    exits: [{ x0: 10, z0: 16.8, x1: 15, z1: 18, to: 'back', x: 10.5, z: 48.4, face: 's' }], danger: () => null });
+}
+/** Everybody he nearly was. He goes through here by himself. */
+function drafts(): GameMap {
+  const block = (id: string) => (x: number, z: number): Thing => ({ kind: 'block', x, z, id, colour: '#5a5490' }), plate = (id: string) => (x: number, z: number): Thing => ({ kind: 'plate', x, z, id, colour: '#8a80e0' });
+  const { l, things, npcs } = drawn([
+    '                      ',
+    '   ################   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,n,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #######,,,######   ',
+    '         #,,,#        ',
+    '   #######,,,######   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,A,,,,,,,,B,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   ####,,,,,,,,####   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,,,1,,,,2,,,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #######,,,######   ',
+    '         #,,,#        ',
+    '         #,,,#        ',
+    '   #######,,,######   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,p,,,,,,,,,,p,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #,,,,,,,,,,,,,,#   ',
+    '   #######,,,######   ',
+    '          ,,,         ',
+    '          ,,,         ',
+    '          ,,,         ',
+    '          ,,,         ',
+  ], 'path', { n: (x, z) => ({ kind: 'papers', x, z, id: 'envelope' }), A: plate('ink_a'), B: plate('ink_b'), 1: block('iw_a'), 2: block('iw_b'), p: (x, z) => ({ kind: 'pencil', x, z, h: 2.6 }) });
+  return make('drafts', 'EARLIER GOES', l, { season: 'blank', mood: 'blank', music: 'tender', ch: 4, houses: [], arena: 'blank', things,
+    npcs: [...npcs, { who: 'drafta', x: 6.5, z: 22.6, id: 'drafta', face: 'e' }, { who: 'draftb', x: 15.6, z: 22.6, id: 'draftb', face: 'w' }, { who: 'draftc', x: 17.4, z: 14.6, id: 'draftc', face: 'w' }],
+    exits: [{ x0: 10, z0: 28.8, x1: 13, z1: 30, to: 'back', x: 26.5, z: 22.4, face: 's' }], danger: () => null });
 }
 
 // FIVE ------------------------------------------------------------------------------------------------------------------------
@@ -589,12 +689,47 @@ function desk(): GameMap {
     season: 'blank', mood: 'desk', music: 'tender', ch: 4, houses: [], arena: 'desk',
     things: [
       { kind: 'lamp', x: 8, z: 7 }, { kind: 'lamp', x: 23, z: 7 }, { kind: 'pencil', x: 6, z: 11, h: 3 }, { kind: 'pencil', x: 25, z: 10, h: 2.4 }, { kind: 'pencil', x: 27, z: 14, h: 3.2 }, { kind: 'papers', x: 5, z: 15 }, { kind: 'papers', x: 10, z: 5 }, { kind: 'papers', x: 22, z: 4 }, { kind: 'papers', x: 26, z: 18 },
-      { kind: 'fire', x: 21, z: 22, id: 'fire' },
+      { kind: 'arch', x: 6, z: 18 }, { kind: 'bars', x: 1, z: 15, h: 30, id: 'dk_bars', until: 'folder', colour: '#e8b040' }, { kind: 'sign', x: 9, z: 20, id: 'sign_drawer' }, { kind: 'papers', x: 25, z: 19, id: 'dk_papers' }, { kind: 'phone', x: 26, z: 17, id: 'dk_phone' }, { kind: 'fire', x: 21, z: 22, id: 'fire' },
     ],
     npcs: [{ who: 'next', x: 16, z: 9, id: 'next', when: (f) => !f.next, awake: true }],
-    exits: [{ x0: 10, z0: 27, x1: 21, z1: 29, to: 'back', x: 18, z: 8, face: 's' }],
+    exits: [{ x0: 10, z0: 27, x1: 21, z1: 29, to: 'back', x: 18, z: 8, face: 's' }, { x0: 5.3, z0: 17.3, x1: 7.7, z1: 18.3, to: 'drawer', x: 13, z: 20.5, face: 'n', need: 'n' }],
     danger: () => null,
   });
+}
+/** Down the side of it. Everything that was going to come in useful. */
+function drawer(): GameMap {
+  const lock = (id: string, colour: string) => (x: number, z: number): Thing => ({ kind: 'switch', x, z, id, colour });
+  const { l, things, npcs } = drawn([
+    '                            ',
+    '  WWWWWWWWWWWWWWWWWWWWWWWW  ',
+    '  W______________________W  ',
+    '  W___a______f_______b___W  ',
+    '  W______________________W  ',
+    '  W______________________W  ',
+    '  W______________________W  ',
+    '  wwwwwwwwwX__wwwwwwwwwwww  ',
+    '  W______________________W  ',
+    '  W__l________________l__W  ',
+    '  W_____s________________W  ',
+    '  W___g___k___h___r___t__W  ',
+    '  W______________________W  ',
+    '  W__c________________d__W  ',
+    '  W______________________W  ',
+    '  W___________________e__W  ',
+    '  W_o____________________W  ',
+    '  W______________________W  ',
+    '  wwwwwwwww_____wwwwwwwwww  ',
+    '           _____            ',
+    '           _____            ',
+    '           _____            ',
+    '           _____            ',
+  ], 'floor', { l: (x, z) => ({ kind: 'lamp', x, z }), X: (x, z) => ({ kind: 'bars', x, z, h: 3, id: 'dw_bars', until: 'lock', colour: '#e8b040' }), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_lock' }),
+    g: lock('lk_hill', '#5ab04a'), k: lock('lk_ground', '#d08a3a'), h: lock('lk_hat', '#e85060'), r: lock('lk_river', '#2a5ac0'), t: lock('lk_sky', '#a0d8ff'),
+    a: (x, z) => ({ kind: 'chest', x, z, id: 'c_drawer' }), b: (x, z) => ({ kind: 'papers', x, z, id: 'dw_bills' }), f: (x, z) => ({ kind: 'papers', x, z, id: 'folder' }),
+    c: (x, z) => ({ kind: 'sack', x, z, id: 'dw_bands' }), d: (x, z) => ({ kind: 'trunk', x, z, id: 'dw_tin' }), e: (x, z) => ({ kind: 'jar', x, z, id: 'dw_jar' }), o: (x, z) => ({ kind: 'crate', x, z, id: 'dw_crate' }) });
+  return make('drawer', 'THE BOTTOM DRAWER', l, { season: 'home', mood: 'desk', music: 'tender', ch: 4, houses: [], arena: 'desk', things,
+    npcs: [...npcs, { who: 'stapler', x: 13, z: 5.4, id: 'stapler', awake: true, size: 0.6, when: (f) => !f.stapled }],
+    exits: [{ x0: 11, z0: 21.8, x1: 16, z1: 23, to: 'desk', x: 6.5, z: 19.6, face: 's' }], danger: () => null });
 }
 
 /** Where a fight happens: not somewhere you walk, just somewhere to stand. */
@@ -629,7 +764,7 @@ function arena(kind: Arena): GameMap {
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => id in PLACES;

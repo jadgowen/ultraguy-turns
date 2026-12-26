@@ -67,10 +67,16 @@ told to wait till it's time, and is so afraid of missing it that it comes out ea
 Then the 5:04 comes in. It's only drawn in pencil.
 
 **Four: THE BACK OF THE QUEUE.** All white. Everything the Creator thought of and never got round to, in a line, being good about it.
-Here's the list, and the gap, and who filled it. ULTRAGUY goes on by himself in the night, so nobody else has to wait on his account.
-They catch him up. All at once.
+There's a page out of a puzzle book: *JOIN THE DOTS*, with the numbers missing, and it draws itself in as you go (it's a bridge, a hill, a loaf,
+or a big PIP, depending who you ask). There's AN IDEA FOR A HOUSE. There's somebody in the line who's only ever been mentioned: EDIE's
+grandson. He gets his cake, and it turns out that's all it takes to be somebody. In *THE MARK BOOK*, THE RED PEN, who used to work with CULL, has
+been told to mark up anything that isn't right, and has never once been shown a tick. It gives CULL a gold star. Then the list, and the gap, and
+who filled it. ULTRAGUY goes on by himself in the night, so nobody else has to wait on his account. On his own, he finds *EARLIER GOES*: all
+the ones he nearly was. Past the last of them there's the back of an envelope, with a hole in it the shape of somebody, and one word. **GUY.** (That's
+what the second half's about.) Then THE BACKLOG, and they catch him up. All at once.
 
-**Five: YOU'RE NEXT.** The desk. The lamp's still on. NEXT.
+**Five: YOU'RE NEXT.** The desk. The lamp's still on. *THE BOTTOM DRAWER* first: a lock that wants the first five things they ever drew, in order,
+and THE STAPLER, who was told to keep it together. NEXT's folder's in there. All it says is *"NOT SURE YET. SOMETHING NICE."* Then NEXT.
 
 **After:** you pick what colour it is. The clock strikes, and two people come out.
 

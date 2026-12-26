@@ -20,9 +20,9 @@ const ROUTE: readonly Step[] = [
   // Three
   { rest: true }, { shop: 3 }, { join: 'tock' }, { find: { flask: 2, bun: 1 }, bolts: 130, gear: ['mitts'] }, { walk: 'works', n: 3 }, { find: { flask: 1, battery: 1, fuse: 2 }, gear: ['sugar'] }, { rest: true }, { walk: 'high', n: 3 }, { find: { battery: 2, flask: 1 }, bolts: 120 }, { rest: true }, { foes: ['cuckoo'] }, { find: {}, gear: ['feather'] }, { rest: true }, { walk: 'high', n: 1 }, { rest: true }, { foes: ['tick'] },
   // Four
-  { rest: true }, { shop: 4 }, { walk: 'white', n: 3 }, { find: { flask: 2, battery: 2, fuse: 2 }, bolts: 200 }, { walk: 'whiter', n: 3 }, { rest: true }, { shop: 4 }, { find: { flask: 3, fuse: 1 } }, { alone: true }, { foes: ['backlog'], rescue: ['pip', 'rivet', 'cull', 'tock'] },
+  { rest: true }, { shop: 4 }, { find: { flask: 1 }, gear: ['setsquare'] }, { walk: 'white', n: 3 }, { find: { flask: 2, battery: 2, fuse: 2 }, bolts: 200 }, { rest: true }, { foes: ['redpen'] }, { find: {}, gear: ['star'] }, { rest: true }, { walk: 'whiter', n: 2 }, { rest: true }, { shop: 4 }, { find: { flask: 3, fuse: 1 } }, { alone: true }, { foes: ['backlog'], rescue: ['pip', 'rivet', 'cull', 'tock'] },
   // Five
-  { rest: true }, { shop: 4 }, { foes: ['next'] },
+  { rest: true }, { shop: 4 }, { foes: ['stapler'] }, { find: { flask: 1 }, gear: ['staple'] }, { rest: true }, { shop: 4 }, { foes: ['next'] },
 ];
 /** Everybody in the best there is. */
 function dress(g: Game): void {

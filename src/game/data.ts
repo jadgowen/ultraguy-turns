@@ -165,7 +165,17 @@ const S = {
   papers: { name: 'EVERYTHING ELSE THERE IS TO DO', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.52, back: 900, beats: [600] },
   heap: { name: 'GETS ON TOP OF ITSELF', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'slide', weight: 0.9 },
   slide: { name: 'ALL OF IT, AT ONCE', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 1.8, weight: 1.2, back: 1350 },
+  strikes: { name: 'STRIKES YOU OUT', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', power: 0.62, back: 720, beats: [420] },
+  underline: { name: 'UNDERLINES IT. THREE TIMES', text: '', aim: 'foe', look: 'scribble', cost: 0, by: 'mag', power: 0.44, back: 700, beats: [440, 340] },
+  seeme: { name: '“SEE ME.”', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1.35, shove: 1, weight: 1.15, back: 1250 },
+  marks: { name: 'SUCKS ITS TEETH', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'startagain', weight: 0.9 },
+  startagain: { name: '“START AGAIN.”', text: '', aim: 'foes', look: 'rub', cost: 0, by: 'mag', power: 0.62, weight: 1.2, back: 1050, beats: [520, 520] },
   // FIVE
+  staples: { name: 'STAPLES YOU TO THE DESK', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 0.45, back: 760, beats: [360, 360] },
+  chomp: { name: 'KER-CHUNK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15, back: 1150 },
+  together: { name: 'KEEPS IT TOGETHER', text: '', aim: 'self', look: 'barrier', cost: 0, barrier: 2, weight: 0.8 },
+  jams: { name: 'JAMS', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'unjams', weight: 0.9 },
+  unjams: { name: 'UNJAMS. ALL AT ONCE', text: '', aim: 'foes', look: 'case', cost: 0, by: 'atk', power: 0.46, weight: 1.2, back: 1000, beats: [380, 380, 380] },
   isit: { name: '“is it my turn?”', text: '', aim: 'foe', look: 'scribble', cost: 0, by: 'mag', power: 0.6, back: 700, beats: [700] },
   likethis: { name: '“is it like this?”', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 0.9, back: 850 },
   smudge: { name: '“you had yours.”', text: '', aim: 'foe', look: 'rub', cost: 0, by: 'atk', power: 0.65, shove: 1, back: 600, beats: [380] },
@@ -243,6 +253,9 @@ const G = {
   apron: { name: 'LEAD APRON', text: 'She’s had it on under everything, this whole time.', price: 400, who: 'rivet', slot: 'extra', gives: { hp: 70 }, ch: 4 },
   ink: { name: 'INDIA INK', text: 'IT DOES NOT RUB OUT. I HAVE CHECKED THAT I AM SURE.', price: 440, who: 'cull', slot: 'hands', gives: { mag: 18 }, ch: 4 },
   spring: { name: 'NEW MAINSPRING', text: 'Nearly on time.', price: 430, who: 'tock', slot: 'extra', gives: { spd: 4 }, ch: 4 },
+  star: { name: 'GOLD STAR', text: 'I HAVE STUCK IT WHERE I CAN SEE IT.', price: 400, who: 'cull', slot: 'extra', gives: { hp: 40, mag: 8 }, ch: 4, found: true },
+  setsquare: { name: 'SET SQUARE', text: 'For getting things straight with people.', price: 400, who: 'rivet', slot: 'hands', gives: { atk: 13 }, ch: 4, found: true },
+  staple: { name: 'BIG STAPLE', text: 'It holds you together. It said it would.', price: 400, who: 'any', slot: 'extra', gives: { def: 9, hp: 20 }, ch: 4, found: true },
 } satisfies Record<string, GearDef>;
 export type GearId = keyof typeof G;
 export const GEAR: Record<GearId, GearDef> = G;
@@ -310,9 +323,11 @@ const F = {
   scribble: { name: 'SCRIBBLE', timed: true, stats: { hp: 360, atk: 93, mag: 81, def: 24, spd: 16 }, weak: ['cut', 'fire'], grip: 3, moves: [['doodle', 5], ['bump', 4], ['pushin', 1]], xp: 80, bolts: 52 },
   rubber: { name: 'RUBBER', timed: true, stats: { hp: 480, atk: 100, mag: 61, def: 38, spd: 10 }, weak: ['fire', 'cut'], grip: 3, moves: [['rubout', 6], ['tuck', 2]], xp: 92, bolts: 60, drop: ['flask', 0.2] },
   inkblot: { name: 'BLOT', timed: true, stats: { hp: 420, atk: 83, mag: 95, def: 30, spd: 11 }, weak: ['frost', 'spark'], grip: 3, moves: [['blot', 4], ['bump', 4]], xp: 88, bolts: 56, drop: ['fuse', 0.15] },
+  redpen: { name: 'THE RED PEN', timed: true, stats: { hp: 3700, atk: 90, mag: 86, def: 30, spd: 18 }, weak: ['fire', 'frost', 'clang'], grip: 6, moves: [['strikes', 5], ['underline', 4], ['seeme', 3]], later: [['strikes', 4], ['underline', 4], ['seeme', 2], ['marks', 3]], xp: 620, bolts: 420, boss: true, cry: 'THE RED PEN: “It’s not that I’m ANGRY.”', size: 0.95 },
+  stapler: { name: 'THE STAPLER', timed: true, stats: { hp: 4500, atk: 104, mag: 88, def: 38, spd: 17 }, weak: ['spark', 'fire', 'shot'], grip: 7, moves: [['staples', 5], ['chomp', 4], ['together', 2]], later: [['staples', 4], ['chomp', 3], ['together', 1], ['jams', 3]], xp: 700, bolts: 500, boss: true, cry: 'THE STAPLER: “KEEP IT. TOGETHER.”', size: 0.95 },
   backlog: { name: 'THE BACKLOG', timed: true, stats: { hp: 5200, atk: 86, mag: 80, def: 36, spd: 15 }, weak: ['fire', 'clang', 'spark'], grip: 7, moves: [['file', 5], ['papers', 4], ['heap', 2]], later: [['file', 4], ['papers', 4], ['heap', 4]], xp: 900, bolts: 500, boss: true, cry: 'THE BACKLOG has got rather a lot on.', size: 0.9, helpAt: 0.96 },
   // FIVE
-  next: { name: 'NEXT', timed: true, stats: { hp: 8000, atk: 108, mag: 106, def: 34, spd: 19 }, weak: ['cut', 'frost', 'shot'], grip: 7, moves: [['isit', 5], ['likethis', 4], ['smudge', 4], ['stands', 2], ['ready', 2]], later: [['isit', 5], ['likethis', 4], ['smudge', 3], ['ready', 3]], xp: 0, bolts: 0, boss: true, size: 1.05, yields: true },
+  next: { name: 'NEXT', timed: true, stats: { hp: 9600, atk: 108, mag: 106, def: 34, spd: 19 }, weak: ['cut', 'frost', 'shot'], grip: 7, moves: [['isit', 5], ['likethis', 4], ['smudge', 4], ['stands', 2], ['ready', 2]], later: [['isit', 5], ['likethis', 4], ['smudge', 3], ['ready', 3]], xp: 0, bolts: 0, boss: true, size: 1.05, yields: true },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;

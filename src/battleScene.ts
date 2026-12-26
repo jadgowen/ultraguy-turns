@@ -106,7 +106,7 @@ export class BattleScene {
     }
     const full = this.g.once >= 100, n = this.b.alive('us').filter((u) => this.actors.has(u.id)).length;
     this.gauge.style.display = this.g.party.length > 1 ? '' : 'none';
-    this.gauge.className = `once${full ? ' full' : ''}`;
+    this.gauge.className = `once${full ? ' brim' : ''}`;
     this.gauge.innerHTML = `${n > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE'}<i><u style="width:${this.g.once}%"></u></i>`;
     this.queue.replaceChildren();
     if (this.b.over) return;

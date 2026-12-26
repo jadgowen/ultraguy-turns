@@ -298,6 +298,29 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     if (pose === 'attack') p.part(poly([bx + 12, by - 11], [bx + 24, by - 14], [bx + 14, by - 7]), BEAK).part(poly([bx + 12, by - 6], [bx + 22, by - 2], [bx + 11, by - 3]), BEAK); else p.part(poly([bx + 12, by - 10], [bx + 22, by - 6], [bx + 12, by - 4]), BEAK);
     if (pose === 'hurt') p.px(bx + 5, by - 9, K, 5, 1); else p.part(ell(bx + 8, by - 9, 2.6, 3), EYE, { glow: true }).px(bx + 8, by - 9, K, 2, 2);
   }),
+  redpen: foe(64, 88, (p, pose, y) => {
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -4 : 0, lean = pose === 'attack' ? 10 : 0, RED: Ramp = ['#ff9a90', '#e83a40', '#a81c34', '#64102a'];
+    // Stood on its point, with its lid pushed on the other end
+    p.part(poly([24 + x + lean, 70], [38 + x + lean, 70], [31 + x + lean, 86]), BRASS).part(poly([29 + x + lean, 81], [33 + x + lean, 81], [31 + x + lean, 87]), REDS, { glow: true, line: false });
+    p.part(poly([19 + x, 22 + y], [43 + x, 22 + y], [39 + x + lean, 71], [23 + x + lean, 71]), RED).part(box(17 + x, 4 + y, 45 + x, 24 + y, 4), RED).part(box(42 + x, 8 + y, 47 + x, 36 + y, 1.5), BRASS);
+    p.line(24 + x, 28 + y, 26 + x + lean, 66, '#ffb8b0');
+    // Half-moon glasses. It looks over them
+    if (pose === 'hurt') p.px(24 + x, 38 + y, K, 5, 1).px(34 + x, 38 + y, K, 5, 1); else p.part(ell(27 + x, 36 + y, 3.4, 4), EYE, { glow: true }).part(ell(37 + x, 36 + y, 3.4, 4), EYE, { glow: true }).px(28 + x, 37 + y, K, 2, 3).px(38 + x, 37 + y, K, 2, 3);
+    p.line(22 + x, 42 + y, 32 + x, 42 + y, '#fff0b0').line(33 + x, 42 + y, 43 + x, 42 + y, '#fff0b0').line(20 + x, 31 + y, 30 + x, 33 + y, K).line(34 + x, 33 + y, 43 + x, 30 + y, K);
+    p.line(28 + x, 50 + y, 36 + x, 49 + y, K);
+    if (pose === 'attack') for (let i = 0; i < 3; i++) p.line(44 + i * 3, 78 - i * 2, 60, 62 + i * 8, '#ff4048', true);
+  }),
+  stapler: foe(100, 60, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, up = pose === 'attack' ? -20 : pose === 'hurt' ? 2 : -8 + y * 2;
+    p.part(box(6, 48, 94, 57, 3), DARK).part(box(10 + x, 43, 90 + x, 50, 2), IRON);
+    // Bottom teeth. One's missing
+    for (let i = 0; i < 6; i++) if (i !== 3) p.part(poly([48 + i * 7 + x, 44], [51 + i * 7 + x, 36], [54 + i * 7 + x, 44]), PAPER);
+    // And the top of its head, on a hinge
+    p.part(poly([8 + x, 44], [8 + x, 26 + y], [20 + x, 18 + y], [88 + x, 24 + up], [94 + x, 32 + up], [88 + x, 38 + up], [24 + x, 42]), REDS).part(poly([26 + x, 36 + y], [86 + x, 35 + up], [86 + x, 39 + up], [26 + x, 42]), IRON).part(ell(15 + x, 38, 5, 5), BRASS);
+    for (let i = 0; i < 6; i++) p.part(poly([48 + i * 7 + x, 38 + up * 0.85 - 2], [51 + i * 7 + x, 46 + up * 0.85 - 2], [54 + i * 7 + x, 38 + up * 0.85 - 2]), PAPER);
+    if (pose === 'hurt') p.px(62 + x, 26 + up, '#ffd860', 6, 1, true); else p.part(ell(64 + x, 26 + up, 4, 4.4), EYE, { glow: true }).px(66 + x, 26 + up, K, 2, 4);
+    p.line(26 + x, 24 + y, 56 + x, 24 + up * 0.7, '#ffb0a0');
+  }),
   gnome: foe(34, 50, (p, pose, y) => {
     const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, BLUE: Ramp = ['#a8c8ff', '#4a78c8', '#2c4a88', '#1a2c58'];
     p.part(box(8 + x, 42, 14 + x, 49, 1.6), BARK).part(box(17 + x, 42, 23 + x, 49, 1.6), BARK);

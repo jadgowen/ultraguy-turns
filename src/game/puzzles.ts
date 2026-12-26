@@ -12,6 +12,8 @@ export interface Puzzle {
   of: readonly string[];
   /** `lights`: what else each of them does. */
   also?: Record<string, readonly string[]>;
+  /** Draws a line from each to the next, and all the way round once it's done. */
+  line?: boolean;
   /** What it says when it's all gone back. */
   wrong?: string;
 }
@@ -22,6 +24,11 @@ export const PUZZLES: readonly Puzzle[] = [
   // THREE
   { id: 'weights', map: 'weights', how: 'pads', of: ['wt_a', 'wt_b', 'wt_c'] },
   { id: 'quarters', map: 'theirs', how: 'order', of: ['qt_past', 'qt_half', 'qt_to', 'qt_hour'], wrong: 'It strikes a sort of a DONK, and all the numbers come back up. That’s not how it goes round.' },
+  // FOUR
+  { id: 'dots', map: 'dots', how: 'order', line: true, of: ['dot_1', 'dot_2', 'dot_3', 'dot_4', 'dot_5', 'dot_6'], wrong: 'The line goes all wobbly, and rubs itself out, back to the beginning.' },
+  { id: 'inks', map: 'drafts', how: 'pads', of: ['ink_a', 'ink_b'] },
+  // FIVE
+  { id: 'lock', map: 'drawer', how: 'order', of: ['lk_ground', 'lk_sky', 'lk_hill', 'lk_river', 'lk_hat'], wrong: 'It all pings back out. That isn’t what they drew next.' },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));

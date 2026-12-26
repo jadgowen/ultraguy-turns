@@ -24,5 +24,6 @@ export const NOTES: Record<number, { name: string; text: string }> = {
   2: { name: 'HOLD THE LINE', text: 'Rang up to order more blue. The girl said PLEASE HOLD. I said no, YOU hold, I’ll only be a minute. Must ring her back. -C' },
   3: { name: 'THE 5:04', text: 'Trains are hard. Did it in pencil. I’ll ink it in once I know where it goes. -C' },
   4: { name: 'THE LOOKING', text: 'You can’t see all of it from up here. You’d have to be IN it. Need somebody who’d go and have a look, and not make a fuss. -C' },
+  6: { name: 'FIRST GO', text: 'Drew a fella on the back of an envelope. Just to see. He’ll do till I’ve got the time to do him properly. -C' },
   5: { name: 'THE WHOLE IDEA', text: 'Everybody gets a go. That was the whole idea. Back in a minute. -C' },
 };

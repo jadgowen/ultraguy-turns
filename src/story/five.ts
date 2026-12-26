@@ -1,5 +1,5 @@
 // CHAPTER FIVE: YOU'RE NEXT. A desk, with the lamp left on.
-import { rest } from '../game/party';
+import { bestow, rest } from '../game/party';
 import { chat, type Chapter, type Scene } from './cue';
 
 const arrive: Scene = async (c) => {
@@ -15,6 +15,49 @@ const arrive: Scene = async (c) => {
   await c.emote('pip', '!', 700);
   await c.say(['pip', '...bwee.'], ['', 'There’s somebody up there. They’re standing very still, and very straight, like you do when somebody’s about to look at you.']);
   await c.in();
+};
+
+const drawerIn: Scene = async (c) => {
+  if (c.is('drawerin')) return;
+  c.set('drawerin');
+  await c.wait(300); await c.out('n');
+  await c.say(['rivet', 'It’s the bottom drawer. Everybody’s got one.'], ['tock', 'It’s all the things that were going to come in useful.'], ['cull', 'IF THEY WROTE DOWN WHAT NEXT WAS GOING TO BE, IT WILL BE IN HERE. THEN WE COULD TELL IT.'], ['rivet', '...That’s a kind thought, that is.'], ['cull', 'I HAVE HAD SEVERAL.']);
+  await c.in();
+};
+const unlocked: Scene = async (c) => { await c.out('n'); await c.say(['tock', 'Ground, sky, a hill, a river, and a man with a hat. That’s everything you need, really.'], ['rivet', 'It’s a good order. I’d have done the kettle sooner.']); await c.in(); };
+/** Holding everything together. By itself. */
+const stapler: Scene = async (c) => {
+  await c.walk('ultraguy', 13, 8.9, 3);
+  c.look(13, 6, 0.9);
+  await c.out('n');
+  if (!c.is('stapmet')) {
+    c.set('stapmet');
+    await c.say(['stapler', 'NOBODY. TOUCH. ANYTHING.'], ['', 'It’s a stapler. It’s got everything in the drawer stapled to everything else in the drawer. It’s got itself stapled to the drawer.'], ['stapler', 'THEY SAID. KEEP IT TOGETHER. TILL I’M BACK.'], ['rivet', 'Oh, love. By yourself?'], ['stapler', 'IF I STOP. IT’LL ALL. COME APART.']);
+  } else await c.say(['stapler', 'STILL. TOGETHER. JUST ABOUT.']);
+  c.t.save();
+  await c.fight(['stapler'], 'desk', { boss: true, tune: 'boss', lines: { half: [['stapler', 'I’M FINE. I’M FINE. I’M'], ['', '(It jams.)'], ['rivet', 'It’s all right. It’s allowed to jam. That’s only paper getting caught.']] } });
+  c.set('stapled'); c.tune('tender');
+  await c.out('n');
+  await c.say(['stapler', 'It’s come apart.'], ['', 'It has. There’s paper all over the drawer. It’s come down like snow.'], ['stapler', '...It’s all still here.'], ['tock', 'Things mostly are. After.']);
+  await c.wait(700);
+  await c.say(['rivet', 'I’ll give you a drop of oil. And you’re to sit down. When did you last sit down?'], ['stapler', 'I’m. A stapler.'], ['rivet', 'Then you’ll be good at it.']);
+  bestow(c.g, 'staple');
+  await c.f.fadeOut('stapler', 900); await c.in(); c.look();
+  await c.got('Got a BIG STAPLE. Behind where it was, there’s a folder. It’s got NEXT on the front.');
+};
+/** What NEXT was going to be. */
+const folder: Scene = async (c) => {
+  if (c.is('folder')) return c.say(['', 'NEXT. It’s empty. There’s a ring on it, from a cup of tea.']);
+  await c.out('n');
+  await c.say(['cull', 'IT SAYS NEXT. IT IS IN THEIR BEST WRITING.'], ['rivet', 'Go on, then. What’s it meant to be?']);
+  await c.emote('cull', '...', 1400);
+  await c.say(['cull', 'IT IS BLANK.'], ['cull', 'NO. THERE IS ONE LINE. “NOT SURE YET. SOMETHING NICE.”']);
+  await c.wait(1000);
+  c.set('folder');
+  await c.say(['tock', 'So they didn’t know either.'], ['rivet', 'They’d not forgotten it. They’d just... not made their mind up. And they went to have a cup of tea about it.'], ['cull', 'WE CANNOT TELL IT THAT.'], ['rivet', 'I think it’s the only thing we CAN tell it, love.']);
+  await c.in();
+  c.noise('crumble', 0.8, 0.7);
+  await c.got('Up on the desk, a long way off, a row of pencils rolls out of the way.');
 };
 
 export const COLOURS = ['orange', 'blue', 'green', 'pink'] as const;
@@ -129,7 +172,7 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
   await c.wait(1600);
   await c.t.dark(2600);
   c.set('done');
-  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND TICK, WHO WAS EARLY', 'JOY AT THE EXCHANGE IS HAVING A CUP OF TEA', 'THE BLUE DOG IS AFTER LUNCH', 'SOMEBODY IS ON THE BENCH']);
+  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND TICK, WHO WAS EARLY', 'JOY AT THE EXCHANGE IS HAVING A CUP OF TEA', 'THE BLUE DOG IS AFTER LUNCH', 'SOMEBODY IS ON THE BENCH', 'THE CUCKOO IS ABOUT TEN MINUTES EARLY']);
   await c.card('THANK YOU FOR WAITING', 'THE END');
   await c.wait(600);
   // And you can wander about in it, afterwards
@@ -140,11 +183,24 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
 
 export const FIVE: Chapter = {
   talk: {
-    next,
+    next, stapler,
     resident: (c) => chat('resident', [[['next', 'i had an orange. then i had ANOTHER one. nobody stopped me.']], [['next', 'i went first at cards. i went first TWICE. DOT says that’s cheating. isn’t it good?']], [['next', 'do you ever just stand somewhere, and it isn’t for anything?'], ['', '(He does, as it goes.)']]]) as ReturnType<Scene>,
   },
-  spots: [{ map: 'desk', x0: 8, z0: 5, x1: 24, z1: 14.4, when: (f) => !f.next, run: next }],
-  enter: { desk: arrive },
-  chests: {},
-  goals: [[(f) => !!f.desk && !f.next, 'It’s right there. It’s been waiting.']],
+  things: { folder,
+    sign_drawer: (c) => c.say(['', 'BOTTOM DRAWER. (MISC.) (REALLY MISC.)']),
+    sign_lock: (c) => c.say(['', 'So I don’t forget: it’s the first five things I ever drew. BROWN’s the GROUND, and light blue’s the SKY. Green for the HILL. Dark blue’s the RIVER. RED’s for the MAYOR’S HAT. In the order they’re on the LIST. (Not hats first. I ALWAYS want to do hats first.) -C']) },
+  solved: { lock: unlocked },
+  finds: {
+    dk_papers: { look: 'A drawing of the desk, on the desk. On the desk in the drawing there’s a very small orange dot.', bolts: 80, again: 'He waves at it. He feels a bit daft. Then he looks up, just in case.' },
+    dk_phone: { look: 'It’s the other end of the line. It’s off the hook. JOY was only ever waiting for somebody to pick this one up.', again: '“...hello? Is that HALFWAY?” It’s only the MAYOR, ringing round to see who’s in.' },
+    dw_bands: { look: 'A ball of elastic bands. It’s the size of a house. PIP’s in love.', bag: { fuse: 1 }, again: 'PIP’s bounced off it four times. That’s five.' },
+    dw_tin: { look: 'A tin of foreign coins, dead batteries and one live one. There’s always one.', bag: { battery: 2 }, bolts: 110, again: 'There’s a key in here, too. Nobody’s ever going to know what it’s for.' },
+    dw_jar: { look: 'Buttons. One of them’s off a red coat. TOCK goes very quiet, and puts it in his top pocket.', again: 'He keeps patting the pocket.' },
+    dw_crate: { look: 'Every pencil that was too short to use. They couldn’t throw them out. They’d worked so hard.', bag: { flask: 1 }, again: 'CULL salutes.' },
+    dw_bills: { look: 'FINAL REMINDER. FINAL REMINDER. FINAL FINAL REMINDER. It’s from the blue people. They’d like their blue back.' },
+  },
+  spots: [{ map: 'drawer', x0: 11, z0: 5, x1: 16, z1: 9.4, when: (f) => !!f.lock && !f.stapled, run: stapler }, { map: 'desk', x0: 8, z0: 5, x1: 24, z1: 14.4, when: (f) => !f.next, run: next }],
+  enter: { desk: arrive, drawer: drawerIn },
+  chests: { c_drawer: { bag: { flask: 3, battery: 1 }, bolts: 150 } },
+  goals: [[(f) => !!f.desk && !f.folder, 'There’s a row of pencils in the way. Down the left-hand side’s the BOTTOM DRAWER. If they ever wrote down what NEXT was going to be, it’s in there.'], [(f) => !!f.folder && !f.next, 'It’s right there. It’s been waiting.']],
 };
