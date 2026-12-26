@@ -1,35 +1,45 @@
-// Music that fades from one thing to the next, and noises. (All of it's from the 2D game, for now.)
-export type Tune = 'title' | 'shop' | 'canopy' | 'rpg' | 'finalboss' | 'jingle_victory' | 'memories' | 'glacier' | 'reef' | 'boss' | 'vault' | 'climb' | 'creator' | 'ending';
-export type Noise = 'select' | 'hit' | 'hurt' | 'weakHit' | 'rpgHit' | 'rpgSpell' | 'shoot' | 'chargeShot' | 'zap' | 'flame' | 'freeze' | 'quake' | 'explode' | 'enemyDie' | 'die' | 'pickup' | 'door' | 'checkpoint' | 'whoosh' | 'deflect' | 'pip_chirp' | 'pip_trill' | 'powerUp' | 'powerDown' | 'punch' | 'clear' | 'glitch' | 'crumble' | 'bell' | 'thorn' | 'splash' | 'cyclone' | 'wind' | 'laser' | 'victory';
+// Music that fades from one thing to the next, and noises. (scripts/audio.mjs made all of it.)
+export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'ending' | 'won';
+const NOISES = ['select', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost'] as const;
+export type Noise = (typeof NOISES)[number];
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;
 let ctx: AudioContext | null = null, music: GainNode, noises: GainNode;
 let on = localStorage.getItem('ug-turns-sound') !== 'off';
 const bufs = new Map<string, Promise<AudioBuffer>>();
-let now: { name: Tune; src: AudioBufferSourceNode; gain: GainNode } | null = null, want: Tune | null = null;
+let now: { key: string; src: AudioBufferSourceNode; gain: GainNode } | null = null, want: { name: Tune; loop: boolean; still: boolean } | null = null;
 
-const load = (n: string) => { let b = bufs.get(n); if (!b) bufs.set(n, (b = fetch(url(n)).then((r) => r.arrayBuffer()).then((a) => ctx!.decodeAudioData(a)))); return b; };
+const load = (n: string) => { let b = bufs.get(n); if (!b) { bufs.set(n, (b = fetch(url(n)).then((r) => r.arrayBuffer()).then((a) => ctx!.decodeAudioData(a)))); b.catch(() => bufs.delete(n)); } return b; };
 /** Browsers want a press before there's any sound. */
 function start(): void {
-  if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running') void ctx.resume().catch(() => undefined); return; }
+  // On an iPhone: play even with the ringer off, like any other game
+  const s = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (s) s.type = 'playback';
   ctx = new AudioContext();
   music = ctx.createGain(); noises = ctx.createGain();
-  music.gain.value = on ? 0.34 : 0; noises.gain.value = on ? 0.5 : 0;
+  music.gain.value = on ? 0.5 : 0; noises.gain.value = on ? 0.62 : 0;
   music.connect(ctx.destination); noises.connect(ctx.destination);
-  if (want) { const w = want; want = null; play(w); }
+  if (want) { const w = want; want = null; play(w.name, w.loop, w.still); }
+  // Ready before they're wanted: a clang's no good late
+  for (const n of [...NOISES.map((x) => `sfx_${x}`), 'music_battle']) void load(n).catch(() => undefined);
 }
-for (const e of ['keydown', 'pointerdown'] as const) addEventListener(e, start);
+// (A finger only counts once it's let go)
+for (const e of ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click'] as const) addEventListener(e, start, true);
+// Nothing playing in your pocket
+document.addEventListener('visibilitychange', () => { if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => undefined); });
 
-export function play(name: Tune, loop = true): void {
-  if (want === name) return;
-  want = name;
+/** `still`: somewhere that's stopped. The same tune, slow and a long way off, till it gets going again. */
+export function play(name: Tune, loop = true, still = false): void {
+  if (want?.name === name && want.still === still) return;
+  const w = (want = { name, loop, still }), key = `${name}${still}`;
   if (!ctx) return;
   load(`music_${name}`).then((b) => {
-    if (want !== name || now?.name === name) return;
+    if (want !== w || now?.key === key) return;
     const t = ctx!.currentTime, src = ctx!.createBufferSource(), gain = ctx!.createGain();
     if (now) { now.gain.gain.setTargetAtTime(0, t, 0.18); now.src.stop(t + 1.2); }
-    src.buffer = b; src.loop = loop; src.connect(gain).connect(music);
-    gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 0.25);
-    src.start(); now = { name, src, gain };
+    src.buffer = b; src.loop = loop; if (still) { const f = ctx!.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; src.playbackRate.value = 0.84; src.connect(f).connect(gain).connect(music); } else src.connect(gain).connect(music);
+    gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(still ? 0.75 : 1, t + (still ? 1.5 : 0.25));
+    src.start(); now = { key, src, gain };
   }).catch(() => undefined);
 }
 /** Nothing playing, till something is. */
@@ -51,7 +61,7 @@ export function blip(pitch: number): void {
 export function toggleSound(): boolean {
   on = !on;
   localStorage.setItem('ug-turns-sound', on ? 'on' : 'off');
-  if (ctx) { music.gain.value = on ? 0.34 : 0; noises.gain.value = on ? 0.5 : 0; }
+  if (ctx) { music.gain.value = on ? 0.5 : 0; noises.gain.value = on ? 0.62 : 0; }
   return on;
 }
 export const soundOn = (): boolean => on;

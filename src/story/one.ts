@@ -139,7 +139,7 @@ const touting: Scene = async (c) => {
   c.set('pip'); c.f.leave('pipstill');
   const { join } = await import('../game/party');
   join(c.g, 'pip'); c.f.gather(); c.f.loose = true; c.f.put('pip', 21.6, 47.6);
-  c.tune('canopy');
+  c.tune('wood');
   await c.say(['pip', 'WEE!']);
   await c.emote('pip', '!');
   c.noise('pip_trill');
@@ -191,7 +191,7 @@ const gate: Scene = async (c) => {
   await won(c);
 };
 async function won(c: Cue): Promise<void> {
-  c.tune('memories');
+  c.tune('tender');
   c.f.put('ultraguy', 17.5, 11.6);
   await c.out('n');
   await c.say(['turnstile', 'OH.'], ['turnstile', 'IT IS... MY TURN?'], ['turnstile', 'NOBODY EVER SAID IT WAS MY TURN.']);
@@ -254,7 +254,7 @@ async function won(c: Cue): Promise<void> {
   c.set('ch2');
   c.noise('clear');
   await c.got('RIVET’s with you. The HAULER can take you to HOLDING-ON-SEA.');
-  c.tune('canopy');
+  c.tune('wood');
 }
 
 export const ONE: Chapter = {

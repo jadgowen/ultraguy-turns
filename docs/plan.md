@@ -17,7 +17,10 @@ hand: the numbers to change are at the top of `src/game/timing.ts`, and `back` o
 **How it's been tried:** `npm run balance` plays every fight on the way through, hundreds of times. `tests/play.js` plays the running game
 from the title to the end, with everybody kept on full life and the foes on a sixth of theirs, so it checks the story and not the difficulty.
 
-**Not tried yet:** a game pad, a real phone (only a pretend one), and the sound with the sound on. Nobody's played it for the difficulty by hand.
+**Not tried yet:** a game pad and a real phone (only a pretend one). Nobody's played it for the difficulty by hand.
+
+**Sound:** all this game's own, made by `scripts/audio.mjs`: the words each piece was made from are in there. To have another go at one,
+`npm run audio -- wood`. Nobody talks out loud yet.
 
 **Could be next:** whatever playing it turns up. Then timing for the other four chapters, two heroes doing something together, and bosses that break the rules. After that: things to do on the side in each place, foes that only turn up once,
 more of the queue to talk to.

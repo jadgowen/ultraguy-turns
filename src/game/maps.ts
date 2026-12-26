@@ -94,7 +94,7 @@ function halfway(): GameMap {
   bridge(l, 17, 20, 19, 25);
   stairs(l, 17, 20, 11, 12);
   return make('halfway', 'HALFWAY', l, {
-    season: 'gold', mood: 'dusk', music: 'shop', ch: 1, still: (f) => !f.gate, stop: [18.5, 29],
+    season: 'gold', mood: 'dusk', music: 'halfway', ch: 1, still: (f) => !f.gate, stop: [18.5, 29],
     houses: [
       { x: 5, z: 11, w: 6, d: 3, h: 4, door: 3, wall: 'timber', colour: '#e8d4b0', roof: '#a8432e', sign: 'INN' },
       { x: 26, z: 11, w: 6, d: 3, h: 3, door: 1.5, wall: 'timber', colour: '#dcd8c8', roof: '#3a6a7a' },
@@ -132,7 +132,7 @@ function wood(): GameMap {
   const r = seeded(5), shrooms: Thing[] = [];
   l.each((c, x, z) => { if (!c.tree && c.kind === 'grass' && r() < 0.05) shrooms.push({ kind: 'shroom', x, z }); });
   return make('wood', 'THE LONG WAY ROUND', l, {
-    season: 'deep', mood: 'wood', music: 'canopy', houses: [], ch: 1, still: (f) => !f.gate, arena: 'wood',
+    season: 'deep', mood: 'wood', music: 'wood', houses: [], ch: 1, still: (f) => !f.gate, arena: 'wood',
     things: [
       ...shrooms, { kind: 'chest', x: 24, z: 56, id: 'c_wood1' }, { kind: 'chest', x: 28, z: 33, id: 'c_wood2' }, { kind: 'chest', x: 7, z: 28, id: 'c_wood3' },
       { kind: 'fire', x: 24, z: 24, id: 'fire' }, { kind: 'lamp', x: 18, z: 64 }, { kind: 'lamp', x: 24, z: 47 }, { kind: 'lamp', x: 20, z: 21 }, { kind: 'sign', x: 14, z: 65, id: 'sign_back' }, { kind: 'post', x: 10, z: 28, id: 'tree_back' },
@@ -157,7 +157,7 @@ function harbour(): GameMap {
   l.road([[24, 33], [24, 12]], 3).road([[24, 22], [36, 22], [47, 20]], 2.6).road([[24, 22], [11, 21]], 2.4).clear(24, 21, 4.5, 3, 'stone');
   bridge(l, 22, 24, 1, 10);
   return make('harbour', 'HOLDING-ON-SEA', l, {
-    season: 'coast', mood: 'sea', music: 'reef', ch: 2, still: TWO, stop: [22.5, 31],
+    season: 'coast', mood: 'sea', music: 'sea', ch: 2, still: TWO, stop: [22.5, 31],
     houses: [
       { x: 5, z: 16, w: 6, d: 3, h: 3, door: 3, wall: 'timber', colour: '#f0e0e4', roof: '#3a7a9a', sign: 'B AND B' },
       { x: 14, z: 15, w: 5, d: 3, h: 3, door: 2, wall: 'timber', colour: '#e4ecd0', roof: '#c0603a' },
@@ -188,7 +188,7 @@ function cliff(): GameMap {
   l.rect(0, 0, 4, 65, (c) => { c.kind = 'water'; c.h = -1; c.solid = true; c.tree = false; });
   stairs(l, 17, 19, 48, 49); stairs(l, 23, 25, 31, 32); stairs(l, 17, 19, 14, 15);
   return make('cliff', 'THE CLIFF ROAD', l, {
-    season: 'coast', mood: 'storm', music: 'climb', ch: 2, still: TWO, arena: 'cliff',
+    season: 'coast', mood: 'storm', music: 'cliff', ch: 2, still: TWO, arena: 'cliff',
     houses: [{ x: 13, z: 1, w: 10, d: 3, h: 4, door: 5, wall: 'stone', colour: '#a8a0c0', roof: '#4a3a7a', sign: 'EXCHANGE' }],
     things: [
       { kind: 'fire', x: 12, z: 21, id: 'fire' }, { kind: 'chest', x: 27, z: 54, id: 'c_cliff1' }, { kind: 'chest', x: 9, z: 41, id: 'c_cliff2' }, { kind: 'chest', x: 30, z: 23, id: 'c_cliff3' },
@@ -210,7 +210,7 @@ function junction(): GameMap {
   l.road([[23, 34], [23, 21]], 3).road([[23, 24], [10, 23]], 2.2).road([[23, 24], [37, 23]], 2.2).clear(23, 21, 6, 2.6, 'stone').road([[12, 23], [12, 14]], 2.6);
   stairs(l, 11, 13, 13, 14);
   return make('junction', 'SOMEWHERE JUNCTION', l, {
-    season: 'snow', mood: 'snow', music: 'glacier', ch: 3, still: THREE_, stop: [21.5, 32],
+    season: 'snow', mood: 'snow', music: 'station', ch: 3, still: THREE_, stop: [21.5, 32],
     houses: [
       { x: 32, z: 16, w: 7, d: 3, h: 3, door: 3.5, wall: 'timber', colour: '#e0c8b0', roof: '#a84a4a', sign: 'TEA' },
       { x: 4, z: 18, w: 6, d: 3, h: 3, door: 2, wall: 'stone', colour: '#a8acc0', roof: '#4a5a8a', sign: 'WAITING' },
@@ -236,7 +236,7 @@ function works(): GameMap {
   l.road([[25, 28], [22, 24], [10, 24], [10, 19], [17, 14]], 2.6, 'stone', 0.7).clear(10, 21, 4.6, 3.6, 'stone').clear(28, 23, 4, 3).road([[22, 24], [28, 23]], 1.6, 'path', 0.6).road([[17, 13], [17, 10]], 3, 'stone').clear(17.5, 7, 9, 5.6, 'stone');
   stairs(l, 11, 13, 46, 47); stairs(l, 24, 26, 30, 31); stairs(l, 16, 18, 14, 15);
   return make('works', 'THE WORKS', l, {
-    season: 'works', mood: 'works', music: 'vault', ch: 3, still: THREE_, arena: 'works', houses: [],
+    season: 'works', mood: 'works', music: 'works', ch: 3, still: THREE_, arena: 'works', houses: [],
     things: [
       { kind: 'fire', x: 9, z: 20, id: 'fire' }, { kind: 'chest', x: 28, z: 52, id: 'c_works1' }, { kind: 'chest', x: 11, z: 39, id: 'c_works2' }, { kind: 'chest', x: 30, z: 22, id: 'c_works3' },
       { kind: 'lamp', x: 14, z: 58 }, { kind: 'lamp', x: 20, z: 55 }, { kind: 'lamp', x: 15, z: 45 }, { kind: 'lamp', x: 23, z: 38 }, { kind: 'lamp', x: 20, z: 22 }, { kind: 'lamp', x: 14, z: 16 }, { kind: 'lamp', x: 12, z: 6 }, { kind: 'lamp', x: 23, z: 6 }, { kind: 'pillar', x: 10, z: 9, h: 4 }, { kind: 'pillar', x: 25, z: 9, h: 4 },
@@ -254,7 +254,7 @@ function back(): GameMap {
   l.road([[18, 88], [18, 74], [14, 66], [20, 58], [20, 48], [14, 40], [18, 32], [18, 16]], 3.4, 'path', 2.6).clear(18, 80, 9, 5).clear(26, 66, 6, 4).road([[15, 66], [26, 66]], 1.6, 'path').clear(9, 52, 5, 4).road([[20, 52], [9, 52]], 1.6, 'path').clear(25, 39, 6, 4).clear(18, 33, 8, 4.4).road([[17, 24], [27, 24]], 1.6).clear(27, 24, 4, 3).clear(18, 12, 10, 6.6);
   const line: Npc[] = [[17.2, 70.5], [15.4, 67], [15.6, 62.6], [18.6, 58.4], [19.4, 54], [19.6, 49]].map(([x, z], i) => ({ who: (['idea', 'scribble', 'idea', 'commuter', 'idea', 'scribble'] as const)[i], x: x - 1.9, z, id: `wait${i}` }));
   return make('back', 'THE BACK OF THE QUEUE', l, {
-    season: 'blank', mood: 'blank', music: 'creator', ch: 4, houses: [], arena: 'blank', stop: [18.5, 82],
+    season: 'blank', mood: 'blank', music: 'back', ch: 4, houses: [], arena: 'blank', stop: [18.5, 82],
     things: [
       { kind: 'fire', x: 24, z: 38, id: 'fire' }, { kind: 'chest', x: 29, z: 65, id: 'c_back1' }, { kind: 'chest', x: 6, z: 51, id: 'c_back2' }, { kind: 'chest', x: 29, z: 23, id: 'c_back3' }, { kind: 'train', x: 14, z: 86 },
       { kind: 'pencil', x: 11, z: 77, h: 2 }, { kind: 'pencil', x: 25, z: 79, h: 2.6 }, { kind: 'papers', x: 12, z: 81 }, { kind: 'papers', x: 24, z: 62 }, { kind: 'pencil', x: 12, z: 48, h: 1.8 }, { kind: 'papers', x: 24, z: 55 }, { kind: 'pencil', x: 23, z: 29, h: 2.2 }, { kind: 'papers', x: 12, z: 10 }, { kind: 'papers', x: 25, z: 11 }, { kind: 'papers', x: 23, z: 7 }, { kind: 'papers', x: 11, z: 14 },
@@ -272,7 +272,7 @@ function desk(): GameMap {
   l.clear(16, 15, 13, 12).road([[16, 15], [16, 30]], 4);
   l.each((c) => { if (c.tree) c.bare = true; c.tree = false; }).clear(16, 9, 6, 3.4, 'path');
   return make('desk', 'THE DESK', l, {
-    season: 'blank', mood: 'desk', music: 'memories', ch: 4, houses: [], arena: 'desk',
+    season: 'blank', mood: 'desk', music: 'tender', ch: 4, houses: [], arena: 'desk',
     things: [
       { kind: 'lamp', x: 8, z: 7 }, { kind: 'lamp', x: 23, z: 7 }, { kind: 'pencil', x: 6, z: 11, h: 3 }, { kind: 'pencil', x: 25, z: 10, h: 2.4 }, { kind: 'pencil', x: 27, z: 14, h: 3.2 }, { kind: 'papers', x: 5, z: 15 }, { kind: 'papers', x: 10, z: 5 }, { kind: 'papers', x: 22, z: 4 }, { kind: 'papers', x: 26, z: 18 },
       { kind: 'fire', x: 21, z: 22, id: 'fire' },
@@ -297,7 +297,7 @@ function arena(kind: Arena): GameMap {
   if (kind === 'works') th.push({ kind: 'lamp', x: 14, z: 8 }, { kind: 'lamp', x: 23, z: 8 }, { kind: 'lamp', x: 31, z: 8 });
   if (kind === 'blank' || kind === 'desk') th.push({ kind: 'pencil', x: 12, z: 8, h: 2.6 }, { kind: 'papers', x: 15, z: 8 }, { kind: 'pencil', x: 24, z: 7, h: 3 }, { kind: 'papers', x: 30, z: 8 }, { kind: 'pencil', x: 33, z: 9, h: 2.2 });
   if (kind === 'desk') th.push({ kind: 'lamp', x: 20, z: 7 }, { kind: 'lamp', x: 28, z: 7 });
-  return make(`arena_${kind}`, '', l, { season, mood, music: 'rpg', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null });
+  return make(`arena_${kind}`, '', l, { season, mood, music: 'battle', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null });
 }
 
 const made = new Map<string, GameMap>();

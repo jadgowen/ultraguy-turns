@@ -58,7 +58,7 @@ const list: Scene = async (c) => {
   for (const id of ['pip', 'rivet', 'tock']) c.face(id, id === 'pip' ? 'e' : 'w');
   await c.say(['rivet', '...That’s you, love.'], ['cull', 'AND THEN, UNDERNEATH, THERE IS ONLY ONE MORE THING. IT IS NOT CROSSED OFF. IT DOES NOT SAY WHAT IT IS. IT ONLY SAYS: NEXT.'], ['cull', 'AND THEN THERE IS A RING, FROM A CUP OF TEA.']);
   await c.wait(900);
-  c.tune('memories');
+  c.tune('tender');
   await c.say(['tock', 'So it was NEXT’s turn. It was stood there. And then...'], ['tock', 'Oh. That’s why you’ve not got a number.'], ['', 'ULTRAGUY pushed in.']);
   await c.emote('ultraguy', '...', 1600);
   await c.say(['rivet', 'You never. You were PUT. That’s not the same. You didn’t know there was a queue!'], ['pip', 'bwee. bwee, bwee.'], ['rivet', 'It’s late. It’s... is it late? It’s white. We’ll have a fire, and a think, and in the morning we’ll all go and see it. All of us.'], ['', '(He’s looking up the line. He doesn’t say anything. He doesn’t, usually. This is a different one.)']);
@@ -121,7 +121,7 @@ const backlog: Scene = async (c) => {
     },
   });
   c.f.put('ultraguy', 18, 15.4); c.f.gather();
-  c.set('together'); c.tune('memories');
+  c.set('together'); c.tune('tender');
   await c.out('n');
   await c.say(
     ['backlog', 'I can’t. I can’t do any more. Is it finished? Have I finished it?'],
@@ -141,7 +141,7 @@ const backlog: Scene = async (c) => {
   await c.in(); c.look();
   c.noise('clear');
   await c.got('Everybody’s back. The way’s open, to the north.');
-  c.tune('creator');
+  c.tune('back');
 };
 
 const home: Scene = async (c) => {

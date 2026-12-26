@@ -61,10 +61,10 @@ canvas.px { image-rendering: pixelated; }
 .bar { display: grid; line-height: 1.05; } .bar span { display: flex; justify-content: space-between; } .bar small { color: var(--dim); }
 .bar i { display: block; height: .3em; border-radius: .2em; background: #0a0c28; overflow: hidden; box-shadow: 0 0 0 .07em #0a0c28; } .bar i u { display: block; height: 100%; background: linear-gradient(90deg, #3ad08a, #c8f070); transition: width .35s; } .bar.en i u { background: linear-gradient(90deg, #4a80ff, #8ae0ff); }
 .goes { display: flex; gap: .18em; justify-content: flex-end; } .goes u { width: .8em; height: .8em; transform: rotate(45deg) scale(.8); background: #0a0c28; border: .1em solid #5a68a8; } .goes u.on { background: #ffd86a; border-color: #fff4c0; box-shadow: 0 0 .5em #ffc040; } .goes u.use { background: #ff7a3a; border-color: #ffe0c0; box-shadow: 0 0 .7em #ff7a3a; }
-.cmd { left: 1em; bottom: calc(1em + env(safe-area-inset-bottom)); min-width: 11em; }
+.cmd { left: 1em; bottom: calc(1em + env(safe-area-inset-bottom)); width: 18em; box-sizing: border-box; }
 .cmd .list { max-height: 9em; overflow-y: auto; scrollbar-width: none; }
 .cmd .who { color: var(--gold); margin-bottom: .15em; display: flex; justify-content: space-between; gap: 1.4em; } .cmd .who small { color: var(--dim); }
-.cmd .hint { margin-top: .25em; padding-top: .25em; border-top: .08em solid #6a7ac0; max-width: 21em; color: #d8e0ff; font-size: .85em; min-height: 2.8em; white-space: normal; }
+.cmd .hint { margin-top: .25em; padding-top: .25em; border-top: .08em solid #6a7ac0; color: #d8e0ff; font-size: .85em; line-height: 1.2; min-height: 2.75em; white-space: normal; }
 .tag { transform: translate(-50%, 0); text-align: center; font-size: .8em; line-height: 1.15; white-space: nowrap; transition: opacity .15s; }
 .tag .els { display: flex; gap: .18em; justify-content: center; margin-top: .1em; } .tag .els i { min-width: 1.5em; height: 1.35em; padding: 0 .25em; border-radius: .25em; background: #11153ee0; border: .1em solid #8a94c8; font-style: normal; font-size: .82em; display: grid; place-items: center; color: #aab; } .tag .els i.hit { animation: pop .3s; }
 .tag .grip { color: #bfe0ff; letter-spacing: -.02em; } .tag.lost .grip { color: #ffb040; animation: blink .4s steps(2) infinite; } .tag .wind { color: #ff7a6a; }
@@ -96,7 +96,7 @@ canvas.px { image-rendering: pixelated; }
 /* With a window up you tap that instead, and B's only for changing your mind */
 body:has(.win) #pads button { display: none; } body:has(.win .menu) #pads button[data-b='back'] { display: grid; left: 1em; right: auto; top: 4.6em; bottom: auto; width: 2.6em; height: 2.6em; }
 #pads .nub { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 2px solid #fff8; background: #ffffff18; opacity: 0; }
-@media (max-width: 640px) { .party .row { grid-template-columns: 5em 1fr 1fr; } .party .goes { position: absolute; left: .9em; right: auto; bottom: -.1em; top: auto; font-size: .5em; } .party .row > b { font-size: .85em; } .cmd { min-width: 0; } .cmd .hint { max-width: 13em; } .corner { display: none; } }
+@media (max-width: 640px) { .party .row { grid-template-columns: 5em 1fr 1fr; } .party .goes { position: absolute; left: .9em; right: auto; bottom: -.1em; top: auto; font-size: .5em; } .party .row > b { font-size: .85em; } .cmd { width: 14em; } .cmd .hint { min-height: 3.95em; } .corner { display: none; } }
 @media (prefers-reduced-motion: reduce) { .win, .place, .menu button.on::before { animation: none; } }
 
 /* Scenes */

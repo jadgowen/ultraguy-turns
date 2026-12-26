@@ -53,7 +53,7 @@ const next: Scene = async (c) => {
     },
   });
   // After you
-  c.tune('memories');
+  c.tune('tender');
   c.f.put('ultraguy', 16, 13);
   c.look(16, 9.4, 1.3);
   await c.out('n');

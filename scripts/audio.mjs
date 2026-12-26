@@ -1,0 +1,105 @@
+// Makes the music and the noises (ElevenLabs), and gets them ready for the game.
+//
+//   npm run audio                  what's missing
+//   npm run audio -- wood push     just these, again (it costs credits)
+//   npm run audio -- --ready       no making: only trims, loops and levels what's in .audio/ again
+//
+// What comes back is kept in .audio/ (not in git); what the game plays goes in public/audio/. Needs ffmpeg.
+// The key's ELEVENLABS_API_KEY, or ~/.elevenlabs_api_key, like the other games. It's never written down or printed.
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const sh = promisify(execFile), root = fileURLToPath(new URL('..', import.meta.url)), RAW = `${root}.audio/`, OUT = `${root}public/audio/`;
+
+const STYLE = 'Instrumental soundtrack for a classic late-1990s Japanese role-playing game, remastered: live strings, woodwind, acoustic guitar and brass with a touch of warm 16-bit synth. Strong singable melody. Steady tempo throughout, starts straight away with no intro, no fade out, loops. No vocals';
+/** [what it's like, how many seconds] */
+const MUSIC = {
+  title: ['Title screen theme. Noble, wistful and hopeful, a memorable main melody on solo horn and strings over rolling harp, the start of a long journey at sunset, moderate tempo', 75],
+  halfway: ['Small home-town theme. Cosy, gentle and a little funny, a village by a river at golden hour, acoustic guitar, recorder, accordion and pizzicato strings, unhurried walking pace', 70],
+  wood: ['Deep forest at night theme. Mysterious and beautiful, glowing mushrooms and mist, marimba and harp ostinato, low flute melody, soft hand drums, minor key', 70],
+  sea: ['Off-season seaside town theme. Breezy and slightly melancholy, a waltz for accordion, clarinet and plucked strings, gulls and grey waves', 70],
+  cliff: ['Windswept cliff road adventure theme. Urgent and brave, galloping strings and snare, heroic brass and tin whistle melody, storm coming in, fast', 70],
+  station: ['Snowbound railway station theme. Quiet, cold and sparkling, celesta, glockenspiel and soft piano over held strings, waiting for a train that is late, slow', 70],
+  works: ['Inside a giant clock theme. Mischievous and mechanical, ticking percussion in strict time, bassoon and pizzicato strings, clockwork bells, building brass, medium tempo', 70],
+  back: ['An endless blank white place theme. Lonely, eerie and tender, sparse piano, bowed glass, distant strings, wide open emptiness, very slow', 75],
+  battle: ['Random encounter battle theme. Fast, catchy and exciting, driving strings and slap bass, bright trumpet lead melody, energetic drum kit, heroic and fun', 70],
+  boss: ['Boss battle theme. Relentless and dramatic, minor key, pounding timpani and drum kit, aggressive low brass, racing violins, electric guitar and pipe organ stabs, very fast', 80],
+  finalboss: ['Final battle theme. Emotional and epic rather than evil, a sad childlike music-box melody swept up into full orchestra, piano, rock drums and soaring strings, fast, heartbreaking and determined', 100],
+  tender: ['Tender story scene theme. Bittersweet and kind, solo piano with warm strings and a little music box, friends talking quietly by a fire, slow', 80],
+  ending: ['Ending credits theme. Joyful, warm and tearful, the whole journey remembered, acoustic guitar and flute growing into full orchestra with a big singing melody, medium tempo', 100],
+  won: ['Victory theme after a battle. Begins at once with a short bright triumphant brass fanfare, then settles into a bouncy, cheerful, swaggering little groove with trumpet and strings', 24],
+};
+/** Short tunes, played once. */
+const JINGLES = {
+  rest: ['A very short lullaby jingle for sleeping at an inn in a classic Japanese role-playing game: gentle harp, celesta and flute, one little phrase, resolving peacefully. Instrumental, ends cleanly', 6],
+  lost: ['A very short game over jingle for a classic Japanese role-playing game: solo oboe and soft low strings, one falling sad phrase, resolving quietly. Instrumental, ends cleanly', 8],
+  clear: ['A very short important-item fanfare for a classic Japanese role-playing game: bright brass, bells and strings, rising to one triumphant held chord. Instrumental, ends cleanly', 4],
+};
+const FX = 'Sound effect from a classic 1990s Japanese role-playing game, polished, clean, punchy, no music, no voice';
+const NOISES = {
+  select: ['menu cursor blip, one short soft bright tick', 0.5], hurt: ['a hero takes a heavy body blow, deep low punchy thud with a gritty crunch, loud', 0.6], rpgHit: ['weapon hit landing on a monster, crisp smack', 0.5], weakHit: ['critical hit on a monster, huge crunchy slash and impact with sparkle', 0.8],
+  rpgSpell: ['magic being cast, rising shimmering swirl', 1], shoot: ['small arm cannon shot, tight punchy energy pop', 0.5], chargeShot: ['large energy cannon releasing a charged beam, deep boom and sizzle', 1.1], zap: ['lightning spell strike, sharp electric crack', 0.7],
+  flame: ['fire spell, roaring burst of flame', 1], freeze: ['ice spell, crystals forming and shattering, glassy', 1], quake: ['earth spell, deep ground slam and rumbling rocks', 1.2], explode: ['big explosion, deep boom with debris', 1.3],
+  enemyDie: ['defeated monster dissolving away, soft airy disintegrating shimmer falling in pitch', 0.9], die: ['party member falls in battle, low thump and descending sad tone', 1], pickup: ['small item found, quick bright two-note sparkle', 0.6], door: ['heavy wooden door opening and closing, clunk', 0.8],
+  checkpoint: ['healing spell, warm rising chime with sparkles', 1.1], whoosh: ['quick swing through the air, light swoosh', 0.5], deflect: ['sword blocked by a metal shield, short bright clang', 0.5],
+  pip_chirp: ['tiny cute robot chirp, one short round electronic bwee', 0.5], pip_trill: ['tiny cute robot happy trill, a quick rising run of three electronic chirps', 0.8], powerUp: ['power gathering, quick rising energy charge', 0.9], powerDown: ['power draining away, falling tone winding down', 1],
+  punch: ['heavy hammer blow on metal, solid clank with a deep thump', 0.5], glitch: ['reality tearing for a moment, short distorted digital swirl, battle about to start', 0.9], crumble: ['stone guard breaking apart, sharp crack then rubble', 0.8], bell: ['single clear brass bell strike, short ring', 1.2],
+  splash: ['water spell, one big splash', 0.8], wind: ['gust of freezing wind sweeping past', 1.3], laser: ['sweeping bright laser beam', 0.7],
+  push: ['huge perfect parry, loud heavy ringing sword clash with a powerful bass impact and a long bright metallic shimmer', 1], dodge: ['quick nimble sidestep, soft airy swish and a light foot tap', 0.5], perfect: ['perfect timing chime, one bright high sparkling ding', 0.6],
+};
+
+const args = process.argv.slice(2), only = args.filter((a) => !a.startsWith('--')), ready = args.includes('--ready');
+const file = `${homedir()}/.elevenlabs_api_key`, key = process.env.ELEVENLABS_API_KEY || (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
+if (!key && !ready) { console.error('Set ELEVENLABS_API_KEY, or put it in ~/.elevenlabs_api_key.'); process.exit(1); }
+mkdirSync(RAW, { recursive: true }); mkdirSync(OUT, { recursive: true });
+
+async function post(path, body) {
+  for (let go = 0; ; go++) {
+    const r = await fetch(`https://api.elevenlabs.io/v1${path}`, { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.ok) return Buffer.from(await r.arrayBuffer());
+    const why = (await r.text()).slice(0, 300);
+    if ((r.status !== 429 && r.status < 500) || go > 4) throw new Error(`${r.status} ${why}`);
+    await new Promise((f) => setTimeout(f, 3000 * (go + 1)));
+  }
+}
+const ff = (...a) => sh('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...a], { maxBuffer: 1e8 });
+const secs = async (f) => +(await sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f])).stdout;
+/** Quiet off both ends. */
+const trim = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB,areverse,silenceremove=start_periods=1:start_threshold=${db}dB,areverse`;
+/** Loops: the last bit's folded over the first bit, so going round again is just carrying on. */
+async function loop(raw, out) {
+  const t = `${raw}.wav`, X = 2.5;
+  await ff('-i', raw, '-af', trim(-38), t);
+  const n = await secs(t);
+  await ff('-i', t, '-filter_complex', `[0]asplit=3[a][b][c];[a]atrim=${n - X}:${n},asetpts=N/SR/TB[tail];[b]atrim=0:${X},asetpts=N/SR/TB[head];[c]atrim=${X}:${n - X},asetpts=N/SR/TB[mid];[tail][head]acrossfade=d=${X - 0.01}:c1=qsin:c2=qsin[join];[join][mid]concat=n=2:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100`, '-b:a', '128k', out);
+}
+const once = (raw, out, i) => ff('-i', raw, '-af', `${trim(-45)},loudnorm=I=${i}:TP=-1.5:LRA=11,aresample=44100,apad=pad_dur=0.02`, '-b:a', '96k', out);
+/** Noises: too short for loudness, so by their peak, and starting the moment they're asked. */
+async function noise(raw, out) {
+  const t = `${raw}.wav`, peak = +/max_volume: (-?[\d.]+)/.exec((await ff('-i', raw, '-af', 'volumedetect', '-f', 'null', '-')).stderr)[1];
+  // Levelled first, or a quiet one gets trimmed down to nothing
+  await ff('-i', raw, '-af', `volume=${-3 - peak}dB,${trim(-44)}`, t);
+  await ff('-i', t, '-af', `afade=t=out:st=${Math.max(0, (await secs(t)) - 0.05)}:d=0.05`, '-ac', '1', '-ar', '44100', '-b:a', '96k', out);
+}
+
+const jobs = [
+  ...Object.entries(MUSIC).map(([n, [what, s]]) => ({ n, f: `music_${n}`, make: () => post('/music', { prompt: `${what}. ${STYLE}.`, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v1' }), fix: n === 'won' ? (a, b) => once(a, b, -16) : loop })),
+  ...Object.entries(JINGLES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/music', { prompt: what, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v1' }), fix: (a, b) => once(a, b, -15) })),
+  ...Object.entries(NOISES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/sound-generation', { text: `${what}. ${FX}`, duration_seconds: s, prompt_influence: 0.6 }), fix: noise })),
+].filter((j) => (only.length ? only.includes(j.n) : ready || !existsSync(`${RAW}${j.f}.mp3`) || !existsSync(`${OUT}${j.f}.mp3`)));
+let bad = 0;
+async function work() {
+  for (let j; (j = jobs.shift()); ) {
+    const raw = `${RAW}${j.f}.mp3`;
+    try {
+      if (!ready && (only.length || !existsSync(raw))) writeFileSync(raw, await j.make());
+      await j.fix(raw, `${OUT}${j.f}.mp3`);
+      console.log(`${j.f} ${(await secs(`${OUT}${j.f}.mp3`)).toFixed(1)}s`);
+    } catch (e) { bad++; console.log(`${j.f} FAILED ${String(e.message).slice(-400)}`); }
+  }
+}
+await Promise.all([work(), work(), work()]);
+if (bad) process.exitCode = 1;

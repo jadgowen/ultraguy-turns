@@ -173,7 +173,7 @@ export class BattleScene {
     this.sync();
     this.queue.style.display = 'none';
     const over = this.b.over;
-    if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'lost') { noise('powerDown'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
+    if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'lost') { hush(0.6); noise('lost'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
     return over;
   }
   private banner(text: string, ms = 1000): void { for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
@@ -220,7 +220,7 @@ export class BattleScene {
       });
     }
     if (well) this.pop(me, ['', 'NEARLY', 'GOOD', 'SPOT ON!'][well], well > 2 ? 'crit' : 'word');
-    if (well > 2) { noise('bell', 1.7, 0.4); this.fx.shake = Math.max(this.fx.shake, 0.3); }
+    if (well > 2) { noise('perfect', 1, 0.7); this.fx.shake = Math.max(this.fx.shake, 0.3); }
     return { well, done };
   }
   /** Something coming at us: it draws back, it comes, and it lands just as the ring shuts. */
@@ -231,8 +231,8 @@ export class BattleScene {
     this.aim = MID.clone().lerp(at[0].home, 0.1); this.zoomTo = s.aim === 'foes' ? 1 : 0.93;
     const hop = () => { for (const a of at) { a.pose = null; void this.slide(a, a.home.clone().add(V(0.95, 0, 0.1)), 130, 0.5); } };
     const hands = auto ? sleep(back + lead - 130).then(() => { hop(); return sleep(130); }).then(() => 'dodge' as const) : guard(at.map((a) => () => this.screen(this.mid(a))), lands, back + lead, slack, (g) => {
-      if (g === 'push') { noise('deflect', 1.2); noise('bell', 1.5, 0.5); }
-      else if (g) { noise('whoosh', 1.5, 0.6); hop(); for (const a of at) this.pop(a, 'DODGED', 'word'); }
+      if (g === 'push') { noise('push', 1, 1.4); noise('weakHit', 0.9, 0.5); }
+      else if (g) { noise('dodge'); hop(); for (const a of at) this.pop(a, 'DODGED', 'word'); }
       else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
     });
     noise('whoosh', 0.6, 0.35);
@@ -471,7 +471,7 @@ export class BattleScene {
   }
 
   private async won(): Promise<void> {
-    play('jingle_victory', false);
+    play('won', false);
     for (const a of this.actors.values()) if (a.u.side === 'us' && a.u.hp > 0) a.pose = 'win';
     this.party.style.display = 'none';
     this.aim = V(26.6, 0, 13); this.zoomTo = 0.66;

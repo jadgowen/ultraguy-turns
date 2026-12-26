@@ -3,7 +3,7 @@ import { join } from '../game/party';
 import { chat, type Chapter, type Scene } from './cue';
 
 const arrive: Scene = async (c) => {
-  if (c.is('junction')) { if (c.is('tick')) c.tune('memories'); return; }
+  if (c.is('junction')) { if (c.is('tick')) c.tune('tender'); return; }
   c.set('junction');
   await c.card('CHAPTER THREE', 'THE 5:04');
   c.look(23.5, 18, 1.25);
@@ -109,7 +109,7 @@ const ticktop: Scene = async (c) => {
   await c.out('n');
   await c.say(['tick', 'It’s run down. It’s all run down. I’ve nothing left to wind.']);
   await c.wait(500);
-  c.tune('memories');
+  c.tune('tender');
   await c.walk('tock', 17.5, 8.2, 1.6);
   await c.wait(900);
   await c.emote('tick', '!', 900);
@@ -135,7 +135,7 @@ const ticktop: Scene = async (c) => {
   await c.in(); c.look();
   c.noise('clear');
   await c.got('The 5:04’s come in. It’s at the platform, up behind the clock.');
-  c.tune('vault');
+  c.tune('works');
 };
 
 const train: Scene = async (c) => {

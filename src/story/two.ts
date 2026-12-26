@@ -124,7 +124,7 @@ const operator: Scene = async (c) => {
   c.t.save();
   await c.fight(['operator'], 'exchange', { boss: true, tune: 'boss', lines: { half: [['operator', 'if i let go, it’s just quiet. you don’t KNOW how quiet.'], ['pip', 'bwee.'], ['', 'PIP says it does, actually. It was stuck in the air for a week.']] } });
   c.f.put('ultraguy', 18.5, 10.6);
-  c.tune('memories');
+  c.tune('tender');
   await c.out('n');
   await c.say(
     ['operator', '...oh. my hand hurts.'],
@@ -165,7 +165,7 @@ const operator: Scene = async (c) => {
   c.f.leave('operator'); await c.in(); c.look();
   c.set('ch3'); c.noise('clear');
   await c.got('The HAULER can take you to SOMEWHERE JUNCTION.');
-  c.tune('climb');
+  c.tune('cliff');
 };
 
 export const TWO: Chapter = {

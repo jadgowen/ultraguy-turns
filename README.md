@@ -11,6 +11,7 @@ npm run dev        # http://localhost:5177
 npm test
 npm run balance    # a bot plays through the fights, and says how they went
 npm run build
+npm run audio      # makes any music or noises that are missing (ElevenLabs; needs a key, and ffmpeg)
 npm run deploy     # builds, then publishes to turns.ultraguy.net (GitHub Pages, the gh-pages branch)
 ```
 

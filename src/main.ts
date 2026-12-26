@@ -47,8 +47,10 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   field.free = false;
   field.snap();
   stage.grade(GRADES[m.mood]);
-  if (field.still) hush(1.4); else play(m.music as Tune);
+  tune();
 }
+/** What it sounds like where you are. */
+const tune = (): void => play(field!.map.music as Tune, true, field!.still);
 const free = (): void => { field!.free = true; busy = false; };
 async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<void> {
   busy = true;
@@ -68,20 +70,21 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
   busy = true;
   document.body.classList.remove('scene');
   field!.free = false; field!.hide(); field!.keep();
-  play(o.tune ?? 'rpg');
+  play(o.tune ?? 'battle');
   noise('glitch', 1.2, 0.7);
   await over(130, (k) => { stage.flash = Math.sin(k * Math.PI) * 0.8; });
   await over(720, (k) => { stage.swirl = k * k; stage.flash = Math.max(0, k - 0.75) * 4; });
   const mood = getMap(`arena_${where}`).mood;
   fight = new BattleScene(g, foes, where, art, o);
   stage.grade(GRADES[mood]);
-  stage.swirl = 0;
+  // (Having another go starts in the dark)
+  stage.swirl = stage.fade = 0;
   void over(480, (k) => { stage.flash = 1 - k; });
   const how = await fight.fight();
   await dark(350);
   fight.dispose(); fight = null;
   stage.grade(GRADES[field!.map.mood]);
-  if (field!.still) hush(1); else play(field!.map.music as Tune);
+  tune();
   field!.reset();
   // Whoever turned up to help hasn't yet, if it all went wrong
   if (how === 'lost' && o.rescue) g.party = g.party.filter((m) => !o.rescue!.includes(m.id));
@@ -151,7 +154,7 @@ async function chest(id: string): Promise<void> {
   if (c.note) { g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
 }
 async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
-async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('checkpoint'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; save(g); await sleep(350); await light(600); await say([['', `${text} (Saved.)`]]); }
+async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; save(g); await sleep(350); await light(600); await say([['', `${text} (Saved.)`]]); }
 /** Where the Hauler goes. */
 const ROUTES: readonly (readonly [flag: string, map: string])[] = [['', 'halfway'], ['ch2', 'harbour'], ['ch3', 'junction'], ['ch4', 'back']];
 async function drive(): Promise<void> {
@@ -249,8 +252,9 @@ async function title(): Promise<void> {
   off(); removeEventListener('pointerdown', tap);
   c.remove();
   if (!skip) await cue.card('CHAPTER ONE', 'THE LONG WAY ROUND');
-  enter('halfway', g.x, g.z, 's');
+  enter('halfway', g.x, g.z, 's'); hush(0.1);
   await scene(opening);
+  tune();
   place('HALFWAY');
   free();
 }
@@ -287,7 +291,7 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
   rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
-  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'rpg', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
+  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
 if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick } });
 requestAnimationFrame(frame);

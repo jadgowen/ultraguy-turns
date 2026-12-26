@@ -33,7 +33,7 @@ export class Cue {
   say = (...lines: Line[]): Promise<void> => say(lines);
   wait = sleep;
   noise(n: Noise, rate = 1, vol = 1): void { noise(n, rate, vol); }
-  tune(t: Tune | null): void { if (t) play(t); else hush(); }
+  tune(t: Tune | null): void { if (t) play(t, true, this.f.still && t === this.f.map.music); else hush(); }
   async pick(title: string, ...options: string[]): Promise<number> { return ask(title, options.map((text) => ({ text })), false); }
 
   /** Everybody who's with you steps out from behind him, for a talk. */
