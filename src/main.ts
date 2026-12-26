@@ -2,6 +2,7 @@
 import '@fontsource/jersey-15/400.css';
 import './style.css';
 import { FOLK, cull, pip, rivet, tock, ultraguy } from './art/cast';
+import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
@@ -18,6 +19,7 @@ import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { CRAWL, opening } from './story/one';
 import { openMenu } from './ui/menu';
 import { VOICES, anyKey, ask, choose, el, face, place, say, sleep } from './ui/ui';
+hand();
 
 const stage = new Stage(document.getElementById('stage')!);
 let field: Field | null = null, fight: BattleScene | null = null, g: Game = newGame();

@@ -37,7 +37,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     el('', `<div class="who"><b>${h.name}</b><small>${h.job}</small><em>LEVEL ${lv()}</em></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div><small class="on">${on || 'Nothing on'}</small>`, c);
     return c;
   };
-  const party = (): void => { const p = fresh('party-page', 'THE QUEUE SO FAR'), l = el('cards', '', p); for (const m of g.party) l.append(card(m)); };
+  const party = (): void => { const p = fresh('party-page', 'THE QUEUE SO FAR'), l = el('cards', '', p); p.style.setProperty('--n', `${g.party.length}`); p.style.setProperty('--half', `${Math.ceil(g.party.length / 2)}`); for (const m of g.party) l.append(card(m)); };
   /** Which of you. (There's no asking if there's only one) */
   const who = async (title: string, at = 0, always = false): Promise<number> => {
     if (g.party.length === 1 && !always) return 0;
