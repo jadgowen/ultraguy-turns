@@ -102,6 +102,7 @@ export const bits = (): Sheet => sheet(32, 48, {
   post: (p) => { p.part(box(13, 20, 19, 48, 1), TRUNK.deep).part(ell(16, 21, 4.4, 2.4), TRUNK.deep).part(cap(11, 30, 21, 32, 1.5), ['#fff0d0', '#d8c098', '#a08860', '#6a5438']).outline(); },
   pencil: (p) => { p.part(box(12, 8, 20, 48, 0), ['#fff1a0', '#ffd24a', '#f0a830', '#b87820']).part(poly([12, 9], [16, 0], [20, 9]), ['#fff0d8', '#f0d0a0', '#d0a878', '#a87c54']).part(poly([14.6, 4], [16, 0], [17.4, 4]), [K, K, K, K]).px(14, 10, '#fff8d0', 1, 38).outline(); },
   papers: (p) => { const r = seeded(4); for (let i = 0; i < 12; i++) { const y = 46 - i * 1.9, x = 16 + (r() - 0.5) * 5; p.part(poly([x - 12, y - 2], [x + 11, y - 3], [x + 12, y + 1], [x - 11, y + 2]), i % 3 ? ['#ffffff', '#f6f4fc', '#dcdcec', '#a8acc8'] : ['#fff8d8', '#f4e8b0', '#d8c488', '#a08c58']); } p.outline('#5a6490'); },
+  brollies: (p) => { const T = (a: number, b: number, c: string, d: string) => p.line(16, 34, a, b, c).line(17, 34, a + 1, b, d); p.part(box(9, 28, 23, 46, 2), ['#d8a878', '#a87048', '#74462e', '#46281e']); T(6, 10, '#e8505a', '#a82838'); T(12, 5, '#4a90e8', '#2a5a9c'); T(18, 7, '#f0c040', '#b08020'); T(25, 11, '#5ab87a', '#2f7a4e'); for (const [x, y] of [[6, 10], [12, 5], [18, 7], [25, 11]]) p.px(x - 1, y - 3, '#d8a878', 1, 3).px(x, y - 4, '#d8a878', 3, 1).px(x + 2, y - 3, '#d8a878', 1, 2); p.part(box(9, 28, 23, 46, 2), ['#d8a878', '#a87048', '#74462e', '#46281e']).px(9, 33, '#f0c050', 15, 1).px(9, 42, '#f0c050', 15, 1).outline(); },
   postbox: (p) => { const R: Ramp = ['#ffa090', '#e0383c', '#a82030', '#641420']; p.part(box(8, 12, 24, 45, 1), R).part(box(6, 8, 26, 14, 3), R).part(box(7, 43, 25, 48, 1), ['#4a4a5e', '#33334a', '#24243a', '#181828']).px(10, 17, K, 12, 2).px(11, 22, '#fff4e0', 10, 7).px(13, 24, '#a82030', 6, 1).px(13, 26, '#a82030', 4, 1).px(9, 33, '#ffa090', 1, 8).outline(); },
   ticket: (p) => { p.part(box(6, 30, 26, 44, 1), ['#ffffff', '#fff1d0', '#f0d8a0', '#c8a060'], { glow: true }).px(9, 33, '#b02838', 14, 2).px(12, 37, '#1a1428', 2, 5).px(16, 37, '#1a1428', 2, 5).px(20, 37, '#1a1428', 1, 5).outline(); },
 });
@@ -226,7 +227,7 @@ export function inside(w: number, h: number, paper: string, windows: readonly nu
   for (const at of windows) { const x = Math.round(at * 16) - 10; r('#4a2c20', x - 2, 9, 24, 22); r('#b08058', x - 1, 10, 22, 20); for (const [a, b] of [[1, 12], [11, 12], [1, 21], [11, 21]]) for (const [on, c] of [[g, '#ffc070'], [gg, '#c87838']] as const) { r(c, x + a, b, 8, 8, on); r(on === g ? '#ffe4a8' : '#e0a050', x + a, b, 4, 3, on); } r('#c04a50', x - 4, 8, 5, 24); r('#c04a50', x + 19, 8, 5, 24); r('#e07a70', x - 4, 8, 1, 24); r('#e07a70', x + 19, 8, 1, 24); r('#7a4c34', x - 6, 6, 32, 2); }
   return { map, glow };
 }
-export type Front = 'shelf' | 'dresser' | 'cupboard' | 'stove' | 'bench' | 'chest' | 'quilt' | 'press';
+export type Front = 'shelf' | 'dresser' | 'cupboard' | 'stove' | 'bench' | 'chest' | 'quilt' | 'press' | 'lost';
 /** The front of a bit of furniture. */
 export function front(kind: Front, w: number, h: number, seed = 1): HTMLCanvasElement {
   const W = Math.round(w * 16), H = Math.round(h * 16), [c, g] = canvas(W, H), rnd = seeded(seed * 41 + W), r = (k: string, x: number, y: number, ww: number, hh: number) => { g.fillStyle = k; g.fillRect(Math.round(x), Math.round(y), ww, hh); };
@@ -243,6 +244,24 @@ export function front(kind: Front, w: number, h: number, seed = 1): HTMLCanvasEl
       else for (let x = 3; x < W - 5; ) { const q = rnd(); if (q > 0.86) { x += 4; continue; } if (q < 0.14) { r(['#d88858', '#78a8bc', '#90c050'][Math.floor(rnd() * 3)], x, y + rh - 8, 5, 6); r('rgba(255,255,255,.35)', x, y + rh - 8, 1, 5); x += 6; continue; } const b = 2 + Math.floor(rnd() * 2), t = 6 + Math.floor(rnd() * (rh - 10)), k = ['#b84848', '#4a78a8', '#5a8a50', '#d0a040', '#7a5a9a', '#d8c8a8'][Math.floor(rnd() * 6)]; r(k, x, y + rh - 2 - t, b, t); r('rgba(255,255,255,.3)', x, y + rh - 2 - t, 1, t); x += b; }
     }
     if (kind === 'dresser') for (let x = 0; x < 2; x++) { const a = 2 + x * (W / 2 - 1), ww = Math.floor(W / 2) - 3; r(dark, a, H - low + 1, ww, low - 4); r(shift(wood, 1.1), a + 1, H - low + 2, ww - 2, low - 6); r('#f0c050', a + (x ? 2 : ww - 4), H - low / 2, 2, 2); }
+  } else if (kind === 'lost') {
+    // Two shelves, and one of everything
+    const rh = Math.floor((H - 4) / 2), C = ['#e8505a', '#4a90e8', '#f0c040', '#5ab87a', '#b070d8', '#f0ece0', '#e88848'];
+    for (let i = 0; i < 2; i++) {
+      const y = 2 + i * rh, b = y + rh - 2; r('#22161c', 1, y, W - 2, rh - 2); r(light, 1, b, W - 2, 1); r(dark, 1, b + 1, W - 2, 1);
+      for (let x = 2; x < W - 8; ) {
+        const q = Math.floor(rnd() * 8), k = C[Math.floor(rnd() * C.length)], d = shift(k, 0.66);
+        if (q === 0) { r(k, x, b - 6, 3, 4); r(k, x, b - 3, 7, 3); r(d, x, b - 1, 7, 1); x += 8; } // a boot
+        else if (q === 1) { r(k, x + 1, b - 5, 5, 4); r(d, x + 1, b - 3, 5, 1); r(k, x - 0, b - 1, 7, 1); x += 8; } // a hat
+        else if (q === 2) { r('#b07a4a', x + 1, b - 4, 5, 4); r('#c89060', x + 1, b - 7, 5, 4); r('#b07a4a', x, b - 8, 2, 2); r('#b07a4a', x + 5, b - 8, 2, 2); r(K, x + 2, b - 6, 1, 1); r(K, x + 4, b - 6, 1, 1); x += 8; } // a bear
+        else if (q === 3) { r(k, x, b - 5, 5, 5); r('#ffffff', x + 1, b - 5, 1, 2); r(d, x, b - 1, 5, 1); x += 6; } // a ball
+        else if (q === 4) { r('#f0c050', x + 1, b - 7, 4, 4); r('#f0c050', x, b - 6, 6, 1); r('#b88028', x + 2, b - 3, 2, 2); r('#6a4a30', x + 1, b - 1, 4, 1); x += 7; } // a cup, for second
+        else if (q === 5) { for (let j = 0; j < 3; j++) r(C[(j * 2 + x) % 7], x, b - 2 - j * 2, 8, 2); x += 9; } // some jumpers
+        else if (q === 6) { r(d, x, b - 8, 2, 8); r(k, x + 2, b - 7, 2, 7); r('#d8c8a8', x, b - 9, 3, 1); x += 5; } // brollies
+        else x += 4; // whoever's was here came back for it
+        if (rnd() > 0.6) r('#fff8e0', x - 4, b, 3, 2);
+      }
+    }
   } else if (kind === 'cupboard' || kind === 'chest' || kind === 'press') { const n = W > 20 ? 2 : 1, ww = Math.floor((W - 3) / n) - 1; for (let i = 0; i < n; i++) { const a = 2 + i * (ww + 1); r(dark, a, 3, ww, H - 7); r(shift(wood, 1.12), a + 1, 4, ww - 2, H - 9); r(dark, a + 3, 7, ww - 6, Math.floor(H * 0.36)); r(shift(wood, 0.92), a + 4, 8, ww - 8, Math.floor(H * 0.36) - 2); r('#f0c050', i || n === 1 ? a + 2 : a + ww - 4, Math.floor(H * 0.56), 2, 3); } }
   else if (kind === 'stove') { r('#241c28', 3, H * 0.4, W - 6, H * 0.4); for (let x = 4; x < W - 4; x += 2) { const t = 3 + rnd() * 4; r('#ff9a30', x, H * 0.8 - t, 2, t); r('#ffe080', x, H * 0.8 - t / 2, 1, t / 2); } r('#8a8fa8', 2, H * 0.4 - 1, W - 4, 1); r('#f0c050', 3, 4, 2, 2); r('#f0c050', W - 5, 4, 2, 2); }
   else { r(dark, 2, 4, W - 4, 1); for (let x = 6; x < W - 6; x += 12) { r(dark, x, 6, 9, Math.max(3, H - 10)); r(shift(wood, 1.15), x + 1, 7, 7, Math.max(1, H - 12)); r('#f0c050', x + 4, 8, 2, 1); } }

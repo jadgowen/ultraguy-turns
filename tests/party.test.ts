@@ -61,7 +61,7 @@ describe('everything you can walk up to', () => {
   const maps = placeIds();
   it.each(maps)('has something to say, in %s', (id) => {
     const m = getMap(id);
-    for (const t of m.things) if (t.id && !['stall', 'fire', 'door', 'hauler', 'clock', 'bars', 'plate', 'block'].includes(t.kind)) expect(!!(CHESTS[t.id] ?? FINDS[t.id] ?? THINGS[t.id] ?? puzzleOf(t.id)) || ['inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2', 'counter6'].includes(t.id), t.id).toBe(true);
+    for (const t of m.things) if (t.id && !['stall', 'fire', 'door', 'hauler', 'clock', 'bars', 'roller', 'plate', 'block'].includes(t.kind)) expect(!!(CHESTS[t.id] ?? FINDS[t.id] ?? THINGS[t.id] ?? puzzleOf(t.id)) || ['inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2', 'counter6'].includes(t.id), t.id).toBe(true);
     for (const n of m.npcs) if (n.id !== 'resident' && !n.id.startsWith('wait')) expect(!!TALK[n.id], n.id).toBe(true);
     for (const h of m.houses) if (h.to) expect(hasMap(h.to)).toBe(true);
   });

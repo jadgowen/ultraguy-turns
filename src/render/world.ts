@@ -107,7 +107,7 @@ export class World {
     this.land(); this.trees(); this.tufts(); this.water();
     for (const h of map.houses) this.house(h);
     if (map.room) this.walls(map.room);
-    for (const t of map.things) if ((!t.when || t.when(flags)) && !(t.until && flags[t.until])) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
+    for (const t of map.things) if ((!t.when || t.when(flags)) && !(t.until && t.kind !== 'roller' && flags[t.until])) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
     if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
     this.turning = !!flags.grind;
@@ -302,19 +302,34 @@ export class World {
       this.levers.set(t.id!, { lever, knob: knob.material, l: this.lamp(x, y + 1.3, z + 0.7, c, 0, 5) });
     }
     else if (t.kind === 'bars') { const n = t.h ?? 3, iron = flat(t.colour ?? '#6a6f88'); for (let i = 0; i < n * 2; i++) this.box(0.13, 1.7 + (i % 2) * 0.14, 0.13, t.x + 0.25 + i * 0.5, y + 0.85, z, iron); for (const h of [0.35, 1.45]) this.box(n, 0.13, 0.17, x, y + h, z, iron); }
+    else if (t.kind === 'rack' || t.kind === 'roller') {
+      const n = t.h ?? 1, roll = t.kind === 'roller', h = roll ? 1.24 : 1.35, d = roll ? 0.72 : 0.94, w = n - (roll ? 0.06 : 0);
+      this.box(w, h, d, x, y + h / 2, z, [dark, dark, top, dark, pic('lost', w, h), wood]);
+      if (roll) { const c = t.colour!, m = new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.45 }); this.box(w, 0.1, d + 0.04, x, y + h + 0.03, z, m); this.box(0.42, 0.42, 0.06, x, y + 0.74, z + d / 2 + 0.03, m); this.box(w, 0.05, 0.1, x, y + 0.03, z + d / 2 + 0.08, flat('#c8ccd8')); this.rollers.set(t.id!, { o: this.into, n }); }
+      else for (let i = 0; i < n; i++) if ((seed * 7 + i * 5) % 3 === 0) this.box(0.4, 0.26, 0.4, t.x + i + 0.5, y + h + 0.13, z - 0.05, flat(['#b84848', '#4a78a8', '#d0a040', '#d8c8a8'][(seed + i) % 4])).rotation.y = ((seed + i) % 5) * 0.2;
+    }
+    else if (t.kind === 'drawer') {
+      const c = t.colour!, front = new THREE.Group(), knob = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.1), new THREE.MeshLambertMaterial({ color: '#f0c050', emissive: '#f0c050', emissiveIntensity: 0.1 })), face = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.5), flat(c));
+      this.box(0.96, 1, 0.7, x, y + 0.5, z - 0.12, wood); this.box(1.02, 0.08, 0.78, x, y + 1.03, z - 0.1, top); this.box(0.8, 0.34, 0.04, x, y + 0.24, z + 0.24, flat(c));
+      knob.position.z = 0.3; face.castShadow = true; front.add(face, knob); front.position.set(x, y + 0.68, z + 0.01); this.into.add(front);
+      this.levers.set(t.id!, { lever: front, knob: knob.material, l: this.lamp(x, y + 1.2, z + 0.9, '#ffe0a0', 0, 4), out: z + 0.01 });
+    }
     else if (t.kind === 'plate') { this.box(0.96, 0.06, 0.96, x, y + 0.02, z, dark); this.box(0.78, 0.07, 0.78, x, y + 0.04, z, new THREE.MeshLambertMaterial({ color: t.colour ?? '#c8a050', emissive: t.colour ?? '#c8a050', emissiveIntensity: 0.35 })); }
     else if (t.kind === 'block') { const m = new THREE.MeshLambertMaterial({ map: tex(wall(1, 1, { wall: 'timber', colour: t.colour ?? '#c89868', roof: '' }).map) }), s = flat('#f4ead0'); this.box(0.92, 0.86, 0.92, x, y + 0.43, z, m); this.box(0.95, 0.89, 0.1, x, y + 0.44, z, s); this.box(0.1, 0.89, 0.95, x, y + 0.44, z, s); }
     else return false;
     return true;
   }
-  private readonly levers = new Map<string, { lever: THREE.Object3D; knob: THREE.MeshLambertMaterial; l: THREE.PointLight }>();
+  private readonly levers = new Map<string, { lever: THREE.Object3D; knob: THREE.MeshLambertMaterial; l: THREE.PointLight; /** A drawer: it doesn't go over, it comes out. */ out?: number }>();
+  private readonly rollers = new Map<string, { o: THREE.Object3D; n: number }>();
+  /** Shelves on wheels: along, in behind the next lot, or back. */
+  async roll(id: string, open: boolean, ms = 520): Promise<void> { const r = this.rollers.get(id), t0 = performance.now(); if (!r) return; const a = r.o.position.x, b = open ? r.n : 0; if (a === b) return; for (;;) { const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; r.o.position.x = a + (b - a) * k * k * (3 - 2 * k); if (k >= 1) return; await new Promise((f) => setTimeout(f, 14)); } }
   /** Up or down, and lit or not. */
-  flip(id: string, on: boolean): void { const o = this.levers.get(id); if (!o) return; o.lever.rotation.z = on ? -0.6 : 0.6; o.knob.emissiveIntensity = on ? 1.7 : 0.12; const f = this.flicker.find((x) => x.l === o.l); if (f) f.k = on ? 9 : 0; }
+  flip(id: string, on: boolean): void { const o = this.levers.get(id); if (!o) return; if (o.out !== undefined) o.lever.position.z = o.out + (on ? 0.34 : 0); else o.lever.rotation.z = on ? -0.6 : 0.6; o.knob.emissiveIntensity = on ? 1.7 : 0.12; const f = this.flicker.find((x) => x.l === o.l); if (f) f.k = on ? 9 : 0; }
   private joined: THREE.Mesh[] = [];
   /** A line on the ground, from each of these to the next. */
-  join(pts: readonly { x: number; z: number }[]): void {
+  join(pts: readonly { x: number; z: number }[], colour = ['#4a56b8', '#3a48d0']): void {
     for (const o of this.joined) o.parent?.remove(o);
-    const ink = new THREE.MeshLambertMaterial({ color: '#4a56b8', emissive: '#3a48d0', emissiveIntensity: 0.7 });
+    const ink = new THREE.MeshLambertMaterial({ color: colour[0], emissive: colour[1], emissiveIntensity: 0.7 });
     this.joined = pts.slice(1).map((b, i) => { const a = pts[i], o = this.box(Math.hypot(b.x - a.x, b.z - a.z), 0.05, 0.16, (a.x + b.x) / 2 + 0.5, 0.06, (a.z + b.z) / 2 + 0.5, ink); o.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); o.castShadow = false; return o; });
   }
   /** Moves something along: this far from where it was put. */

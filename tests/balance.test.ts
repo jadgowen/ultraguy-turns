@@ -25,6 +25,9 @@ const ROUTE: readonly Step[] = [
   { rest: true }, { shop: 4 }, { foes: ['stapler'] }, { find: { flask: 1 }, gear: ['staple'] }, { rest: true }, { shop: 4 }, { foes: ['next'] },
   // Six: RIVET and TOCK have stopped behind
   { leave: ['rivet', 'tock'] }, { rest: true }, { find: { flask: 5, battery: 3, fuse: 2 }, bolts: 560, gear: ['rubberband'] }, { shop: 4 }, { walk: 'post', n: 5 }, { rest: true }, { find: { flask: 2, battery: 1 }, bolts: 200 }, { shop: 6 }, { foes: ['franker'], rescue: ['dash'] }, { find: {}, gear: ['satchel'] },
+  // Seven
+  { rest: true }, { find: { flask: 3, battery: 2, fuse: 1 }, bolts: 420, gear: ['oddsocks'] }, { shop: 7 }, { walk: 'stacks', n: 5 }, { rest: true }, { find: { flask: 2, mint: 2 }, bolts: 380, gear: ['billfeather'] }, { shop: 7 }, { foes: ['audit'] },
+  { leave: ['cull'] },
 ];
 /** Everybody in the best there is. */
 function dress(g: Game): void {

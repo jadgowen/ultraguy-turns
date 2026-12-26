@@ -2,6 +2,7 @@
 // Pure: src/render/world.ts builds what's here.
 import { noise, seeded } from '../art/pix';
 import type { FolkId } from '../art/cast';
+import { gone } from './puzzles';
 import type { FoeId, PackId } from './data';
 import type { HouseLook, Kind, Season } from '../art/scenery';
 
@@ -13,7 +14,7 @@ const WIDE: Partial<Record<Thing['kind'], number>> = { shelf: 2, dresser: 2, hea
 const span = (t: Thing): number => (t.kind === 'gate' || t.kind === 'ropes' || t.kind === 'bars' ? t.h! : WIDE[t.kind] ?? 1);
 /** The middle of it. */
 export const middle = (t: Thing): [number, number] => [t.x + span(t) / 2, t.z + 0.5];
-export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox'; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
+export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies'; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
 type Flags = Record<string, boolean>;
 /** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
 export interface Npc { who: FolkId | 'cull' | 'tock' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
@@ -28,6 +29,8 @@ export interface GameMap {
   room?: { x0: number; z0: number; x1: number; z1: number; paper: string; windows: readonly number[] };
   /** Whether something's in the way there, just now: a gate, or a bridge that's up. */
   shut?(x: number, z: number, f: Flags): boolean;
+  /** Somewhere with a lot of going back and forth: this much further between fights. */
+  calm?: number;
   /** Whether time's stopped here. */
   still?(f: Flags): boolean;
   /** Which chapter it's in, for what the shop's got. */
@@ -80,14 +83,14 @@ function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id' | 'nam
     else if (t.kind === 'bench') { block(t.x, t.z); block(t.x + 1, t.z); }
     else if (t.kind === 'clock') land.rect(t.x - 2, t.z - 1, t.x + 2, t.z + 1, (c) => { c.solid = c.bare = true; });
     else if (t.kind === 'bed') { block(t.x, t.z); block(t.x, t.z + 1); }
-    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'plate' || t.kind === 'block') continue;
+    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'roller' || t.kind === 'plate' || t.kind === 'block') continue;
     else if (span(t) > 1) for (let i = 0; i < span(t); i++) block(t.x + i, t.z);
     else if (t.kind !== 'shroom' && t.kind !== 'train' && t.kind !== 'rail' && t.kind !== 'boat') block(t.x, t.z);
   }
-  const at = (x: number, z: number) => land.at(x, z), bars = o.things.filter((t) => t.kind === 'bars'), was = o.shut;
+  const at = (x: number, z: number) => land.at(x, z), bars = o.things.filter((t) => t.kind === 'bars' || t.kind === 'roller'), was = o.shut;
   return {
     id, name, w: land.w, h: land.h, cells: land.cells, ...o, at,
-    shut: bars.length ? (x, z, f) => bars.some((t) => !f[t.until!] && x >= t.x && x < t.x + t.h! && z >= t.z && z < t.z + 1) || !!was?.(x, z, f) : was,
+    shut: bars.length ? (x, z, f) => bars.some((t) => !gone(f, t.until!) && x >= t.x && x < t.x + t.h! && z >= t.z && z < t.z + 1) || !!was?.(x, z, f) : was,
     height(x, z) {
       const c = at(x, z);
       if (!c) return 0;
@@ -815,9 +818,137 @@ function sorting(): GameMap {
   return make('sorting', 'THE SORTING OFFICE', l, { season: 'home', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs: [...npcs, { who: 'franker', x: 17, z: 5, id: 'franker', face: 's' }], exits: [{ x0: 15.6, z0: 32, x1: 20.4, z1: 33, to: 'chutes', x: 21, z: 1.9, face: 's' }], danger: () => null });
 }
 
+// SEVEN -----------------------------------------------------------------------------------------------------------------------
+/** Shelves, wherever there's an `r`: as long as they go on for. */
+function racked(rows: readonly string[], l: Land, things: Thing[]): void {
+  rows.forEach((row, z) => { for (const m of row.matchAll(/r+/g)) { const n = m[0].length; for (let i = 0; i < n; i++) l.at(m.index + i, z)!.solid = true; things.push({ kind: 'rack', x: m.index, z, h: n }); } });
+}
+const lampAt: Key[string] = (x, z) => ({ kind: 'lamp', x, z });
+const LOST = [
+    '                ____                ',
+    '   WWWWWWWWWWWWW____WWWWWWWWWWWWW   ',
+    '   W_R___R____________R___R_____W   ',
+    '   W_________l__________________W   ',
+    '   W__________________l_________W   ',
+    '   W____________________________W   ',
+    '   W____________________________W   ',
+    '   W_u____C_________1__2__3__4__W   ',
+    '   W____________________________W   ',
+    '   w_____________s______________w   ',
+    '   w____________________________w   ',
+    '   w_m______________5__6__7__8__w   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   w_t_______________l__________w   ',
+    '   w____f___j___________p____k__w   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   wwwwwwwwwwwww____wwwwwwwwwwwww   ',
+    '                ____                ',
+    '                ____                ',
+];
+/** Everything anybody ever put down for a minute. */
+function lost(): GameMap {
+  const sock = (id: string) => (x: number, z: number): Thing => ({ kind: 'drawer', x, z, id, colour: '#c89868' });
+  const { l, things, npcs } = drawn(LOST, 'floor', {
+    l: lampAt, R: (x, z) => ({ kind: 'rack', x, z, h: 4 }), C: (x, z) => ({ kind: 'counter', x, z, id: 'lo_counter' }), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_lost' }), u: (x, z) => ({ kind: 'brollies', x, z, id: 'lo_brollies' }), t: (x, z) => ({ kind: 'trunk', x, z, id: 'lo_trunk' }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }),
+    j: (x, z) => ({ kind: 'jar', x, z, id: 'lo_marbles' }), p: (x, z) => ({ kind: 'postbox', x, z, id: 'box_lost' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_lost' }), m: (x, z) => ({ kind: 'sack', x, z, id: 'lo_sack' }),
+    1: sock('sk_whale1'), 2: sock('sk_hole2'), 3: sock('sk_xmas1'), 4: sock('sk_wed1'), 5: sock('sk_wed2'), 6: sock('sk_whale2'), 7: sock('sk_hole1'), 8: sock('sk_xmas2'),
+  });
+  things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'lo_bars', until: 'socks', colour: '#c89040' });
+  return make('lost', 'LOST PROPERTY', l, { season: 'home', mood: 'home', music: 'lost', ch: 7, arena: 'stacks', houses: [], things, danger: () => null,
+    npcs: [...npcs, { who: 'misslay', x: 11.5, z: 6.2, id: 'misslay', face: 's', over: 1 }],
+    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'stacks', x: 18, z: 30.6, face: 'n' }, { x0: 15.6, z0: 20, x1: 20.4, z1: 21, to: 'sorting', x: 27.5, z: 4, face: 's' }] });
+}
+const STACKS = [
+    '                ____                ',
+    '   WWWWWWWWWWWWW____WWWWWWWWWWWWW   ',
+    '   W____________________________W   ',
+    '   w__f_____l___________6___e___w   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   wrrrrrrrrrrrr___rrrrrrrrrrrrrw   ',
+    '   w____________________________w   ',
+    '   w__5_____________________4___w   ',
+    '   w____________________________w   ',
+    '   wl____rrr__________rrr______lw   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   wr___rrrrrrr___rrrrrrr___rrrrw   ',
+    '   w________r__________r________w   ',
+    '   w______1_r__________r__3_____w   ',
+    '   w________r_rr_______r________w   ',
+    '   w__rrr___r__________r____B___w   ',
+    '   w________r__________r________w   ',
+    '   w________r____A_____r________w   ',
+    '   w____rrr_r__________r_rrr____w   ',
+    '   w________r______rr__r________w   ',
+    '   w_c______r__2_______r______d_w   ',
+    '   w________r__________r________w   ',
+    '   wr___rrrrrrr___rrrrrrr___rrrrw   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   w__l_____s_________Y______l__w   ',
+    '   w____________________________w   ',
+    '   w____________________________w   ',
+    '   wwwwwwwwwwwww____wwwwwwwwwwwww   ',
+    '                ____                ',
+    '                ____                ',
+];
+/** Shelves that roll. One handle, and one way opens, and another shuts. */
+function stacks(): GameMap {
+  const crank = (id: string, colour: string) => (x: number, z: number): Thing => ({ kind: 'switch', x, z, id, colour }), RED = '#e8505a', BLUE = '#4a90e8', GOLD = '#f0c040';
+  const { l, things, npcs } = drawn(STACKS, 'floor', {
+    l: lampAt, A: crank('cr_red', RED), B: crank('cr_blue', BLUE), Y: crank('cr_yellow', GOLD), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_stacks' }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }),
+    c: (x, z) => ({ kind: 'chest', x, z, id: 'c_stacks1' }), d: (x, z) => ({ kind: 'chest', x, z, id: 'c_stacks2' }), e: (x, z) => ({ kind: 'chest', x, z, id: 'c_stacks3' }),
+    1: (x, z) => ({ kind: 'crate', x, z, id: 'st_temper' }), 2: (x, z) => ({ kind: 'jar', x, z, id: 'st_voice' }), 3: (x, z) => ({ kind: 'papers', x, z, id: 'st_plot' }), 4: (x, z) => ({ kind: 'sack', x, z, id: 'st_weekend' }), 5: (x, z) => ({ kind: 'trunk', x, z, id: 'st_train' }), 6: (x, z) => ({ kind: 'jar', x, z, id: 'st_touch' }),
+  });
+  racked(STACKS, l, things);
+  const roll = (id: string, x: number, z: number, until: string, colour: string): Thing => ({ kind: 'roller', x, z, h: 3, id, until, colour });
+  things.push(roll('ro_a', 5, 24, 'on:cr_blue', BLUE), roll('ro_b', 15, 24, 'on:cr_yellow', GOLD), roll('ro_c', 25, 24, 'on:cr_red', RED), roll('ro_d', 5, 13, 'on:cr_red', RED), roll('ro_e', 15, 13, '!on:cr_yellow', GOLD), roll('ro_f', 25, 13, '!on:cr_red', RED), roll('ro_g', 16, 6, '!on:cr_blue', BLUE));
+  return make('stacks', 'THE STACKS', l, { season: 'home', mood: 'home', music: 'lost', ch: 7, arena: 'stacks', calm: 2.2, houses: [], things, danger: (_x, z) => (z > 24 || z < 7 ? null : 'stacks'),
+    npcs: [...npcs, { who: 'bill', x: 20.6, z: 17.6, id: 'bill', face: 's', when: (f) => !f.culled }],
+    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'count', x: 15, z: 19.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'lost', x: 18, z: 2.4, face: 's' }] });
+}
+const COUNT = [
+    '                              ',
+    '   WWWWWWWWWWWWWWWWWWWWWWWW   ',
+    '   W_______________v______W   ',
+    '   Wrrrr______________rrrrW   ',
+    '   W______________________W   ',
+    '   W______________________W   ',
+    '   Wrrrr______________rrrrW   ',
+    '   W______________________W   ',
+    '   w______________________w   ',
+    '   wrrrr______________rrrrw   ',
+    '   w______________________w   ',
+    '   w______________________w   ',
+    '   wrrrr______________rrrrw   ',
+    '   w______________________w   ',
+    '   w______________________w   ',
+    '   w_q__l____________l____w   ',
+    '   w____________________k_w   ',
+    '   w______________________w   ',
+    '   w______________________w   ',
+    '   w______________________w   ',
+    '   wwwwwwwwww____wwwwwwwwww   ',
+    '             ____             ',
+    '             ____             ',
+    '                              ',
+];
+/** It's got to come out even. */
+function count(): GameMap {
+  const { l, things, npcs } = drawn(COUNT, 'floor', { l: lampAt, q: (x, z) => ({ kind: 'papers', x, z, id: 'ct_ledger' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_count' }), v: (x, z) => ({ kind: 'hatch', x, z, id: 'lift' }) });
+  racked(COUNT, l, things);
+  things.push({ kind: 'sign', x: 10, z: 17, id: 'sign_count' }, { kind: 'sign', x: 8, z: 10, id: 'sign_cull', when: (f) => !!f.culled && !f.redrawn });
+  return make('count', 'THE COUNTING ROOM', l, { season: 'home', mood: 'desk', music: 'lost', ch: 7, arena: 'stacks', houses: [], things, npcs: [...npcs, { who: 'audit', x: 15, z: 5, id: 'audit', face: 's' }, { who: 'bill', x: 6.4, z: 10.9, id: 'bill7', face: 's', when: (f) => !!f.culled && !f.redrawn }], danger: () => null,
+    exits: [{ x0: 12.6, z0: 22, x1: 17.4, z1: 23, to: 'stacks', x: 18, z: 2.4, face: 's' }] });
+}
+
 /** Where a fight happens: not somewhere you walk, just somewhere to stand. */
-type Arena = 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk' | 'office';
-const ARENAS: Record<Arena, [Season, Mood, 'road' | 'stone' | 'bare', number]> = { wood: ['deep', 'wood', 'road', 12], ruin: ['deep', 'ruin', 'stone', 14], mill: ['home', 'home', 'bare', 15], plots: ['gold', 'dusk', 'road', 17], cliff: ['coast', 'storm', 'road', 16], exchange: ['coast', 'storm', 'stone', 18], caves: ['coast', 'ruin', 'stone', 27], hut: ['home', 'home', 'bare', 29], office: ['home', 'works', 'bare', 31], works: ['works', 'works', 'stone', 20], blank: ['blank', 'blank', 'bare', 22], desk: ['blank', 'desk', 'bare', 24] };
+type Arena = 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk' | 'office' | 'stacks';
+const ARENAS: Record<Arena, [Season, Mood, 'road' | 'stone' | 'bare', number]> = { wood: ['deep', 'wood', 'road', 12], ruin: ['deep', 'ruin', 'stone', 14], mill: ['home', 'home', 'bare', 15], plots: ['gold', 'dusk', 'road', 17], cliff: ['coast', 'storm', 'road', 16], exchange: ['coast', 'storm', 'stone', 18], caves: ['coast', 'ruin', 'stone', 27], hut: ['home', 'home', 'bare', 29], office: ['home', 'works', 'bare', 31], stacks: ['home', 'home', 'bare', 37], works: ['works', 'works', 'stone', 20], blank: ['blank', 'blank', 'bare', 22], desk: ['blank', 'desk', 'bare', 24] };
 function arena(kind: Arena): GameMap {
   const [season, mood, floor, seed] = ARENAS[kind], l = new Land(44, 22, seed);
   l.each((c, x, z) => { c.tree = kind !== 'desk' && z < 7.4 + noise(x / 3, 0, 4) * 1.6; c.solid = false; if (z < 4 && kind !== 'desk') c.h = 1; });
@@ -840,6 +971,10 @@ function arena(kind: Arena): GameMap {
     l.each((c, _x, z) => { c.tree = false; c.h = 0; c.kind = z < 7 ? 'void' : 'floor'; c.bare = true; });
     th.push({ kind: 'sack', x: 10, z: 8 }, { kind: 'crate', x: 12, z: 8 }, { kind: 'shelf', x: 14, z: 7 }, { kind: 'shelf', x: 16, z: 7 }, { kind: 'postbox', x: 19, z: 8 }, { kind: 'shelf', x: 21, z: 7 }, { kind: 'shelf', x: 23, z: 7 }, { kind: 'sack', x: 26, z: 8 }, { kind: 'sack', x: 27, z: 8 }, { kind: 'crate', x: 29, z: 8 }, { kind: 'shelf', x: 31, z: 7 }, { kind: 'lamp', x: 34, z: 8 });
   }
+  if (kind === 'stacks') {
+    l.each((c, _x, z) => { c.tree = false; c.h = 0; c.kind = z < 7 ? 'void' : 'floor'; c.bare = true; });
+    th.push({ kind: 'rack', x: 8, z: 7, h: 6 }, { kind: 'rack', x: 15, z: 7, h: 5 }, { kind: 'rack', x: 21, z: 7, h: 6 }, { kind: 'rack', x: 28, z: 7, h: 6 }, { kind: 'brollies', x: 11, z: 9 }, { kind: 'lamp', x: 20, z: 8 }, { kind: 'trunk', x: 23, z: 9 }, { kind: 'jar', x: 26, z: 8 }, { kind: 'lamp', x: 34, z: 8 });
+  }
   if (kind === 'plots') { l.rect(0, 8, 43, 10, (c) => { if (!c.tree) c.kind = 'soil'; }); for (let x = 9; x < 36; x++) if (r() < 0.55) th.push({ kind: r() < 0.6 ? 'canes' : 'marrow', x, z: 8 }); th.push({ kind: 'scarecrow', x: 23, z: 9 }); }
   if (season === 'deep') l.each((c, x, z) => { if (!c.tree && c.kind === 'grass' && z > 7 && z < 10 && r() < 0.12) th.push({ kind: 'shroom', x, z }); });
   if (kind === 'ruin') th.push({ kind: 'pillar', x: 13, z: 9, h: 4.4 }, { kind: 'pillar', x: 17, z: 8, h: 2.4 }, { kind: 'arch', x: 22, z: 8 }, { kind: 'pillar', x: 27, z: 8, h: 3.4 }, { kind: 'pillar', x: 31, z: 9, h: 5 });
@@ -847,11 +982,11 @@ function arena(kind: Arena): GameMap {
   if (kind === 'works') th.push({ kind: 'lamp', x: 14, z: 8 }, { kind: 'lamp', x: 23, z: 8 }, { kind: 'lamp', x: 31, z: 8 });
   if (kind === 'blank' || kind === 'desk') th.push({ kind: 'pencil', x: 12, z: 8, h: 2.6 }, { kind: 'papers', x: 15, z: 8 }, { kind: 'pencil', x: 24, z: 7, h: 3 }, { kind: 'papers', x: 30, z: 8 }, { kind: 'pencil', x: 33, z: 9, h: 2.2 });
   if (kind === 'desk') th.push({ kind: 'lamp', x: 20, z: 7 }, { kind: 'lamp', x: 28, z: 7 });
-  return make(`arena_${kind}`, '', l, { season, mood, music: 'battle', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null, room: kind === 'mill' || kind === 'hut' || kind === 'office' ? { x0: 6, z0: 7, x1: 38, z1: 22, paper: kind === 'hut' ? '#4a5068' : kind === 'office' ? '#8a4a44' : '#5a5468', windows: [] } : undefined });
+  return make(`arena_${kind}`, '', l, { season, mood, music: 'battle', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null, room: kind === 'mill' || kind === 'hut' || kind === 'office' || kind === 'stacks' ? { x0: 6, z0: 7, x1: 38, z1: 22, paper: kind === 'hut' ? '#4a5068' : kind === 'office' ? '#8a4a44' : kind === 'stacks' ? '#4a6a60' : '#5a5468', windows: [] } : undefined });
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => id in PLACES;

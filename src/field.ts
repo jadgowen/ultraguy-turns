@@ -5,7 +5,7 @@ import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
 import { HAD, middle, type GameMap, type Npc } from './game/maps';
 import type { Game } from './game/party';
-import { PUZZLES, isOn } from './game/puzzles';
+import { PUZZLES, gone, isOn } from './game/puzzles';
 import { held, stick } from './input';
 import { noise } from './sound';
 import { Sprite } from './render/sprite';
@@ -13,7 +13,7 @@ import { World } from './render/world';
 import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
-const BIG = { franker: 1, redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
+const BIG = { audit: 1, franker: 1, redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
 export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
@@ -60,7 +60,8 @@ export class Field {
     for (const n of map.npcs) if (!n.when || n.when(g.flags)) this.npcs.set(n.id, this.make(n));
     for (const t of map.things) if (t.kind === 'chest' && g.flags[t.id!]) this.world.sprites.get(t.id!)?.set('chest1');
     for (const t of map.things) {
-      if (t.kind === 'switch') this.world.flip(t.id!, isOn(g.flags, t.id!));
+      if (t.kind === 'switch' || t.kind === 'drawer') this.world.flip(t.id!, isOn(g.flags, t.id!));
+      if (t.kind === 'roller') void this.world.roll(t.id!, gone(g.flags, t.until!), 0);
       if (t.kind === 'block') this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
     }
     this.lines();
@@ -137,7 +138,7 @@ export class Field {
     this.line(false);
   }
   /** How far till something jumps out. */
-  reset(): void { this.toFight = 13 + Math.random() * 17; }
+  reset(): void { this.toFight = (13 + Math.random() * 17) * (this.map.calm ?? 1); }
 
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
@@ -244,7 +245,7 @@ export class Field {
     let best = 1.35;
     this.near = null;
     for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in BIG ? 2.2 : p.n.who === 'dot' ? 1.2 : p.n.over ?? 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
-    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && t.kind !== 'plate' && t.kind !== 'block' && !(t.until && this.g.flags[t.until]) && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
+    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && t.kind !== 'plate' && t.kind !== 'block' && t.kind !== 'roller' && !(t.until && this.g.flags[t.until]) && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
   }
   private point(): void {
     const n = this.near, show = !!n && this.free;
@@ -253,7 +254,7 @@ export class Field {
     const at = n.kind === 'npc' ? this.npcs.get(n.npc.id)!.s : this.world.sprites.get(n.id), v = at ? at.pos.clone() : new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
     v.y += (at?.height ?? 1.6) * (n.kind === 'npc' ? 1 : 0.8) + 0.25; v.project(this.cam);
     this.prompt.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; this.prompt.style.top = `${(0.5 - v.y * 0.5) * innerHeight}px`;
-    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'switch' ? 'PULL' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
+    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' || n.what === 'drawer' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'switch' ? 'PULL' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
   }
   open(id: string): void { this.world.sprites.get(id)?.set('chest1'); noise('door', 1.5); }
   hide(): void { this.prompt.style.display = 'none'; }

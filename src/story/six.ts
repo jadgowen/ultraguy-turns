@@ -116,7 +116,7 @@ const mill6 = (c: Cue): Promise<void> => c.is('six') && !c.is('mill6') ? mill(c)
 
 /** Everywhere there's a red one. */
 export const BOXES: readonly (readonly [flag: string, map: string, name: string, x: number, z: number])[] = [
-  ['posted', 'halfway', 'HALFWAY', 23.5, 15.4], ['posted', 'nearly', 'NEARLY', 29.5, 24.6], ['posted', 'harbour', 'HOLDING-ON-SEA', 26.5, 31.6], ['posted', 'junction', 'SOMEWHERE JUNCTION', 20.5, 26.6], ['chutes', 'sorting', 'THE SORTING OFFICE', 16.5, 28.4],
+  ['posted', 'halfway', 'HALFWAY', 23.5, 15.4], ['posted', 'nearly', 'NEARLY', 29.5, 24.6], ['posted', 'harbour', 'HOLDING-ON-SEA', 26.5, 31.6], ['posted', 'junction', 'SOMEWHERE JUNCTION', 20.5, 26.6], ['chutes', 'sorting', 'THE SORTING OFFICE', 16.5, 28.4], ['lost', 'lost', 'LOST PROPERTY', 24.5, 16.6],
 ];
 /** Where the chute spits you out. */
 export const LANDS = [11.5, 20.6] as const;
@@ -237,10 +237,17 @@ const GREY: Record<string, string> = {
 /** What there is to say to somebody who's had their turn. */
 export const grey = (id: string): Scene => (c) => c.say(['', GREY[id] ?? 'Grey, and smiling, and holding a letter. THANK YOU. YOU’VE HAD YOUR TURN. You could knock on them. It’d sound like a door.']);
 
+/** Somebody's got to tell her. */
+const told: Scene = async (c) => {
+  c.set('toldrivet');
+  await c.say(['rivet', 'There you are. Budge up, let’s have a look at you. Where’s the big lad?']);
+  await c.emote('ultraguy', '...', 1500);
+  await c.say(['dash', 'He’s— it was— he stood in front of—'], ['rivet', '...Oh.'], ['', 'She doesn’t say anything for a bit. The beam creaks. She gives it a look, and it stops.'], ['rivet', 'He offered to hold the other side of this. He’s not even got SHOULDERS.'], ['rivet', 'Is there a shelf? With his name on it? Then that’s not gone. That’s PUT somewhere. I’ve got a whole van of things that are only put somewhere.'], ['rivet', 'You go and get this GUY. I’ll get this mill stood up. And then we’ll see about the big lad.']);
+};
 export const SIX: Chapter = {
   talk: {
     franker: (c) => (c.is('franked') ? chat('franker', [[['franker', 'NOTHING. TO DO. IT IS. VERY QUIET.'], ['franker', 'I. LIKE IT.']], [['franker', 'I HAVE. FRANKED. MY OWN FOOT. TO SEE.'], ['', 'It says THANK YOU.']]]) : franker(c)),
-    rivet6: (c) => chat('rivet6', [
+    rivet6: (c) => c.is('culled') && !c.is('toldrivet') ? told(c) : chat('rivet6', [
       [['rivet', 'I’m FINE. I’ve got a flask. I can very nearly reach it.'], ['', '(He passes it to her.)'], ['rivet', '...Ta, love.']],
       [['rivet', 'I’ve got two props in. It’s only on one shoulder, now. I can scratch my nose.']],
       [['rivet', 'I talk to them, you know. HOB and NAN, and the kids. I tell them how it’s going. MO’d want to know about the beams.'], ['rivet', 'It’s not that they don’t answer. It’s that they look so HAPPY about it.']],
@@ -249,9 +256,9 @@ export const SIX: Chapter = {
     tock6: (c) => chat('tock6', [[['tock', 'I’ve not been late for anything since you left. I don’t know what to do with myself.']], [['tock', 'We’ve been talking. We’ve got both our hands full, so there’s only talking. He likes trains. I never KNEW that. I live in a STATION.']]]),
   },
   things: {
-    box_halfway: postbox, box_nearly: postbox, box_harbour: postbox, box_junction: postbox, box_sorting: postbox,
+    box_halfway: postbox, box_nearly: postbox, box_harbour: postbox, box_junction: postbox, box_sorting: postbox, box_lost: postbox,
     hauler6: (c) => c.say(['', 'There’s a letter under the wiper. “THANK YOU FOR DRIVING.” The engine’s smiling. You wouldn’t think an engine could.'], ['', '(It’s shanks’s pony, then. Or the post.)']),
-    hatch: (c) => (c.is('seven') ? c.say(['', 'LOST PROPERTY. BACK IN FIVE MINUTES. There’s a light on underneath. Somebody’s moving a lot of umbrellas about.'], ['dash', 'They’ll open up— they always do— we’re just early—'], ['', '(That’s as far as it goes, for now.)']) : c.say(['', 'A hatch. LOST PROPERTY. RING FOR ATTENTION. (There’s no bell. There’s a bell-shaped bit where there was one.)'])),
+    hatch: (c) => (c.is('seven') ? c.t.travel('lost', 18, 17, 'n') : c.say(['', 'A hatch. LOST PROPERTY. RING FOR ATTENTION. (There’s no bell. There’s a bell-shaped bit where there was one.)'])),
     sign_scales: (c) => c.say(['', 'ALL PARCELS TO BE WEIGHED BEFORE THE SHUTTER GOES UP. IF YOU GET ONE STUCK, GO OUT AND COME IN AGAIN. (WE ALL DO.)']),
     sign_pigeon: (c) => c.say(['', 'PIGEONHOLES. PRESS ONE, AND IT DOES ITS NEIGHBOURS AS WELL (UP, DOWN, AND EITHER SIDE). ALL SIX LIT MEANS EVERYBODY’S GOT THEIR POST.']),
     sign_chutes: (c) => c.say(['', 'TO SORTING. HOLD ON TO YOUR HAT. IF YOU HAVE ALREADY LET GO OF YOUR HAT: IT’S DOWN THERE.']),
@@ -283,6 +290,5 @@ export const SIX: Chapter = {
     [(f) => !!f.office && !f.parcels, 'The shutter’s down till all three parcels are on the scales.'],
     [(f) => !!f.parcels && !f.pigeon, 'The next shutter wants all six pigeonholes lit.'],
     [(f) => !!f.pigeon && !f.franked, 'Something’s going THUMP, up at the top of the SORTING OFFICE.'],
-    [(f) => !!f.seven, 'LOST PROPERTY’s through the hatch, up at the back of the SORTING OFFICE. It’s not open yet. Any red POSTBOX will take you anywhere there’s another one.'],
   ],
 };

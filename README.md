@@ -31,10 +31,10 @@ say it back, RIVET swings three times, quicker and quicker, CULL's frame swings 
 - `src/art/`: everybody and everything, drawn in code, sixteen pixels to a square.
 - `src/render/`: the look of it: lit cut-outs in deep places, the lens, water, sparks.
 - `src/battleScene.ts` acts a fight out. `src/field.ts` is walking about. `src/main.ts` is what comes after what.
-- `src/story/`: the words, and the scenes. A chapter each (`one.ts` to `six.ts`), in stage directions (`cue.ts`).
+- `src/story/`: the words, and the scenes. A chapter each (`one.ts` to `seven.ts`), in stage directions (`cue.ts`).
 - `docs/story.md`: the whole story, start to finish. `docs/plan.md`: what's built, and what's next.
 - `tests/walk.js`: plays the running game through its own keys, for trying things out. `tests/play.js` plays the whole story: in the console,
-  `await import('/tests/play.js'); play('title', 'one', 'wood', 'nearly', 'deep', 'home', 'two', 'three', 'four', 'five', 'six')`. `tests/hands.js` does the timing.
+  `await import('/tests/play.js'); play('title', 'one', 'wood', 'nearly', 'deep', 'home', 'two', 'three', 'four', 'five', 'six', 'seven')`. `tests/hands.js` does the timing.
 
 While it's being made: `?at=wood,16,60` starts somewhere, `?fight=tout,moth` starts a fight, `&lv=4` sets the level, `&flags=mayor,wood` what's happened, `&party=pip,rivet` who's with you, `&once=100` fills the bar, `&move=triple` has foes do nothing else.
 

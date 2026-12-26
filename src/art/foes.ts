@@ -298,6 +298,51 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     if (pose === 'attack') p.part(poly([bx + 12, by - 11], [bx + 24, by - 14], [bx + 14, by - 7]), BEAK).part(poly([bx + 12, by - 6], [bx + 22, by - 2], [bx + 11, by - 3]), BEAK); else p.part(poly([bx + 12, by - 10], [bx + 22, by - 6], [bx + 12, by - 4]), BEAK);
     if (pose === 'hurt') p.px(bx + 5, by - 9, K, 5, 1); else p.part(ell(bx + 8, by - 9, 2.6, 3), EYE, { glow: true }).px(bx + 8, by - 9, K, 2, 2);
   }),
+  brolly: foe(48, 52, (p, pose, y) => {
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -3 : 0, C: Ramp = ['#ff9aa8', '#d8405a', '#9c2844', '#5e1a30'], w = pose === 'attack' ? 12 : 21;
+    p.line(24 + x, 24 + y, 24 + x, 47 + y, '#d8a878').line(25 + x, 24 + y, 25 + x, 47 + y, '#74462e').part(cap(24 + x, 48 + y, 18 + x, 49 + y, 1.8), BARK).px(16 + x, 45 + y, '#a87048', 2, 4);
+    p.part(and(ell(24 + x, 26 + y, w, 21), (_, yy) => yy < 27 + y), C);
+    // Two ribs gone, and one pointing the wrong way
+    for (let i = -1; i < 2; i++) p.line(24 + x, 6 + y, 24 + x + i * (w - 6), 26 + y, '#9c2844');
+    for (let i = 0; i < 4; i++) p.part(ell(24 + x - w + (w / 4) * (i * 2 + 1), 27.4 + y, w / 4 - 0.4, 2.6), DARK, { line: false });
+    p.px(24 + x, 2 + y, '#c8ccd8', 1, 4).line(24 + x + w, 26 + y, 24 + x + w + 3, 19 + y, '#c8ccd8');
+    eyes(p, pose, 17 + x + (pose === 'attack' ? 2 : 0), 29 + x - (pose === 'attack' ? 2 : 0), 18 + y, 2.6);
+  }),
+  oddglove: foe(44, 48, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -3 : 0, G: Ramp = ['#a8e8d0', '#4ab08a', '#2f7a68', '#1c4a48'], s = pose === 'attack' ? 4 : 0;
+    // All four fingers up, and a thumb it's proud of
+    for (let i = 0; i < 4; i++) p.part(cap(12 + i * 6 + x, 26 + y, 9 + i * 7.4 + x + s, 8 + y + Math.abs(i - 1.4) * 3, 3.3), G);
+    p.part(cap(30 + x, 32 + y, 40 + x, 24 + y - s, 3.4), G).part(box(8 + x, 20 + y, 32 + x, 39, 5), G).part(box(9 + x, 38, 31 + x, 46, 1.5), PAPER);
+    for (let i = 0; i < 5; i++) p.px(11 + i * 4 + x, 39, '#e8505a', 2, 7);
+    // On a string, that goes to nobody
+    p.line(9 + x, 44, 2, 40, '#e8505a').line(2, 40, 1, 46, '#e8505a');
+    eyes(p, pose, 16 + x, 25 + x, 26 + y, 2.4); p.px(18 + x, 33 + y, K, 6, 1);
+  }),
+  hatstand: foe(56, 72, (p, pose, y) => {
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -4 : 0, lean = pose === 'attack' ? 6 : pose === 'idle1' ? 1 : 0;
+    p.part(cap(28, 62, 14, 69, 2.4), BARK).part(cap(28, 62, 42, 69, 2.4), BARK).part(cap(28, 62, 28 + x + lean, 10 + y, 2.8), BARK);
+    p.part(cap(28 + x + lean, 22 + y, 10 + x + lean, 16 + y, 2), BARK).part(cap(28 + x + lean, 22 + y, 46 + x + lean, 16 + y, 2), BARK).part(cap(28 + x, 34 + y, 44 + x, 30 + y, 1.8), BARK);
+    const hat = (hx: number, hy: number, c: Ramp, tall: number) => p.part(box(hx - 6, hy - tall, hx + 6, hy, 2), c).part(box(hx - 10, hy - 1, hx + 10, hy + 1.6, 1), c);
+    hat(28 + x + lean, 10 + y, IRON, 9); hat(10 + x + lean, 15 + y, REDS, 6); hat(46 + x + lean, 15 + y, BRASS, 6);
+    // Somebody's scarf, and somebody's coat, and it's in the coat
+    p.part(poly([17 + x, 30 + y], [38 + x, 28 + y], [42 + x, 56], [14 + x, 57]), CLOAK).part(box(24 + x, 26 + y, 34 + x, 32 + y, 2), REDS).px(26 + x, 32 + y, '#e8505a', 4, 14).px(27 + x, 45 + y, '#ffb0a0', 2, 2);
+    eyes(p, pose, 22 + x, 33 + x, 39 + y, 2.6);
+  }),
+  audit: foe(100, 92, (p, pose, y) => {
+    const x = pose === 'hurt' ? -4 : 0, a = pose === 'attack', V: Ramp = ['#a0f0b8', '#3aa868', '#227048', '#12402e'], COVER: Ramp[] = [REDS, ['#a8c8ff', '#4a78c8', '#2e4e90', '#1c2c5a'], BRASS, V, CLOAK];
+    // Ledgers, all the way down
+    for (let i = 0; i < 5; i++) { const w = [34, 30, 32, 27, 29][i], yy = 80 - i * 10, dx = [0, 2, -2, 1, -1][i] + (i > 2 ? x : 0); p.part(box(46 - w + dx, yy, 46 + w + dx, yy + 9, 1.5), COVER[i]).part(box(48 - w + dx, yy + 2, 45 + w + dx, yy + 7, 0.5), PAPER).px(48 - w + dx, yy + 4, '#d8c8a8', w * 2 - 4, 1); }
+    // An adding machine on the top of it, and everything it's added up so far
+    p.part(box(20 + x, 14 + y, 72 + x, 42 + y, 4), IRON).part(box(25 + x, 32 + y, 67 + x, 40 + y, 1), DARK);
+    for (let i = 0; i < 8; i++) p.part(ell(28.5 + i * 5 + x, 36 + y, 1.8), i === 7 ? REDS : PAPER, { line: false });
+    p.part(poly([34 + x, 41 + y], [58 + x, 41 + y], [60 + x, 60 + (a ? 14 : 0)], [52 + x, 64 + (a ? 16 : 0)], [36 + x, 58 + (a ? 14 : 0)]), PAPER); for (let i = 0; i < 4 + (a ? 3 : 0); i++) p.px(39 + x, 45 + y + i * 4, i === 3 ? '#e8505a' : '#a08c78', 13 - (i % 3) * 3, 1);
+    // A green eyeshade. It hasn't got a forehead, but it's got the shade
+    if (pose === 'hurt') p.px(32 + x, 25 + y, '#ffc040', 8, 1, true).px(52 + x, 25 + y, '#ffc040', 8, 1, true); else p.part(ell(36 + x, 25 + y, 5, 4.4), EYE, { glow: true }).part(ell(56 + x, 25 + y, 5, 4.4), EYE, { glow: true }).px(36 + x, 24 + y, K, 3, 4).px(56 + x, 24 + y, K, 3, 4);
+    p.part(poly([14 + x, 20 + y], [24 + x, 8 + y], [68 + x, 8 + y], [80 + x, 20 + y], [70 + x, 18 + y], [22 + x, 18 + y]), V, { glow: false }).px(22 + x, 6 + y, '#12402e', 49, 3);
+    // One arm for the handle, and one for the pen
+    p.part(cap(20 + x, 30 + y, 8 + x, 38 + y, 3), IRON).part(cap(8 + x, 38 + y, 6 + x, a ? 50 : 26 + y, 2.4), IRON).part(ell(6 + x, a ? 52 : 24 + y, 4), REDS);
+    p.part(cap(72 + x, 28 + y, 84 + x, a ? 44 : 34 + y, 3), IRON).part(cap(84 + x, a ? 44 : 34 + y, a ? 97 : 90 + x, a ? 62 : 12 + y, 2.2), REDS).px(a ? 96 : 89 + x, a ? 62 : 9 + y, '#ffffff', 2, 3);
+  }),
   circular: foe(46, 40, (p, pose, y) => {
     // Three leaflets, holding hands
     const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, f = pose === 'idle1' ? 3 : 0;

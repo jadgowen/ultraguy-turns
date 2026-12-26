@@ -299,6 +299,15 @@ export const FOLK = {
   salt: folk({ skin: '#a86c4a', coat: '#38405a', legs: '#282c44', hat: { kind: 'rain', colour: '#3a6a5a' }, beard: '#d8dce8' }),
   bea: folk({ skin: '#8a5a3c', coat: '#e07a4a', legs: '#4a3a5a', hair: '#2a1a1c', glasses: true }),
   joy: folk({ skin: '#a87050', coat: '#7a5ab0', legs: '#3a2a5a', hair: '#4a3a6a', hat: { kind: 'bun', colour: '#4a3a6a' }, glasses: true }),
+  misslay: folk({ skin: '#c89068', coat: '#4a7a70', legs: '#3a3048', hair: '#9a9ab0', hat: { kind: 'bun', colour: '#9a9ab0' }, glasses: true, apron: '#d8b878' }),
+  // BILL. There were eleven
+  bill: (): Sheet => person(20, 18, (p, { dir, step, blink }) => {
+    const y = step % 2 ? -1 : 0, W: Ramp = ['#ffffff', '#fbf4dc', '#e0d0a0', '#a89468'], B: Ramp = ['#ffe080', '#ffb030', '#e07820', '#98481c'];
+    p.px(8, 15, '#ffb030', 2, 2).px(12, 15, '#ffb030', 2, 2);
+    if (dir === 'e') { p.part(ell(9, 11 + y, 6.4, 4.4), W).part(poly([1, 6 + y], [6, 9 + y], [4, 12 + y]), W).part(ell(14, 5.4 + y, 3.6, 3.6), W).part(box(16.4, 5 + y, 19.6, 7 + y, 0.8), B).part(ell(8.6, 10.6 + y, 3.6, 2.4), W); if (blink) p.px(14, 5 + y, K, 2, 1); else p.px(15, 4 + y, K, 1, 2); }
+    else { p.part(ell(10.5, 11 + y, 5.8, 4.6), W).part(ell(10.5, 5.2 + y, 4, 3.8), W); if (dir === 's') { p.part(box(8.4, 6 + y, 12.8, 8 + y, 0.8), B); if (blink) p.px(7, 5 + y, K, 2, 1).px(12, 5 + y, K, 2, 1); else p.px(8, 4 + y, K, 1, 2).px(12, 4 + y, K, 1, 2); } else p.part(poly([8, 8 + y], [13, 8 + y], [10.5, 4.6 + y]), W); }
+    p.outline();
+  }),
   tarry: folk({ skin: '#8a5a40', coat: '#2a3050', legs: '#c8bca8', hat: { kind: 'flat', colour: '#f0ece0' }, beard: '#c8ccd8' }),
   // SOMEWHERE JUNCTION
   hetty: folk({ skin: '#7a4c34', coat: '#a02a38', legs: '#2a2038', hair: '#1c1420', hat: { kind: 'flat', colour: '#a02a38' } }),

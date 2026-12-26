@@ -90,7 +90,12 @@ themselves after the postie. *THE CHUTES*, and *THE SORTING OFFICE*: three parce
 was told everything that comes in goes out. It prints one for DASH, who's been delivering them all along and never looked back, and she comes round to this side of the counter. She's
 got five letters left, for PIP, CULL, RIVET, TOCK, and NEXT, and she won't deliver them. NEXT's posted itself, and comes along. On the back of every one: *GUY. THE FAR END.*
 
-**Seven: LOST PROPERTY.** To come. Where they're all kept. CULL.
+**Seven: LOST PROPERTY.** MISS LAY, behind the counter, has never had a thing go *out*. *"Lost is when it's still there, and somebody's looking for it. Forgotten is when it's
+still there, and nobody is."* (*"i was that one."*) Eight drawers, four pairs of odd socks, and she lets them in the back. *THE STACKS* are shelves on wheels: each handle opens some ways and shuts
+others. One shelf's all in CULL's handwriting. It's everything he ever deleted, and it never went anywhere, it came here. There's a duck. *"THERE WERE ELEVEN DUCKS. THE LIST SAID TEN."* He's
+called BILL. At the top, THE AUDIT, told to make sure it's all there, and it's one over, because nobody ever wrote NEXT down. It loses the fight, but it's already drawn the line, in pen. The line
+goes round ULTRAGUY, and through PIP. CULL gives NEXT his pencil (*"you said i could only hold it when it's not dangerous." "IT IS NOT DANGEROUS. I AM STANDING IN FRONT OF IT."*) and **CULL's
+crossed out**. MISS LAY writes him a label: *WILL BE CALLED FOR.* DASH has still got his letter, so he isn't finished. Somebody has to tell RIVET.
 
 **Eight.** To come. The city where you take a ticket. PIP.
 

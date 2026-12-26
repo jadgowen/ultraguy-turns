@@ -194,6 +194,18 @@ const S = {
   thanks: { name: 'THANK YOU. THANK YOU. THANK YOU', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.4, back: 800, beats: [420, 420] },
   loads: { name: 'IS LOADING UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'fourhundred', weight: 0.9 },
   fourhundred: { name: 'FOUR HUNDRED ITEMS', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.42, weight: 1.2, back: 1050, beats: [400, 400, 600, 340] },
+  // SEVEN: what's been handed in
+  pokes: { name: 'POKES, AND POKES', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.58, back: 560, beats: [380] },
+  opensup: { name: 'OPENS UP, INDOORS', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.85, back: 1000 },
+  slaps: { name: 'SLAPS YOU WITH ITSELF', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.42, back: 640, beats: [360, 520] },
+  holdshands: { name: 'JUST WANTS TO HOLD HANDS', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 0.95, shove: 1, back: 1100 },
+  topples: { name: 'GOES OVER', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.5, weight: 1.25, back: 1400 },
+  hatsoff: { name: 'HATS OFF. ALL OF THEM', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'atk', power: 0.42, back: 760, beats: [480] },
+  tallies: { name: 'ONE. AND ONE. AND ONE. CARRY ONE', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.34, back: 700, beats: [440, 440, 900] },
+  strikesoff: { name: 'STRIKES YOU OFF', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1.35, shove: 1.5, weight: 1.15, back: 1250 },
+  discrepancy: { name: 'THERE IS A DISCREPANCY', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.46, back: 900, beats: [620, 360] },
+  addsup: { name: 'IS ADDING IT ALL UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'bottomline', weight: 0.9 },
+  bottomline: { name: 'THE BOTTOM LINE', text: '', aim: 'foes', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.44, weight: 1.2, back: 1200, beats: [380, 700, 380, 700] },
   // FIVE
   staples: { name: 'STAPLES YOU TO THE DESK', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 0.45, back: 760, beats: [360, 360] },
   chomp: { name: 'KER-CHUNK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15, back: 1150 },
@@ -288,6 +300,12 @@ const G = {
   aerial: { name: 'PROPER AERIAL', text: 'It can get the wrestling.', price: 600, who: 'pip', slot: 'hands', gives: { mag: 15 }, ch: 6 },
   cloth: { name: 'LENS CLOTH', text: 'EVERYTHING WAS NOT, IN FACT, FOGGY.', price: 580, who: 'cull', slot: 'body', gives: { def: 15, hp: 20 }, ch: 6 },
   shorts: { name: 'ALL-WEATHER SHORTS', text: 'It’s minus four— it’s fine— it’s FRESH—', price: 560, who: 'dash', slot: 'body', gives: { def: 12, hp: 20 }, ch: 6 },
+  // SEVEN: ninety days, and nobody came for it
+  telescope: { name: 'SOMEBODY’S TELESCOPE', text: 'It was left on a bench. Everything’s nearer than he thought.', price: 780, who: 'ultraguy', slot: 'hands', gives: { atk: 28 }, ch: 7 },
+  balaclava: { name: 'BALACLAVA', text: 'Somebody’s nan knitted it. It’s only got the one hole. It’ll do for the aerial.', price: 720, who: 'pip', slot: 'body', gives: { def: 17, hp: 26 }, ch: 7 },
+  trolley: { name: 'SOMEBODY’S TROLLEY', text: 'It pulls to the left— so do I— we’ll get on—', price: 760, who: 'dash', slot: 'hands', gives: { atk: 25 }, ch: 7 },
+  oddsocks: { name: 'A PAIR OF ODD SOCKS', text: 'One’s got whales on. They’ve grown on each other.', price: 700, who: 'any', slot: 'extra', gives: { hp: 40, def: 12 }, ch: 7, found: true },
+  billfeather: { name: 'BILL’S FEATHER', text: 'He’s got others. He was very clear about it.', price: 700, who: 'any', slot: 'extra', gives: { spd: 3, mag: 12 }, ch: 7, found: true },
   hiviz: { name: 'HIGH-VIS', text: 'He’s orange already. Now he’s orange TWICE.', price: 640, who: 'ultraguy', slot: 'body', gives: { def: 20, hp: 30 }, ch: 6 },
 } satisfies Record<string, GearDef>;
 export type GearId = keyof typeof G;
@@ -365,6 +383,11 @@ const F = {
   circular: { name: 'JUNK MAIL', timed: true, stats: { hp: 520, atk: 106, mag: 104, def: 34, spd: 18 }, weak: ['fire', 'cut'], grip: 2, moves: [['papercuts', 5], ['leaflets', 3]], xp: 118, bolts: 70, flies: true, drop: ['mint', 0.2] },
   donotbend: { name: 'DO NOT BEND', timed: true, stats: { hp: 760, atk: 116, mag: 80, def: 46, spd: 12 }, weak: ['cut', 'clang'], grip: 3, moves: [['wayup', 5], ['sitson', 3], ['tuck', 2]], xp: 140, bolts: 90, drop: ['flask', 0.25] },
   second: { name: 'SECOND CLASS', timed: true, stats: { hp: 620, atk: 110, mag: 92, def: 38, spd: 14 }, weak: ['frost', 'fire', 'shot'], grip: 3, moves: [['licks', 5], ['bump', 3], ['pushin', 1]], xp: 126, bolts: 76, drop: ['battery', 0.12] },
+  // SEVEN: what's been handed in
+  brolly: { name: 'LOST UMBRELLA', timed: true, stats: { hp: 640, atk: 118, mag: 110, def: 38, spd: 19 }, weak: ['cut', 'fire'], grip: 2, moves: [['pokes', 5], ['opensup', 3]], xp: 150, bolts: 86, flies: true, drop: ['mint', 0.2] },
+  oddglove: { name: 'ODD GLOVE', timed: true, stats: { hp: 700, atk: 120, mag: 90, def: 40, spd: 17 }, weak: ['shot', 'cut'], grip: 3, moves: [['slaps', 5], ['holdshands', 3]], xp: 158, bolts: 90, drop: ['bun', 0.25] },
+  hatstand: { name: 'HAT STAND', timed: true, stats: { hp: 980, atk: 126, mag: 96, def: 50, spd: 11 }, weak: ['fire', 'clang'], grip: 4, moves: [['topples', 5], ['hatsoff', 4]], xp: 190, bolts: 110, drop: ['flask', 0.25] },
+  audit: { name: 'THE AUDIT', timed: true, stats: { hp: 6200, atk: 118, mag: 112, def: 44, spd: 18 }, weak: ['fire', 'cut', 'frost'], grip: 7, moves: [['tallies', 5], ['discrepancy', 4], ['strikesoff', 3]], later: [['tallies', 4], ['discrepancy', 3], ['strikesoff', 2], ['addsup', 4]], xp: 1700, bolts: 900, boss: true, cry: 'THE AUDIT: “IT DOES NOT ADD UP. YOU DO NOT ADD UP.”', size: 0.95 },
   franker: { name: 'THE FRANKER', timed: true, stats: { hp: 3300, atk: 110, mag: 106, def: 42, spd: 17 }, weak: ['fire', 'clang', 'frost'], grip: 7, moves: [['franks', 5], ['thanks', 4], ['insufficient', 3]], later: [['franks', 4], ['thanks', 3], ['insufficient', 2], ['loads', 4]], xp: 1300, bolts: 700, boss: true, cry: 'THE FRANKER: “EVERYTHING. MUST GO. OUT.”', size: 0.95, helpAt: 0.6 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
@@ -385,6 +408,7 @@ export const PACKS = {
   high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],
   white: [['idea', 'idea'], ['scribble', 'idea'], ['rubber'], ['inkblot', 'idea'], ['scribble', 'scribble']],
   whiter: [['rubber', 'inkblot'], ['idea', 'idea', 'scribble'], ['inkblot', 'scribble'], ['rubber', 'scribble', 'idea'], ['inkblot', 'inkblot']],
+  stacks: [['brolly', 'brolly'], ['oddglove', 'oddglove'], ['hatstand'], ['hatstand', 'brolly'], ['oddglove', 'brolly']],
   post: [['circular', 'circular'], ['donotbend'], ['second', 'circular'], ['second', 'second'], ['donotbend', 'circular']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
 export type PackId = keyof typeof PACKS;

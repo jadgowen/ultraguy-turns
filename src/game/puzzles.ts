@@ -6,14 +6,19 @@ export interface Puzzle {
   id: string;
   map: string;
   /** `order`: one after the other, and the wrong one puts them all back. `lights`: each does itself and its neighbours, and they've all
-   *  got to be on. `pads`: every plate's got to have something pushed onto it. */
-  how: 'order' | 'lights' | 'pads';
+   *  got to be on. `pads`: every plate's got to have something pushed onto it. `pairs`: `of` goes two and two; open a matching two and they
+   *  stay open. `gates`: up or down as you like, and it's never done: things with `until: 'on:<switch>'` (or `'!on:<switch>'`) come and go. */
+  how: 'order' | 'lights' | 'pads' | 'pairs' | 'gates';
   /** The switches, in order. (For `pads`, the plates.) */
   of: readonly string[];
   /** `lights`: what else each of them does. */
   also?: Record<string, readonly string[]>;
   /** Draws a line from each to the next, and all the way round once it's done. */
   line?: boolean;
+  /** `pairs`: what's in each. */
+  look?: Record<string, string>;
+  /** `gates`: where it's all for getting to. */
+  to?: readonly [x: number, z: number];
   /** What it says when it's all gone back. */
   wrong?: string;
 }
@@ -32,15 +37,33 @@ export const PUZZLES: readonly Puzzle[] = [
   // SIX
   { id: 'parcels', map: 'sorting', how: 'pads', of: ['pc_a', 'pc_b', 'pc_c'] },
   { id: 'pigeon', map: 'sorting', how: 'lights', of: ['ph_a', 'ph_b', 'ph_c', 'ph_d', 'ph_e', 'ph_f'], also: { ph_a: ['ph_b', 'ph_d'], ph_b: ['ph_a', 'ph_c', 'ph_e'], ph_c: ['ph_b', 'ph_f'], ph_d: ['ph_a', 'ph_e'], ph_e: ['ph_d', 'ph_b', 'ph_f'], ph_f: ['ph_e', 'ph_c'] } },
+  // SEVEN
+  { id: 'socks', map: 'lost', how: 'pairs', of: ['sk_whale1', 'sk_whale2', 'sk_wed1', 'sk_wed2', 'sk_hole1', 'sk_hole2', 'sk_xmas1', 'sk_xmas2'], wrong: 'They look at each other. No. They go back in, and both drawers shut.', look: {
+    sk_whale1: 'A sock. It’s got whales on.', sk_whale2: 'A sock. It’s got whales on. One of them’s waving.', sk_wed1: 'A sock. It says WEDNESDAY.', sk_wed2: 'A sock that says WEDNESDAY. It’s for the other foot.',
+    sk_hole1: 'A sock that’s mostly a hole.', sk_hole2: 'A hole, with a bit of sock round it.', sk_xmas1: 'A sock with a pudding on. If you press it, it plays a tune.', sk_xmas2: 'A sock with a pudding on. It plays the other half of the tune.' } },
+  { id: 'aisles', map: 'stacks', how: 'gates', of: ['cr_red', 'cr_blue', 'cr_yellow'], to: [17, 3] },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));
 export const isOn = (f: Flags, sw: string): boolean => !!f[`on:${sw}`] || !!puzzleOf(sw)?.how && !!f[puzzleOf(sw)!.id];
 
+/** Whether something that's in the way till `until` isn't, now. */
+export const gone = (f: Flags, until: string): boolean => (until[0] === '!' ? !f[until.slice(1)] : !!f[until]);
+
 /** Pulls one. What that did, and which of them moved. */
 export function pull(g: Pick<Game, 'flags'>, sw: string): { how: 'on' | 'wrong' | 'done' | 'already'; moved: string[] } {
   const p = puzzleOf(sw)!, f = g.flags, was = p.of.filter((s) => f[`on:${s}`]);
   if (f[p.id]) return { how: 'already', moved: [] };
+  if (p.how === 'gates') { f[`on:${sw}`] = !f[`on:${sw}`]; return { how: 'on', moved: [sw] }; }
+  if (p.how === 'pairs') {
+    if (f[`on:${sw}`]) return { how: 'already', moved: [] };
+    const other = (s: string) => p.of[p.of.indexOf(s) ^ 1], one = was.find((s) => !f[`on:${other(s)}`]);
+    if (one && other(one) !== sw) { f[`on:${one}`] = false; return { how: 'wrong', moved: [one, sw] }; }
+    f[`on:${sw}`] = true;
+    if (was.length + 1 < p.of.length) return { how: 'on', moved: [sw] };
+    f[p.id] = true;
+    return { how: 'done', moved: [sw] };
+  }
   if (p.how === 'order') {
     if (f[`on:${sw}`]) return { how: 'already', moved: [] };
     if (p.of[was.length] !== sw) { for (const s of was) f[`on:${s}`] = false; return { how: 'wrong', moved: was }; }

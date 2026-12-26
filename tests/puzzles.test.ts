@@ -11,7 +11,7 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
   // Whatever's done before it is done
   for (const q of PUZZLES) if (q.id === p.id) break; else flags[q.id] = true;
   it('is all there, and you can get to it', () => {
-    const got = reach(m, ...FROM[p.map], flags);
+    const got = reach(m, ...FROM[p.map], p.how === 'gates' ? undefined : flags);
     things.forEach((t, i) => { expect(t, p.of[i]).toBeTruthy(); expect(near(m, got, ...middle(t)), t.id).toBe(true); });
     for (const k of Object.keys(p.also ?? {})) for (const o of [k, ...p.also![k]]) expect(p.of).toContain(o);
   });
@@ -24,9 +24,28 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
       let best = 99;
       for (let n = 1; n < 1 << p.of.length; n++) { const g = { flags: { ...flags } }, seq = p.of.filter((_, i) => n & (1 << i)); let how = ''; for (const s of seq) how = pull(g, s).how; if (how === 'done') best = Math.min(best, seq.length); }
       expect(best).toBeLessThan(9); expect(best).toBeGreaterThan(1);
-    } else pads(m, things, flags);
+    } else if (p.how === 'pairs') {
+      const g = { flags: { ...flags } }; expect(pull(g, p.of[0]).how).toBe('on'); expect(pull(g, p.of[2]).how).toBe('wrong'); expect(g.flags[`on:${p.of[0]}`]).toBe(false);
+      expect(p.of.map((s) => pull(g, s).how).at(-1)).toBe('done'); for (const s of p.of) expect(p.look![s]).toBeTruthy();
+    } else if (p.how === 'gates') gates(m, p.of, p.to!, flags);
+    else pads(m, things, flags);
   });
 });
+/** However it's been left, there's a way through from the door, and it isn't just walking. */
+function gates(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly [number, number], flags: Record<string, boolean>): void {
+  const at = (n: number) => ({ ...flags, ...Object.fromEntries(of.map((s, i) => [`on:${s}`, !!(n & (1 << i))])) }), end = to[1] * m.w + to[0], long: number[] = [];
+  for (let s0 = 0; s0 < 1 << of.length; s0++) {
+    const q: { k: number; s: number; n: number }[] = [{ k: FROM[m.id][1] * m.w + FROM[m.id][0], s: s0, n: 0 }], seen = new Set<string>(); let best = -1;
+    for (const { k, s, n } of q) {
+      const got = reach(m, k % m.w, Math.floor(k / m.w), at(s)), key = `${Math.min(...got)}:${s}`;
+      if (seen.has(key)) continue; seen.add(key);
+      if (got.has(end)) { if (best < 0) best = n; continue; }
+      of.forEach((id, i) => { const [x, z] = middle(m.things.find((t) => t.id === id)!), by = [...got].find((c) => Math.hypot((c % m.w) + 0.5 - x, Math.floor(c / m.w) + 0.5 - z) < 1.3); if (by !== undefined) q.push({ k: by, s: s ^ (1 << i), n: n + 1 }); });
+    }
+    expect(best, `left at ${s0}`).toBeGreaterThan(0); long.push(best);
+  }
+  expect(long[0]).toBeGreaterThan(3);
+}
 /** Goes through every way of pushing them about, till they're all where they're meant to be. */
 function pads(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], flags: Record<string, boolean>): void {
   const start = m.things.filter((t) => t.kind === 'block').map((t) => t.z * m.w + t.x).sort((a, b) => a - b), want = plates.map((p) => p.z * m.w + p.x), free = reach(m, ...FROM[m.id], flags), D = [1, -1, m.w, -m.w];
