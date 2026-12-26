@@ -82,8 +82,10 @@ canvas.px { image-rendering: pixelated; }
 
 #pads { position: fixed; inset: 0; pointer-events: none; display: none; } .touch #pads { display: block; }
 #pads button { all: unset; pointer-events: auto; position: absolute; width: 3.6em; height: 3.6em; border-radius: 50%; display: grid; place-items: center; background: #ffffff26; border: .12em solid #fff8; right: 1em; bottom: 42%; } #pads button[data-b='back'] { right: 5.2em; bottom: calc(42% - 2.4em); } #pads button[data-b='menu'] { right: 1em; bottom: auto; top: 1em; width: 2.6em; height: 2.6em; }
+/* With a window up you tap that instead, and B's only for changing your mind */
+body:has(.win) #pads button { display: none; } body:has(.win .menu) #pads button[data-b='back'] { display: grid; left: 1em; right: auto; top: 4.6em; bottom: auto; width: 2.6em; height: 2.6em; }
 #pads .nub { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 2px solid #fff8; background: #ffffff18; opacity: 0; }
-@media (max-width: 640px) { .party .row { grid-template-columns: 5em 1fr 1fr; } .party .goes { position: absolute; right: .3em; top: -.1em; font-size: .7em; } .party .row > b { font-size: .85em; } .cmd { min-width: 0; } .cmd .hint { max-width: 13em; } .corner { display: none; } }
+@media (max-width: 640px) { .party .row { grid-template-columns: 5em 1fr 1fr; } .party .goes { position: absolute; left: .9em; right: auto; bottom: -.1em; top: auto; font-size: .5em; } .party .row > b { font-size: .85em; } .cmd { min-width: 0; } .cmd .hint { max-width: 13em; } .corner { display: none; } }
 @media (prefers-reduced-motion: reduce) { .win, .place, .menu button.on::before { animation: none; } }
 
 /* Scenes */

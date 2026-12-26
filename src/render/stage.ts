@@ -105,7 +105,8 @@ export class Stage {
     // A steady run of slow frames, and it's drawn a bit smaller
     this.slow = dt > 0.026 && dt < 0.2 ? this.slow + 1 : Math.max(0, this.slow - 2);
     if (this.slow > 50 && this.ratio > 0.8 && !document.hidden) { this.ratio = Math.max(0.75, this.ratio * 0.8); this.slow = 0; this.size(); }
-    cam.aspect = this.aspect;
+    // (A phone held upright gets a wider lens, or there's nobody in it but him)
+    cam.aspect = this.aspect; cam.fov = 2 * THREE.MathUtils.RAD2DEG * Math.atan(Math.tan(27 / 2 * THREE.MathUtils.DEG2RAD) * Math.max(1, Math.min(1.65, 0.94 / this.aspect)));
     cam.updateProjectionMatrix();
     this.gl.setRenderTarget(this.scene);
     this.gl.render(scene, cam);

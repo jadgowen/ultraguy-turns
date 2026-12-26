@@ -1,12 +1,19 @@
 # What's built, and what's next
 
-**Built:** Chapter One, start to finish. HALFWAY and the wood, stopped, then not; ULTRAGUY alone, then PIP, then RIVET in the middle of the gate fight.
-Scenes, AT ONCE, another go at a boss, notes in chests, the Hauler (nowhere to go yet).
+**Built:** the whole story, all five chapters, NEW GAME to the credits, and you can wander about afterwards.
 
-**Next, in order:** each one is its maps, foes, boss, scenes, gear and chests, a stretch of `ROUTE` in `tests/balance.test.ts`, a play through, then a push.
-1. Chapter Two, HOLDING-ON-SEA: CULL joins on the pier. Boss: the OPERATOR.
-2. Chapter Three, SOMEWHERE JUNCTION: TOCK joins. Boss: TICK.
-3. Chapter Four, THE BACK OF THE QUEUE: he goes on his own, and they catch up. Boss: THE BACKLOG.
-4. Chapter Five, the desk: NEXT. Then the credits.
+| | Where | Joins | Boss |
+|---|---|---|---|
+| 1 | HALFWAY, THE LONG WAY ROUND | PIP, RIVET | HEAD TOUT, the TURNSTILE |
+| 2 | HOLDING-ON-SEA, THE CLIFF ROAD | CULL | the OPERATOR |
+| 3 | SOMEWHERE JUNCTION, THE WORKS | TOCK | TICK |
+| 4 | THE BACK OF THE QUEUE | nobody. Then everybody | THE BACKLOG |
+| 5 | THE DESK | | NEXT (don't hit it: everybody WAITs, one after another) |
 
-**Not tried yet:** touch, a game pad, sound (tested muted), running away.
+**How it's been tried:** `npm run balance` plays every fight on the way through, hundreds of times. `tests/play.js` plays the running game
+from the title to the end, with everybody kept on full life and the foes on a sixth of theirs, so it checks the story and not the difficulty.
+
+**Not tried yet:** a game pad, a real phone (only a pretend one), and the sound with the sound on. Nobody's played it for the difficulty by hand.
+
+**Could be next:** whatever playing it turns up. After that: things to do on the side in each place, foes that only turn up once,
+more of the queue to talk to.
