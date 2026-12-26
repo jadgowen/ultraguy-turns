@@ -158,6 +158,46 @@ export const cull = (): Sheet => person(40, 42, (p, { dir, step, pose, blink }) 
   p.outline();
 });
 
+// TICK and TOCK: the two little figures off a station clock. Brass, painted, with a key in the back ----------------------------
+const BRASS: Ramp = ['#fff4c0', '#f0c050', '#b88028', '#70481c'], ENAMEL: Ramp = ['#ffffff', '#fff6e4', '#e8d8b8', '#b09878'];
+const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (): Sheet => person(26, 32, (p, { dir, step, pose, blink }) => {
+  const side = dir === 'e', l = step === 1 ? 1.5 : 0, r = step === 3 ? 1.5 : 0;
+  if (pose === 'down') { p.part(box(3, 22, 17, 31, 4), coat).part(ell(20, 26, 5.4), ENAMEL).part(box(21, 21, 25, 31, 1), dark).px(19, 24, K, 3, 1).px(19, 28, K, 3, 1).outline(); return; }
+  const y = (pose === 'idle1' || step % 2 ? 1 : 0) + (pose === 'wait' ? 2 : 0), x = pose === 'attack' ? 2 : pose === 'hurt' ? -2 : 0;
+  // It goes round on a stand, so its feet are together
+  p.part(box(7, 28 - l * 0.6, 12.4, 31 - l, 1), dark).part(box(13.4, 28 - r * 0.6, 19, 31 - r, 1), dark);
+  if (side) p.part(box(3 + x, 17 + y, 7 + x, 18.6 + y, 0.4), BRASS).part(not(ell(2.6 + x, 17.8 + y, 2.6, 3), ell(2.6 + x, 17.8 + y, 1.1, 1.4)), BRASS);
+  const arm = (ax: number, ay: number, bx: number, by: number) => p.part(cap(ax + x, ay + y, bx + x, by + y, 1.9), coat).part(ell(bx + x, by + y, 1.9), ENAMEL);
+  if (!side) { arm(6.5, 17, 5, 22 - r); arm(19.5, 17, 21, 22 - l); }
+  // A long coat, belling out, with buttons
+  p.part(poly([7.5 + x, 14 + y], [18.5 + x, 14 + y], [21 + x * 0.4, 29], [5 + x * 0.4, 29]), coat).px(5.6, 27, '#f0c050', 15, 1);
+  if (dir === 's') for (let i = 0; i < 3; i++) p.px(12.4, 17 + i * 3 + y, '#fff0b0', 2, 1);
+  if (dir === 'n') p.part(not(ell(13, 19 + y, 4, 3), box(11.6, 18 + y, 14.4, 20 + y, 0)), BRASS);
+  p.part(ell(13 + x, 9.4 + y, 6, 5.8), ENAMEL);
+  if (dir !== 'n') {
+    const [a, b] = side ? [14.4, 17.4] : [10.4, 14.6];
+    if (blink || pose === 'hurt') p.px(a + x, 10 + y, K, 2, 1).px(b + x, 10 + y, K, 2, 1); else p.px(a + x, 8.4 + y, K, 1, 3).px(b + x, 8.4 + y, K, 1, 3);
+    p.px(a - 1 + x, 12 + y, '#f09a90', 2, 1).px(b + 1 + x, 12 + y, '#f09a90', side ? 1 : 2, 1);
+    p.px((a + b) / 2 + x, 13 + y, '#8a3a40', tickish ? 2 : 1, 1);
+  }
+  // A station cap: TICK's straight, TOCK's on the back of his head
+  const t = tickish ? 0 : -1.4;
+  p.part(and(ell(13 + x + t, 6 + y, 6.6, 5.4), (_, yy) => yy < 6 + y), dark).part(box(6.6 + x + t, 4.6 + y, 19.4 + x + t, 6.6 + y, 0.6), coat);
+  if (dir !== 'n') p.part(box(side ? 14 + x + t : 8 + x, 6.2 + y, side ? 22 + x + t : 18 + x, 7.6 + y, 0.6), [K, K, K, K], { flat: true }).px((side ? 16 : 12) + x + t, 3.4 + y, '#ffe48a', 2, 2);
+  if (side) {
+    const mallet = (hx: number, hy: number, tx: number, ty: number) => { p.part(cap(hx + x, hy + y, tx + x, ty + y, 0.8), BRASS).part(box(tx + x - 3, ty + y - 2, tx + x + 3, ty + y + 2, 1), ENAMEL); };
+    if (pose === 'attack') { mallet(19, 19, 23, 14); arm(11, 17, 18, 19); }
+    else if (pose === 'cast') { mallet(17, 13, 19, 4); arm(11, 17, 17, 13); }
+    else if (pose === 'win') { mallet(8, 10, 6, 4); arm(11, 17, 8, 11); }
+    else if (pose === 'wait') arm(11, 17, 17, 18);
+    else if (pose) { mallet(12, 24, 17, 27); arm(11, 17, 12, 23); }
+    else arm(11, 17, 11 + l - r, 22);
+  }
+  p.outline();
+});
+export const tock = figure(['#a8d0ff', '#4a80d0', '#2e5298', '#1c3060'], ['#7a8ab8', '#46548a', '#2c3660', '#1a2040'], false);
+export const tick = figure(['#ffb0a0', '#e0484c', '#a82838', '#661828'], ['#b86a70', '#7c3444', '#52202e', '#30121e'], true);
+
 // THE PEOPLE OF HALFWAY ------------------------------------------------------------------------------------------------------
 const ramp = (hex: string): Ramp => {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], mix = (to: readonly number[], t: number) => '#' + c.map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');

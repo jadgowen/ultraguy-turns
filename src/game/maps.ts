@@ -2,18 +2,30 @@
 // Pure: src/render/world.ts builds what's here.
 import { noise, seeded } from '../art/pix';
 import type { FolkId } from '../art/cast';
+import type { FoeId, PackId } from './data';
 import type { HouseLook, Kind, Season } from '../art/scenery';
 
 export interface Cell { kind: Kind; h: number; tree: boolean; solid: boolean; bare?: boolean }
 export interface House extends HouseLook { x: number; z: number; w: number; d: number; h: number; door?: number }
-export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well'; x: number; z: number; id?: string; h?: number }
-export interface Npc { who: FolkId | 'cull' | 'turnstile'; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean }
+export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post'; x: number; z: number; id?: string; h?: number }
+type Flags = Record<string, boolean>;
+/** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
+export interface Npc { who: FolkId | 'cull' | 'tock' | 'tick' | 'pip' | 'rivet' | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; when?(f: Flags): boolean; awake?: boolean; up?: number }
+export type Mood = 'dusk' | 'wood' | 'ruin';
 export interface Exit { x0: number; z0: number; x1: number; z1: number; to: string; x: number; z: number; face: 's' | 'n' }
 export interface GameMap {
-  id: string; name: string; w: number; h: number; season: Season; mood: 'dusk' | 'wood' | 'ruin'; music: string;
+  id: string; name: string; w: number; h: number; season: Season; mood: Mood; music: string;
   cells: Cell[]; houses: House[]; things: Thing[]; npcs: Npc[]; exits: Exit[];
   /** Whether things come at you, and which. */
-  danger(x: number, z: number): 'near' | 'deep' | null;
+  danger(x: number, z: number, f: Flags): PackId | null;
+  /** Whether time's stopped here. */
+  still?(f: Flags): boolean;
+  /** Which chapter it's in, for what the shop's got. */
+  ch: number;
+  /** What a fight here's fought in. */
+  arena?: string;
+  /** Where you get off the Hauler, if it stops here. */
+  stop?: [number, number];
   at(x: number, z: number): Cell | undefined;
   height(x: number, z: number): number;
 }
@@ -48,6 +60,7 @@ function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id' | 'nam
     else if (t.kind === 'stall') for (let i = -1; i < 2; i++) block(t.x + i, t.z);
     else if (t.kind === 'well') for (const [i, j] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) block(t.x + i, t.z + j);
     else if (t.kind === 'arch') for (const i of [-2, 2]) block(t.x + i, t.z);
+    else if (t.kind === 'bench') { block(t.x, t.z); block(t.x + 1, t.z); }
     else if (t.kind !== 'shroom') block(t.x, t.z);
   }
   const at = (x: number, z: number) => land.at(x, z);
@@ -80,7 +93,7 @@ function halfway(): GameMap {
   bridge(l, 17, 20, 19, 25);
   stairs(l, 17, 20, 11, 12);
   return make('halfway', 'HALFWAY', l, {
-    season: 'gold', mood: 'dusk', music: 'shop',
+    season: 'gold', mood: 'dusk', music: 'shop', ch: 1, still: (f) => !f.gate, stop: [18.5, 29],
     houses: [
       { x: 5, z: 11, w: 6, d: 3, h: 4, door: 3, wall: 'timber', colour: '#e8d4b0', roof: '#a8432e', sign: 'INN' },
       { x: 26, z: 11, w: 6, d: 3, h: 3, door: 1.5, wall: 'timber', colour: '#dcd8c8', roof: '#3a6a7a' },
@@ -88,7 +101,7 @@ function halfway(): GameMap {
       { x: 24, z: 4, w: 5, d: 3, h: 3, door: 2, wall: 'timber', colour: '#e0c8a0', roof: '#b8662e' },
     ],
     things: [
-      { kind: 'hauler', x: 14, z: 28 }, { kind: 'well', x: 23, z: 17 }, { kind: 'stall', x: 28, z: 18, id: 'shop' },
+      { kind: 'hauler', x: 14, z: 28, id: 'hauler' }, { kind: 'well', x: 23, z: 17 }, { kind: 'stall', x: 28, z: 18, id: 'shop' },
       { kind: 'lamp', x: 16, z: 26 }, { kind: 'lamp', x: 21, z: 18 }, { kind: 'lamp', x: 15, z: 14 }, { kind: 'lamp', x: 25, z: 15 }, { kind: 'lamp', x: 21, z: 9 }, { kind: 'lamp', x: 16, z: 3 },
       { kind: 'barrel', x: 11, z: 14 }, { kind: 'barrel', x: 12, z: 14 }, { kind: 'crate', x: 30, z: 18 }, { kind: 'crate', x: 25, z: 13 }, { kind: 'barrel', x: 23, z: 6 },
       { kind: 'sign', x: 21, z: 2, id: 'sign_wood' }, { kind: 'chest', x: 30, z: 7, id: 'c_town' },
@@ -117,16 +130,19 @@ function wood(): GameMap {
   const r = seeded(5), shrooms: Thing[] = [];
   l.each((c, x, z) => { if (!c.tree && c.kind === 'grass' && r() < 0.05) shrooms.push({ kind: 'shroom', x, z }); });
   return make('wood', 'THE LONG WAY ROUND', l, {
-    season: 'deep', mood: 'wood', music: 'canopy', houses: [],
+    season: 'deep', mood: 'wood', music: 'canopy', houses: [], ch: 1, still: (f) => !f.gate, arena: 'wood',
     things: [
       ...shrooms, { kind: 'chest', x: 24, z: 56, id: 'c_wood1' }, { kind: 'chest', x: 28, z: 33, id: 'c_wood2' }, { kind: 'chest', x: 7, z: 28, id: 'c_wood3' },
-      { kind: 'fire', x: 24, z: 24, id: 'fire' }, { kind: 'lamp', x: 18, z: 64 }, { kind: 'lamp', x: 19, z: 47 }, { kind: 'lamp', x: 20, z: 21 }, { kind: 'sign', x: 14, z: 65, id: 'sign_back' },
+      { kind: 'fire', x: 24, z: 24, id: 'fire' }, { kind: 'lamp', x: 18, z: 64 }, { kind: 'lamp', x: 24, z: 47 }, { kind: 'lamp', x: 20, z: 21 }, { kind: 'sign', x: 14, z: 65, id: 'sign_back' }, { kind: 'post', x: 10, z: 28, id: 'tree_back' },
       { kind: 'arch', x: 17, z: 3 }, { kind: 'pillar', x: 14, z: 14, h: 1.1 }, { kind: 'pillar', x: 20, z: 14, h: 1.6 }, { kind: 'pillar', x: 11, z: 10, h: 1.6 }, { kind: 'pillar', x: 23, z: 10, h: 2 }, { kind: 'pillar', x: 11, z: 6, h: 3.4 }, { kind: 'pillar', x: 23, z: 6, h: 1.4 },
     ],
-    npcs: [{ who: 'cull', x: 9.5, z: 29.2, id: 'cull', face: 'n' }, { who: 'reed', x: 26.2, z: 25.2, id: 'reed', face: 'w' }, { who: 'turnstile', x: 17.5, z: 6.5, id: 'turnstile' }],
+    npcs: [
+      { who: 'reed', x: 26.2, z: 25.2, id: 'reed', face: 'w', awake: true }, { who: 'turnstile', x: 17.5, z: 6.5, id: 'turnstile', when: (f) => !f.gate, awake: true },
+      { who: 'pip', x: 22, z: 47.6, id: 'pipstill', when: (f) => !f.pip, up: 0.9 }, { who: 'headtout', x: 19.6, z: 47.2, id: 'headtout', when: (f) => !f.pip, awake: true },
+    ],
     exits: [{ x0: 13, z0: 68, x1: 19, z1: 70, to: 'halfway', x: 19, z: 2.6, face: 's' }],
     // Nothing bothers you by the bridge, the fire, or him
-    danger: (x, z) => (z > 63 || z < 21 || Math.hypot(x - 24, z - 25) < 6 ? null : z > 38 ? 'near' : 'deep'),
+    danger: (x, z, f) => (z > 63 || z < 21 || Math.hypot(x - 24, z - 25) < 6 || (!f.pip && z < 53) ? null : !f.pip ? 'edge' : z > 38 ? 'near' : 'deep'),
   });
 }
 
@@ -138,12 +154,14 @@ function arena(kind: 'wood' | 'ruin'): GameMap {
   const r = seeded(3), th: Thing[] = [];
   l.each((c, x, z) => { if (!c.tree && c.kind === 'grass' && z > 7 && z < 10 && r() < 0.12) th.push({ kind: 'shroom', x, z }); });
   if (kind === 'ruin') th.push({ kind: 'pillar', x: 13, z: 9, h: 4.4 }, { kind: 'pillar', x: 17, z: 8, h: 2.4 }, { kind: 'arch', x: 22, z: 8 }, { kind: 'pillar', x: 27, z: 8, h: 3.4 }, { kind: 'pillar', x: 31, z: 9, h: 5 });
-  return make(`arena_${kind}`, '', l, { season: 'deep', mood: kind, music: 'rpg', houses: [], things: th, npcs: [], exits: [], danger: () => null });
+  return make(`arena_${kind}`, '', l, { season: 'deep', mood: kind, music: 'rpg', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null });
 }
 
 const made = new Map<string, GameMap>();
+const PLACES: Record<string, () => GameMap> = { halfway, wood, arena_wood: () => arena('wood'), arena_ruin: () => arena('ruin') };
+export const hasMap = (id: string): boolean => id in PLACES;
 export function getMap(id: string): GameMap {
   let m = made.get(id);
-  if (!m) made.set(id, (m = id === 'halfway' ? halfway() : id === 'wood' ? wood() : arena(id === 'arena_ruin' ? 'ruin' : 'wood')));
+  if (!m) made.set(id, (m = PLACES[id]()));
   return m;
 }

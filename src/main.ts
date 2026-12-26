@@ -1,20 +1,22 @@
 // ULTRAGUY: TAKING TURNS. Starts it all up, and says what comes after what.
 import '@fontsource/jersey-15/400.css';
 import './style.css';
-import { FOLK, cull, pip, rivet, ultraguy, type FolkId } from './art/cast';
+import { FOLK, cull, pip, rivet, tick as tickArt, tock, ultraguy } from './art/cast';
 import { FOE_ART } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
-import { GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, SKILLS, type FoeId, type HeroId, type ItemId } from './game/data';
-import { getMap } from './game/maps';
+import { FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, SKILLS, type FoeId, type HeroId, type ItemId } from './game/data';
+import { getMap, hasMap } from './game/maps';
 import { gain, join, level, newGame, rest, skillsOf, stats, xpFor, type Game } from './game/party';
 import { listen, pollPad, press, touch, touchPads } from './input';
 import { GRADES, Stage } from './render/stage';
 import { load, save } from './save';
-import { noise, play, soundOn, toggleSound } from './sound';
-import * as S from './story';
-import { VOICES, ask, choose, el, face, place, say, sleep, toast, type Line } from './ui/ui';
+import { hush, noise, play, soundOn, toggleSound, type Tune } from './sound';
+import { CHESTS, ENTER, NOTES, SPOTS, TALK, THINGS, goal } from './story';
+import { Cue, Lost, type Scene, type Theatre } from './story/cue';
+import { CRAWL, opening } from './story/one';
+import { VOICES, anyKey, ask, choose, el, face, place, say, sleep, toast } from './ui/ui';
 
 const stage = new Stage(document.getElementById('stage')!);
 let field: Field | null = null, fight: BattleScene | null = null, g: Game = newGame();
@@ -23,10 +25,13 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const HERO: Record<Exclude<HeroId, 'ultraguy'>, () => Sheet> = { rivet, pip, cull };
-const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, id in HERO ? HERO[id as 'rivet']() : id in FOLK ? FOLK[id as FolkId]() : FOE_ART[id as FoeId]()); return drawn.get(id)!; };
-for (const [id, name, pitch] of [['rivet', 'RIVET', 330], ['pip', 'PIP', 880], ['cull', 'CULL', 130], ['ultraguy', 'ULTRAGUY', 220], ['mayor', 'THE MAYOR', 210], ['dot', 'DOT', 400], ['percy', 'PERCY', 280], ['plum', 'PLUM', 420], ['wick', 'WICK', 170], ['miles', 'MILES', 190], ['reed', 'REED', 230], ['turnstile', 'TURNSTILE', 80]] as const)
-  VOICES[id] = { name, pitch, art: () => face(art(id), id === 'turnstile' ? 'idle0' : 's0', id === 'turnstile' || id === 'pip'), cls: id === 'cull' || id === 'turnstile' ? 'cull' : '' };
+const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, tick: tickArt, ...FOLK, ...FOE_ART };
+const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
+const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
+  rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
+  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], operator: ['A VOICE', 480, 'phone', 'none'],
+};
+for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
 const over = async (ms: number, f: (k: number) => void): Promise<void> => { const t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); f(k); if (k >= 1) return; await sleep(12); } };
 const dark = (ms = 320): Promise<void> => over(ms, (k) => { stage.fade = k; });
@@ -36,12 +41,13 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   field?.dispose();
   Object.assign(g, { map, x, z });
   const m = getMap(map);
-  field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], 'wood'), exit: (to, ex, ez, f) => void go(to, ex, ez, f) }, way);
+  field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], m.arena ?? 'wood').then((how) => { if (how !== 'lost') void light(300); free(); }), exit: (to, ex, ez, f) => void go(to, ex, ez, f) }, way);
   field.free = false;
   field.snap();
   stage.grade(GRADES[m.mood]);
-  play(m.music as 'shop');
+  if (field.still) hush(1.4); else play(m.music as Tune);
 }
+const free = (): void => { field!.free = true; busy = false; };
 async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<void> {
   busy = true;
   noise('door', 0.9, 0.5);
@@ -51,96 +57,108 @@ async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<vo
   await sleep(120);
   void light();
   place(getMap(map).name);
-  if (map === 'wood' && !g.flags.wood) { g.flags.wood = true; await sleep(900); await say(S.WOOD_IN); }
-  field!.free = true;
-  busy = false;
+  for (const f of ENTER(map)) await scene(f);
+  free();
 }
 
-async function battle(foes: readonly FoeId[], where: 'wood' | 'ruin', boss = false): Promise<'won' | 'lost' | 'fled'> {
+/** A fight. Leaves it dark, and whoever asked for it puts the lights back on. */
+async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theatre['fight']>[2] = {}): Promise<'won' | 'lost' | 'fled'> {
   busy = true;
+  document.body.classList.remove('scene');
   field!.free = false; field!.hide(); field!.keep();
-  play(boss ? 'finalboss' : 'rpg');
+  play(o.tune ?? 'rpg');
   noise('glitch', 1.2, 0.7);
   await over(130, (k) => { stage.flash = Math.sin(k * Math.PI) * 0.8; });
   await over(720, (k) => { stage.swirl = k * k; stage.flash = Math.max(0, k - 0.75) * 4; });
-  fight = new BattleScene(g, foes, where, art);
-  stage.grade(GRADES[where]);
+  const mood = getMap(`arena_${where}`).mood;
+  fight = new BattleScene(g, foes, where, art, o);
+  stage.grade(GRADES[mood]);
   stage.swirl = 0;
   void over(480, (k) => { stage.flash = 1 - k; });
   const how = await fight.fight();
   await dark(350);
   fight.dispose(); fight = null;
   stage.grade(GRADES[field!.map.mood]);
-  play(field!.map.music as 'shop');
+  if (field!.still) hush(1); else play(field!.map.music as Tune);
   field!.reset();
+  // Whoever turned up to help hasn't yet, if it all went wrong
+  if (how === 'lost' && o.rescue) g.party = g.party.filter((m) => m.id !== o.rescue);
+  if (how === 'lost' && o.boss) { const i = await ask('That didn’t go well.', [{ text: 'HAVE ANOTHER GO' }, { text: 'BACK TO THE LAST FIRE' }]); if (i !== 1) { rest(g); return battle(foes, where, o); } }
   if (how === 'lost') {
-    // No going back to a save: back to the fire (or the inn), and nothing lost
+    // No going back to a save: back to the last fire, and nothing lost
     rest(g);
-    const deep = field!.map.id === 'wood' && g.flags.cull;
-    if (deep) enter('wood', 22.6, 25.6, 'n'); else enter('halfway', 8.5, 15, 's');
+    const f = g.fire;
+    enter(f.map, f.x, f.z, 's');
     await light();
-    await say(boss ? S.GATE_LOST : [['rivet', "There you are. You went down like a sack of spanners. Everybody's mended. Off we go again."]]);
-  } else if (!boss) await light(300);
-  field!.free = true;
-  busy = false;
+    await say(g.party.length > 1 ? [['', 'Everybody wakes up by the fire. Somebody’s put a blanket over them.'], ['pip', 'bwee.']] : [['', 'He wakes up back where he last sat down. Everything’s where he left it. It would be.']]);
+  }
   save(g);
   return how;
 }
 
-// Talking to people, and opening things ----------------------------------------------------------------------------------------
-const got = async (text: string): Promise<void> => { noise('pickup'); await say([['', text]]); };
-const CHESTS: Record<string, { bag?: Partial<Record<ItemId, number>>; bolts?: number }> = { c_town: { bag: { orange: 2 }, bolts: 20 }, c_wood1: { bag: { orange: 2, crisps: 1 } }, c_wood2: { bag: { fuse: 1 }, bolts: 60 }, c_wood3: { bag: { crisps: 2, orange: 1 } } };
+// Scenes, talking to people, and opening things --------------------------------------------------------------------------------
+const theatre: Theatre = {
+  get g() { return g; }, field: () => field!, dark, light, go: enter, save: () => save(g),
+  flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
+  async fight(foes, where, o) {
+    const how = await battle(foes, where, o);
+    if (how === 'lost') return false;
+    if (!foes.some((f) => FOES[f].boss)) await light(300); else { stage.fade = 1; void sleep(60).then(() => { if (stage.fade === 1) void light(600); }); }
+    document.body.classList.add('scene');
+    return true;
+  },
+};
+const cue = new Cue(theatre);
+async function scene(f: Scene): Promise<void> {
+  busy = true; field!.free = false; field!.hide();
+  document.body.classList.add('scene');
+  try { await f(cue); } catch (e) { if (!(e instanceof Lost)) throw e; } finally {
+    document.body.classList.remove('scene');
+    field!.shot = null; field!.loose = false;
+    if (stage.fade > 0) await light(300);
+    field!.keep(); save(g);
+  }
+}
 
 async function use(): Promise<void> {
   const f = field!, n = f.near;
   if (!n || busy) return;
   busy = true; f.free = false; f.hide();
   noise('select', 1.2, 0.5);
-  if (n.kind === 'thing') {
-    const c = CHESTS[n.id];
-    if (c) {
-      f.open(n.id); g.flags[n.id] = true;
-      await sleep(250);
-      const what: string[] = [];
-      for (const [i, k] of Object.entries(c.bag ?? {})) { g.bag[i as ItemId] += k; what.push(`${ITEMS[i as ItemId].name}${k > 1 ? ` ×${k}` : ''}`); }
-      if (c.bolts) { g.bolts += c.bolts; what.push(`${c.bolts} BOLTS`); }
-      await got(`Inside: ${what.join(', ')}.`);
-    } else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
-    else await say(S.SIGNS[n.id] ?? []);
-  } else await talk(n.npc.id);
+  if (n.kind === 'npc') {
+    f.turn(n.npc.id);
+    await scene(TALK[n.npc.id] ?? (async () => undefined));
+    if (n.npc.id === 'dot' || SHOPS.has(n.npc.id)) await shop();
+  } else if (CHESTS[n.id]) await chest(n.id);
+  else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
+  else if (n.what === 'hauler') await drive();
+  else await scene(THINGS[n.id] ?? (async () => undefined));
   save(g);
-  if (field) field.free = true;
-  busy = false;
+  free();
 }
-async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('checkpoint'); field!.keep(); save(g); await sleep(350); await light(600); await say([['', `${text} (Saved.)`]]); }
-const said: Record<string, number> = {};
-async function talk(id: string): Promise<void> {
-  const f = field!;
-  f.turn(id);
-  if (id === 'mayor') {
-    if (g.flags.gate) await say(S.MAYOR3);
-    else if (!g.flags.mayor) { await say(S.MAYOR1); g.flags.mayor = true; g.bag.orange += 3; await got('Got 3 ORANGES.'); }
-    else await say(S.MAYOR2[(said[id] = (said[id] ?? -1) + 1) % S.MAYOR2.length]);
-  } else if (id === 'dot') { await say(S.DOT); await shop(); }
-  else if (id === 'cull') { await say(S.CULL_MEET); f.leave('cull'); g.flags.cull = true; join(g, 'cull'); f.gather(); noise('clear'); await got('CULL has joined the queue. (It is at the back. You can’t see it. It can see you.)'); }
-  else if (id === 'turnstile') await gate();
-  else { const t = S.TALK[id][g.flags.gate && S.TALK[id].after.length ? 'after' : 'before']; await say(t[(said[id] = (said[id] ?? -1) + 1) % t.length]); }
+const SHOPS = new Set(['dot']);
+async function chest(id: string): Promise<void> {
+  const c = CHESTS[id], what: string[] = [];
+  field!.open(id); g.flags[id] = true;
+  await sleep(250);
+  for (const [i, k] of Object.entries(c.bag ?? {})) { g.bag[i as ItemId] += k!; what.push(`${ITEMS[i as ItemId].name}${k! > 1 ? ` ×${k}` : ''}`); }
+  if (c.gear) { g.gear.push(c.gear); what.push(GEAR[c.gear].name); }
+  if (c.bolts) { g.bolts += c.bolts; what.push(`${c.bolts} BOLTS`); }
+  if (what.length) await cue.got(`Inside: ${what.join(', ')}.`);
+  if (c.note) { g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
 }
-async function gate(): Promise<void> {
-  if (!g.flags.cull) { await say([['turnstile', 'PARTIES OF FOUR ONLY.'], ['rivet', "Four? There's three of us. ...Who do we know that'd be stood about in a wood?"]]); return; }
-  await say(S.GATE);
-  if ((await battle(['turnstile'], 'ruin', true)) !== 'won') return;
-  busy = true; field!.free = false;
-  await light();
-  play('memories');
-  await say(S.GATE_WON);
-  field!.leave('turnstile'); g.flags.gate = true; save(g);
-  await dark(900);
-  const c = el('crawl', '<p style="font-size:1.6em;color:#ffd86a">END OF THE FIRST TURN</p><p>To be continued. You’re next.</p>');
-  await sleep(1200);
-  await new Promise<void>((r) => { const off = listen(() => { off(); r(); }); addEventListener('pointerdown', () => { off(); r(); }, { once: true }); });
-  c.remove();
-  play('canopy'); await light();
+async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
+async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('checkpoint'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; save(g); await sleep(350); await light(600); await say([['', `${text} (Saved.)`]]); }
+/** Where the Hauler goes. */
+const ROUTES: readonly (readonly [flag: string, map: string])[] = [['', 'halfway'], ['ch2', 'harbour'], ['ch3', 'junction'], ['ch4', 'back']];
+async function drive(): Promise<void> {
+  const to = ROUTES.filter(([f, m]) => (!f || g.flags[f]) && hasMap(m) && getMap(m).stop);
+  if (!g.party.some((m) => m.id === 'rivet')) { await say([['', 'RIVET’s got the keys.']]); return; }
+  if (to.length < 2) { await say([['rivet', 'She’s ticking over nicely. Nowhere to be just yet, mind.']]); return; }
+  const i = await ask('Where to, love?', to.map(([, m]) => ({ text: getMap(m).name, no: m === g.map })));
+  if (i < 0) return;
+  const m = getMap(to[i][1]);
+  await go(m.id, m.stop![0], m.stop![1], 'n');
 }
 
 // The shop, and the menu ----------------------------------------------------------------------------------------------------------
@@ -149,8 +167,8 @@ async function shop(): Promise<void> {
   side.style.minWidth = '9em';
   let at = 0;
   for (;;) {
-    const gear = GEAR_IDS.filter((x) => !g.gear.includes(x)), all = [...ITEM_IDS.map((id) => ({ ...ITEMS[id], id, gear: false })), ...gear.map((id) => ({ ...GEAR[id], id, gear: true }))];
-    const show = (i: number) => { side.innerHTML = `<b style="color:#ffd86a">BOLTS</b><div style="font-size:1.6em">${g.bolts}</div><br>${ITEM_IDS.map((x) => `<div>${ITEMS[x].name} ×${g.bag[x]}</div>`).join('')}`; foot.textContent = all[i]?.text ?? ''; };
+    const ch = field!.map.ch, gear = GEAR_IDS.filter((x) => !g.gear.includes(x) && GEAR[x].ch <= ch && g.party.some((m) => m.id === GEAR[x].who)), all = [...ITEM_IDS.filter((x) => ch > 1 || (x !== 'flask' && x !== 'battery')).map((id) => ({ ...ITEMS[id], id, gear: false })), ...gear.map((id) => ({ ...GEAR[id], id, gear: true }))];
+    const show = (i: number) => { side.innerHTML = `<b style="color:#ffd86a">BOLTS</b><div style="font-size:1.6em">${g.bolts}</div><br>${ITEM_IDS.filter((x) => g.bag[x]).map((x) => `<div>${ITEMS[x].name} ×${g.bag[x]}</div>`).join('')}`; foot.textContent = all[i]?.text ?? ''; };
     const i = await choose(list, all.map((x) => ({ text: x.name, side: `${x.price}`, no: g.bolts < x.price })), { at, moved: show });
     if (i < 0) break;
     at = i;
@@ -173,28 +191,29 @@ async function menu(): Promise<void> {
       c.append(face(art(m.id), 's0', m.id === 'pip'));
       el('', `<div><b>${HEROES[m.id].name}</b> <small>${HEROES[m.id].job} · ATK ${s.atk} MAG ${s.mag} DEF ${s.def} SPD ${s.spd}</small></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div><small>${skillsOf(m.id, lv).map((x) => SKILLS[x].name).join(' · ')}</small>`, c);
     }
-    foot.innerHTML = `<span>LEVEL ${lv} · next in ${Math.max(0, xpFor(lv + 1) - g.xp)}</span><span>${ITEM_IDS.map((x) => `${ITEMS[x].name} ×${g.bag[x]}`).join(' · ')}</span><span>${g.bolts} BOLTS</span>`;
+    foot.innerHTML = `<span>LEVEL ${lv} · next in ${Math.max(0, xpFor(lv + 1) - g.xp)}</span><span>${ITEM_IDS.filter((x) => g.bag[x]).map((x) => `${ITEMS[x].name} ×${g.bag[x]}`).join(' · ')}</span><span>${g.bolts} BOLTS</span><span class="goal">${goal(g)}</span>`;
   };
   show();
   let at = 0, quit = false;
   for (;;) {
-    at = await choose(left, [{ text: 'ITEM' }, { text: 'SAVE' }, { text: soundOn() ? 'SOUND: ON' : 'SOUND: OFF' }, { text: 'TITLE' }, { text: 'CLOSE' }], { at });
-    if (at < 0 || at === 4) break;
+    at = await choose(left, [{ text: 'ITEM' }, { text: 'NOTES', no: !g.notes.length }, { text: 'SAVE' }, { text: soundOn() ? 'SOUND: ON' : 'SOUND: OFF' }, { text: 'TITLE' }, { text: 'CLOSE' }], { at });
+    if (at < 0 || at === 5) break;
     if (at === 0) {
-      const have = (['orange', 'crisps'] as const).filter((x) => g.bag[x] > 0);
+      const have = (['orange', 'flask', 'crisps', 'battery'] as const).filter((x) => g.bag[x] > 0);
       if (!have.length) { toast('Nothing in the bag.'); continue; }
       const i = await choose(left, have.map((x) => ({ text: ITEMS[x].name, side: `×${g.bag[x]}` })));
       if (i < 0) continue;
       const who = await choose(left, g.party.map((m) => ({ text: HEROES[m.id].name })));
       if (who < 0) continue;
-      const m = g.party[who], s = stats(m.id, level(g), g.gear), full = have[i] === 'orange' ? m.hp >= s.hp : m.en >= s.en;
+      const m = g.party[who], s = stats(m.id, level(g), g.gear), it = ITEMS[have[i]], full = 'heal' in it ? m.hp >= s.hp : m.en >= s.en;
       if (full) { toast('Full up already.'); continue; }
       g.bag[have[i]]--; noise('checkpoint');
-      if (have[i] === 'orange') m.hp = Math.min(s.hp, m.hp + ITEMS.orange.heal); else m.en = Math.min(s.en, m.en + ITEMS.crisps.en);
+      if ('heal' in it) m.hp = Math.min(s.hp, m.hp + it.heal); else m.en = Math.min(s.en, m.en + it.en);
       show();
-    } else if (at === 1) { field.keep(); save(g); noise('checkpoint'); toast('Saved.'); }
-    else if (at === 2) toggleSound();
-    else if (at === 3) { field.keep(); save(g); quit = true; break; }
+    } else if (at === 1) { const i = await choose(left, g.notes.map((n) => ({ text: NOTES[n].name }))); if (i >= 0) await note(g.notes[i]); }
+    else if (at === 2) { field.keep(); save(g); noise('checkpoint'); toast('Saved.'); }
+    else if (at === 3) toggleSound();
+    else if (at === 4) { field.keep(); save(g); quit = true; break; }
   }
   w.remove();
   if (quit) { await dark(); void title(); return; }
@@ -205,7 +224,7 @@ async function menu(): Promise<void> {
 async function title(): Promise<void> {
   busy = true;
   const was = load();
-  g = newGame(); g.flags.cull = true; join(g, 'cull');
+  g = newGame(); g.flags.gate = g.flags.pip = true; join(g, 'pip');
   enter('halfway', 19, 18.2, 's');
   play('title');
   void light(1200);
@@ -220,17 +239,16 @@ async function title(): Promise<void> {
   let skip = false;
   const off = listen(() => { skip = true; }), tap = () => { skip = true; };
   addEventListener('pointerdown', tap);
-  for (const l of S.CRAWL) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
+  hush(2);
+  for (const l of CRAWL) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
   for (let k = 0; k < 14 && !skip; k++) await sleep(100);
   off(); removeEventListener('pointerdown', tap);
   c.remove();
-  enter('halfway', g.x, g.z, 'n');
-  await light(900);
+  if (!skip) await cue.card('CHAPTER ONE', 'THE LONG WAY ROUND');
+  enter('halfway', g.x, g.z, 's');
+  await scene(opening);
   place('HALFWAY');
-  await sleep(700);
-  await say(S.START as Line[]);
-  save(g);
-  field!.free = true; busy = false;
+  free();
 }
 
 // Round and round ----------------------------------------------------------------------------------------------------------------------
@@ -244,6 +262,8 @@ function tick(now: number): void {
   last = now;
   pollPad(dt);
   g.secs += field?.free ? dt : 0;
+  stage.still += ((field?.still && !fight ? 1 : 0) - stage.still) * (1 - Math.exp(-dt * 2));
+  if (!busy && field?.free) { const { x, z } = field.pos, s = SPOTS.find((o) => o.map === g.map && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.when(g.flags)); if (s) void scene(s.run).then(free); }
   if (fight) { fight.update(dt); stage.focus = { at: fight.focus, range: 2.6, soft: 7 }; stage.render(fight.world.scene, fight.cam, raw); }
   else if (field) { field.update(dt); stage.focus = { at: field.focus, range: 2.2, soft: 9 }; stage.render(field.world.scene, field.cam, raw); }
 }
@@ -258,10 +278,12 @@ await document.fonts.load("20px 'Jersey 15'").catch(() => undefined);
 const q = new URLSearchParams(location.search);
 if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   const [map, x, z] = (q.get('at') ?? 'wood,16,60').split(',');
-  if (q.has('lv')) { gain(g, xpFor(+q.get('lv')!)); join(g, 'cull'); g.flags.cull = true; }
-  Object.assign(g.flags, { wood: true, mayor: true }); rest(g);
+  for (const f of (q.get('flags') ?? '').split(',')) if (f) g.flags[f] = true;
+  if (q.has('lv')) gain(g, xpFor(+q.get('lv')!));
+  for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
+  rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
-  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, f[0] === 'turnstile' ? 'ruin' : 'wood', f[0] === 'turnstile'); } else field!.free = true;
+  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'rpg', rescue: (q.get('rescue') ?? undefined) as 'rivet' | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
 if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, tick } });
 requestAnimationFrame(frame);

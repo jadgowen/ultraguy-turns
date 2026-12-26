@@ -3,29 +3,35 @@ import { GEAR, HEROES, type GearId, type HeroId, type ItemId, type SkillId, type
 
 export interface Member { id: HeroId; hp: number; en: number }
 export interface Game {
-  v: 1;
+  v: 2;
   party: Member[];
   xp: number;
   bolts: number;
   bag: Record<ItemId, number>;
   gear: GearId[];
+  /** Towards everybody going at once: 100's full. */
+  once: number;
+  /** The Creator's notes, by number. */
+  notes: number[];
   /** Things that have happened. */
   flags: Record<string, boolean>;
   map: string;
   x: number;
   z: number;
   secs: number;
+  /** Where you last sat down: where you wake up, if it all goes wrong. */
+  fire: { map: string; x: number; z: number };
 }
 
 export const newGame = (): Game => {
-  const g: Game = { v: 1, party: [], xp: 0, bolts: 30, bag: { orange: 3, crisps: 1, fuse: 1 }, gear: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0 };
-  for (const id of ['ultraguy', 'rivet', 'pip'] as const) join(g, id);
+  const g: Game = { v: 2, party: [], xp: 0, bolts: 20, bag: { orange: 3, crisps: 0, fuse: 0, flask: 0, battery: 0 }, gear: [], once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
+  join(g, 'ultraguy');
   return g;
 };
 
 /** All of it, to be at a level. */
-export const xpFor = (lv: number): number => Math.round(18 * (lv - 1) ** 1.7);
-export const MAX_LEVEL = 20;
+export const xpFor = (lv: number): number => Math.round(16 * (lv - 1) ** 1.85);
+export const MAX_LEVEL = 30;
 /** Everybody's the same level: nobody gets left behind for having been dead. */
 export const level = (g: Game): number => {
   let lv = 1;
@@ -35,7 +41,7 @@ export const level = (g: Game): number => {
 export function stats(id: HeroId, lv: number, gear: readonly GearId[] = []): Stats {
   const { base, grow } = HEROES[id], out = { ...base };
   for (const k of Object.keys(out) as (keyof Stats)[]) out[k] = Math.round(base[k] + grow[k] * (lv - 1));
-  for (const x of gear) if (GEAR[x].who === id) out[GEAR[x].stat] += GEAR[x].n;
+  for (const x of gear) if (GEAR[x]?.who === id) out[GEAR[x].stat] += GEAR[x].n;
   return out;
 }
 export const skillsOf = (id: HeroId, lv: number): SkillId[] => HEROES[id].learns.filter(([at]) => at <= lv).map(([, s]) => s);

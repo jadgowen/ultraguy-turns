@@ -68,6 +68,7 @@ export class World {
   private readonly fires: Sprite[] = [];
   private readonly shafts = new THREE.Group();
   private readonly motes: THREE.ShaderMaterial;
+  private t = 0;
 
   constructor(readonly map: GameMap, readonly stand = 1.18) {
     const m = MOODS[map.mood], s = this.scene;
@@ -307,14 +308,16 @@ export class World {
   }
 
   /** `at`: what's being looked at. `who`: the hero, if trees should get out of his way. */
-  update(dt: number, at: THREE.Vector3, cam: THREE.PerspectiveCamera, who?: THREE.Vector3): void {
-    time.value += dt;
+  update(dt: number, at: THREE.Vector3, cam: THREE.PerspectiveCamera, who?: THREE.Vector3, still = false): void {
+    // When a place has stopped, everything has but the fires
+    if (!still) time.value += dt;
+    this.t += dt;
     // Kept to whole shadow pixels, or the edges crawl
     const s = 38 / 2048 * 8, x = Math.round(at.x / s) * s, z = Math.round(at.z / s) * s;
     this.sun.target.position.set(x, 0, z - 2);
     this.sun.position.copy(this.sun.target.position).add(this.from);
-    for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(time.value * 7 + f.s) * Math.sin(time.value * 3.1 + f.s * 2));
-    for (const f of this.fires) f.set(`fire${Math.floor(time.value * 8) % 3}`);
+    for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(this.t * 7 + f.s) * Math.sin(this.t * 3.1 + f.s * 2));
+    for (const f of this.fires) f.set(`fire${Math.floor(this.t * 8) % 3}`);
     this.motes.uniforms.at.value.copy(at); this.motes.uniforms.px.value = innerHeight / 500 * Math.min(2, devicePixelRatio);
     if (who) { const v = who.clone(); v.y += 0.9; const d = v.clone().applyMatrix4(cam.matrixWorldInverse); v.project(cam); hero.value.set(v.x, v.y, -d.z); } else hero.value.z = -1;
   }

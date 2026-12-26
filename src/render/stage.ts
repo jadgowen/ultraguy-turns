@@ -1,9 +1,10 @@
 // The picture: draws a scene, then does to it what makes it look like a model on a table: blurs what's nearer or further than
 // what you're looking at, lets the bright bits bleed, and grades the colour. (The battle swirl's in here too.)
 import * as THREE from 'three';
+import type { Mood } from '../game/maps';
 
 export interface Grade { shadows: THREE.ColorRepresentation; lights: THREE.ColorRepresentation; bloom: number; sat: number; exposure: number }
-export const GRADES: Record<'dusk' | 'wood' | 'ruin', Grade> = {
+export const GRADES: Record<Mood, Grade> = {
   dusk: { shadows: '#6a4a9a', lights: '#ffd8a8', bloom: 0.75, sat: 1.12, exposure: 1.12 },
   wood: { shadows: '#1e5a80', lights: '#d8ffe0', bloom: 0.95, sat: 1.1, exposure: 1.2 },
   ruin: { shadows: '#4a3a90', lights: '#ffe0b8', bloom: 1, sat: 1.1, exposure: 1.18 },
@@ -85,7 +86,11 @@ export class Stage {
     this.gl.setRenderTarget(to);
     this.gl.render(this.quad, this.flat);
   }
+  /** 1: stopped. The colour goes out of it. */
+  still = 0;
+  private sat = 1;
   grade(g: Grade): void {
+    this.sat = g.sat;
     const k = this.last.uniforms;
     k.shadows.value.set(g.shadows); k.lights.value.set(g.lights);
     k.bloom.value = g.bloom; k.sat.value = g.sat; k.exposure.value = g.exposure;
@@ -109,7 +114,7 @@ export class Stage {
     for (let i = 3; i >= 0; i--) { this.up.uniforms.tMap.value = from.texture; this.up.uniforms.tAdd.value = this.levels[i].texture; this.up.uniforms.px.value.set(1 / from.width, 1 / from.height); this.blit(this.up, this.ups[i]); from = this.ups[i]; }
     const l = this.last.uniforms;
     l.tMap.value = this.scene.texture; l.tDof.value = this.half.texture; l.tBloom.value = from.texture;
-    l.swirl.value = this.swirl; l.flash.value = this.flash; l.fade.value = this.fade; l.aspect.value = this.aspect; l.time.value = (l.time.value + 1) % 97;
+    l.swirl.value = this.swirl; l.flash.value = this.flash; l.fade.value = this.fade; l.aspect.value = this.aspect; l.time.value = (l.time.value + 1) % 97; l.sat.value = this.sat * (1 - this.still * 0.62);
     this.blit(this.last, null);
   }
 }

@@ -1,0 +1,100 @@
+// Stage directions. A scene's an ordinary async function that's handed one of these: people walk on, turn round, say things.
+import type { Field, Way } from '../field';
+import type { FoeId } from '../game/data';
+import type { Game } from '../game/party';
+import { hush, noise, play, type Noise, type Tune } from '../sound';
+import { ask, el, say, sleep, type Line } from '../ui/ui';
+
+export interface Theatre {
+  g: Game;
+  field(): Field;
+  dark(ms?: number): Promise<void>;
+  light(ms?: number): Promise<void>;
+  flash(): void;
+  go(map: string, x: number, z: number, way: 's' | 'n'): void;
+  /** A fight, and how it went. Losing one puts you back by the last fire, so whatever scene it's in stops there. */
+  fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: 'rivet'; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
+  save(): void;
+}
+/** Thrown when a fight's lost in the middle of a scene: there's no rest of it. */
+export class Lost extends Error {}
+
+export class Cue {
+  constructor(readonly t: Theatre) {}
+  get g(): Game { return this.t.g; }
+  get f(): Field { return this.t.field(); }
+  /** Where he's standing. */
+  get at(): { x: number; z: number } { return this.f.pos; }
+  is(flag: string): boolean { return !!this.g.flags[flag]; }
+  set(...flags: string[]): void { for (const k of flags) this.g.flags[k] = true; }
+
+  say = (...lines: Line[]): Promise<void> => say(lines);
+  wait = sleep;
+  noise(n: Noise, rate = 1, vol = 1): void { noise(n, rate, vol); }
+  tune(t: Tune | null): void { if (t) play(t); else hush(); }
+  async pick(title: string, ...options: string[]): Promise<number> { return ask(title, options.map((text) => ({ text })), false); }
+
+  /** Everybody who's with you steps out from behind him, for a talk. */
+  async out(way: Way = 'n'): Promise<void> {
+    const { x, z } = this.at, side = way === 'n' || way === 's', spots = [[-1.35, 0.35], [1.35, 0.35], [-2.5, 0.75], [2.5, 0.75]];
+    const list = this.g.party.map((m) => m.id).filter((id) => id !== 'ultraguy');
+    this.f.face = way;
+    await Promise.all(list.map(async (id, i) => {
+      const [a, b] = spots[i], k = way === 's' ? -1 : 1;
+      if (id === 'pip') this.f.loose = true; else this.f.add(id, id, x, z + 0.02, way);
+      const to = side ? this.f.near_(x + a, z + b * k) : this.f.near_(x + (way === 'e' ? -b : b) * 1.6, z + a * 0.7);
+      await this.f.walk(id, to[0], to[1], 4);
+      this.f.turnTo(id, way);
+    }));
+  }
+  /** And back in. */
+  async in(): Promise<void> {
+    const { x, z } = this.at;
+    await Promise.all(this.g.party.filter((m) => m.id !== 'ultraguy').map(async ({ id }) => { if (!this.f.who(id)) return; await this.f.walk(id, x, z, 5); if (id !== 'pip') this.f.leave(id); }));
+    this.f.loose = false;
+  }
+  walk(id: string, x: number, z: number, speed = 3): Promise<void> { return this.f.walk(id, x, z, speed); }
+  face(id: string, way: Way): void { this.f.turnTo(id, way); }
+  add(id: string, who: string, x: number, z: number, way: Way = 's'): void { this.f.add(id, who, x, z, way); }
+  gone(id: string): void { this.f.leave(id); }
+  emote(id: string, what: string, ms = 900): Promise<void> { noise('select', what === '!' ? 1.6 : 1.1, 0.5); return this.f.emote(id, what, ms); }
+  /** The camera goes and looks at something. No arguments: back to him. */
+  look(x?: number, z?: number, near = 1): void { this.f.shot = x === undefined || z === undefined ? null : { x, z, near }; }
+  shake(k = 1): void { this.f.shake = Math.max(this.f.shake, k); }
+
+  /** NOW SERVING. */
+  async serving(n: string, ms = 1900): Promise<void> { noise('bell'); const w = el('serving', `<small>NOW SERVING</small>${n}`); await sleep(ms); w.remove(); }
+  /** The name of a chapter, on black. */
+  async card(over: string, name: string): Promise<void> {
+    await this.t.dark(700);
+    const w = el('crawl card', `<p>${over}</p><p class="big">${name}</p>`);
+    noise('bell', 0.6);
+    await sleep(3000);
+    w.remove();
+  }
+  async crawl(lines: readonly string[]): Promise<void> {
+    const c = el('crawl');
+    for (const l of lines) { const p = document.createElement('p'); p.textContent = l; c.append(p); await sleep(1900); }
+    await sleep(1400);
+    c.remove();
+  }
+  async got(text: string): Promise<void> { noise('pickup'); await say([['', text]]); }
+  async fight(...a: Parameters<Theatre['fight']>): Promise<void> { if (!(await this.t.fight(...a))) throw new Lost(); }
+}
+
+export type Scene = (c: Cue) => Promise<void>;
+/** Somewhere that starts something when you walk into it. */
+export interface Spot { map: string; x0: number; z0: number; x1: number; z1: number; when(f: Record<string, boolean>): boolean; run: Scene }
+export interface Chapter {
+  talk: Record<string, Scene>;
+  things?: Record<string, Scene>;
+  spots?: readonly Spot[];
+  /** On coming into a place. */
+  enter?: Record<string, Scene>;
+  chests: Record<string, { bag?: Partial<Game['bag']>; bolts?: number; note?: number; gear?: Game['gear'][number] }>;
+  /** What you're meant to be doing. The first that's true. */
+  goals: readonly (readonly [(f: Record<string, boolean>) => boolean, string])[];
+}
+/** Says the next of these each time you ask. */
+const said: Record<string, number> = {};
+export const chat = (id: string, of: readonly (readonly Line[])[]): Promise<void> => say(of[(said[id] = (said[id] ?? -1) + 1) % of.length]);

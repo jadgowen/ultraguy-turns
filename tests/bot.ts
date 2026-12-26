@@ -1,6 +1,6 @@
 // Somebody sensible, but not clever: heals when it's bad, waits when something's winding up, hits what's weak.
 import { Battle, type Command, type Unit } from '../src/game/battle';
-import { SKILLS, type FoeId } from '../src/game/data';
+import { SKILLS, type FoeId, type HeroId } from '../src/game/data';
 import { gain, newGame, rest, type Game } from '../src/game/party';
 
 export function rng(seed: number): () => number {
@@ -13,18 +13,20 @@ export function choose(b: Battle, u: Unit): Command {
   if (dead && has('jump')) return skill('jump', dead.id);
   if (dead && b.bag.fuse > 0) return { do: 'item', item: 'fuse', at: dead.id };
   if (them.some((t) => t.winding) && u.goes < 3) return { do: 'wait' };
-  if (worst.hp < worst.maxHp * 0.4) {
-    if (has('patch')) return skill('patch', worst.id);
-    if (has('repair')) return skill('repair', u.id);
-    if (b.bag.orange > 0) return { do: 'item', item: 'orange', at: worst.id };
+  if (dead && has('again')) return skill('again', u.id);
+  const many = us.filter((x) => x.hp < x.maxHp * 0.55).length > 1;
+  if (worst.hp < worst.maxHp * 0.42 || many) {
+    for (const s of many ? ['mend', 'boiler', 'repair', 'redraw', 'patch'] : ['redraw', 'patch', 'mend', 'repair', 'boiler']) if (has(s)) return skill(s, SKILLS[s as 'patch'].aim === 'ally' ? worst.id : u.id);
+    if (worst.hp < worst.maxHp * 0.42) for (const i of ['flask', 'orange'] as const) if (b.bag[i] > 0) return { do: 'item', item: i, at: worst.id };
   }
+  if (b.g.once >= 100 && us.length > 1 && them.some((t) => t.maxHp > 100)) return { do: 'once', at: them[0].id };
   const t = them.reduce((a, c) => (c.hp < a.hp ? c : a));
   const attacks = u.skills.filter((s) => SKILLS[s].power && u.en >= SKILLS[s].cost + 6 && (SKILLS[s].aim === 'foe' || them.length > 1));
   const good = attacks.find((s) => SKILLS[s].el && t.known.includes(SKILLS[s].el!));
   return skill(good && them[0].maxHp > 40 ? good : u.fight, t.id);
 }
-export function play(g: Game, foes: readonly FoeId[], rnd: () => number): { won: boolean; turns: number; b: Battle } {
-  const b = new Battle(g, foes, g.bag, rnd);
+export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: HeroId | null = null): { won: boolean; turns: number; b: Battle } {
+  const b = new Battle(g, foes, g.bag, rnd, rescue);
   let turns = 0;
   while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit)); turns++; }
   const won = b.over === 'won', w = b.finish();

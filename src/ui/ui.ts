@@ -42,7 +42,7 @@ export async function say(lines: readonly Line[]): Promise<void> {
   }
 }
 
-export interface Option { text: string; side?: string; no?: boolean }
+export interface Option { text: string; side?: string; no?: boolean; cls?: string }
 /** Up, down and pick one: -1 if you back out. `moved` hears what you're pointing at. */
 export function choose(into: HTMLElement, options: readonly Option[], o: { at?: number; moved?: (i: number) => void; back?: boolean; other?: (b: 'left' | 'right' | 'less' | 'more', i: number) => boolean | void } = {}): Promise<number> {
   const m = el('menu', '', into);
@@ -50,7 +50,7 @@ export function choose(into: HTMLElement, options: readonly Option[], o: { at?: 
   return new Promise((done) => {
     const btns = options.map((x, i) => {
       const b = document.createElement('button');
-      b.className = x.no ? 'no' : '';
+      b.className = `${x.no ? 'no' : ''} ${x.cls ?? ''}`;
       b.append(x.text);
       if (x.side !== undefined) { const s = document.createElement('small'); s.textContent = x.side; b.append(s); }
       b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && at !== i) to(i); });

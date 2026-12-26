@@ -1,6 +1,6 @@
 // Music that fades from one thing to the next, and noises. (All of it's from the 2D game, for now.)
-export type Tune = 'title' | 'shop' | 'canopy' | 'rpg' | 'finalboss' | 'jingle_victory' | 'memories';
-export type Noise = 'select' | 'hit' | 'hurt' | 'weakHit' | 'rpgHit' | 'rpgSpell' | 'shoot' | 'chargeShot' | 'zap' | 'flame' | 'freeze' | 'quake' | 'explode' | 'enemyDie' | 'die' | 'pickup' | 'door' | 'checkpoint' | 'whoosh' | 'deflect' | 'pip_chirp' | 'pip_trill' | 'powerUp' | 'powerDown' | 'punch' | 'clear' | 'glitch' | 'crumble';
+export type Tune = 'title' | 'shop' | 'canopy' | 'rpg' | 'finalboss' | 'jingle_victory' | 'memories' | 'glacier' | 'reef' | 'boss' | 'vault' | 'climb' | 'creator' | 'ending';
+export type Noise = 'select' | 'hit' | 'hurt' | 'weakHit' | 'rpgHit' | 'rpgSpell' | 'shoot' | 'chargeShot' | 'zap' | 'flame' | 'freeze' | 'quake' | 'explode' | 'enemyDie' | 'die' | 'pickup' | 'door' | 'checkpoint' | 'whoosh' | 'deflect' | 'pip_chirp' | 'pip_trill' | 'powerUp' | 'powerDown' | 'punch' | 'clear' | 'glitch' | 'crumble' | 'bell' | 'thorn' | 'splash' | 'cyclone' | 'wind' | 'laser' | 'victory';
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;
 let ctx: AudioContext | null = null, music: GainNode, noises: GainNode;
 let on = localStorage.getItem('ug-turns-sound') !== 'off';
@@ -32,6 +32,8 @@ export function play(name: Tune, loop = true): void {
     src.start(); now = { name, src, gain };
   }).catch(() => undefined);
 }
+/** Nothing playing, till something is. */
+export function hush(fade = 0.5): void { want = null; if (ctx && now) { now.gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 3); now.src.stop(ctx.currentTime + fade * 2); now = null; } }
 export function noise(n: Noise, rate = 1, vol = 1): void {
   if (!ctx) return;
   load(`sfx_${n}`).then((b) => { const s = ctx!.createBufferSource(), g = ctx!.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(noises); s.start(); }).catch(() => undefined);

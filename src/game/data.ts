@@ -12,10 +12,11 @@ export const EL_INFO: Record<El, { name: string; colour: string }> = {
   cut: { name: 'CUT', colour: '#ff9ad0' },
 };
 
-export type Aim = 'foe' | 'foes' | 'ally' | 'allies' | 'self' | 'fallen';
-/** How a skill's acted out (src/battleFx.ts). */
+/** `party` is everybody on your side, up or down. */
+export type Aim = 'foe' | 'foes' | 'ally' | 'allies' | 'party' | 'self' | 'fallen';
+/** How a skill's acted out (src/battleScene.ts). */
 export type Look = 'shot' | 'charge' | 'flame' | 'frost' | 'quake' | 'spanner' | 'turret' | 'oil' | 'heal' | 'zap' | 'storm' | 'barrier' | 'hurry' | 'snip' | 'crop' | 'delete' | 'look'
-  | 'bump' | 'spores' | 'dust' | 'ticket' | 'axe' | 'arm' | 'revolve' | 'hold' | 'stamp';
+  | 'bump' | 'spores' | 'dust' | 'ticket' | 'axe' | 'arm' | 'revolve' | 'hold' | 'stamp' | 'toll' | 'rewind' | 'peck' | 'wave' | 'cord' | 'ring' | 'cold' | 'case' | 'scribble' | 'rub' | 'ink' | 'copy';
 
 export interface Skill {
   name: string;
@@ -33,6 +34,8 @@ export interface Skill {
   revive?: boolean;
   /** Shoves whoever it hits back in the queue, weak to it or not. */
   shove?: number;
+  /** GOES for whoever it's on. */
+  gives?: number;
   /** Whoever it's on goes next. */
   hurry?: boolean;
   /** Hits taken at half, this many of them. */
@@ -53,12 +56,18 @@ const S = {
   flame: { name: 'FLAME BURST', text: "Magma's. Still warm.", aim: 'foe', look: 'flame', cost: 4, by: 'atk', el: 'fire', power: 1.7 },
   frost: { name: 'FROST SPIKE', text: "Frostline's. Shoves them back, weak to it or not.", aim: 'foe', look: 'frost', cost: 5, by: 'atk', el: 'frost', power: 1.4, shove: 1 },
   quake: { name: 'QUAKE WAVE', text: "Anvil's. Along the ground, and through everybody on it.", aim: 'foes', look: 'quake', cost: 8, by: 'atk', el: 'clang', power: 1.25, weight: 1.2 },
+  ring: { name: 'SPARK RING', text: "Volt's. Round and round, and then at them.", aim: 'foes', look: 'storm', cost: 10, by: 'atk', el: 'spark', power: 1.35 },
+  saw: { name: 'SAW BLADE', text: "Scrap's. Sharp all the way round.", aim: 'foe', look: 'snip', cost: 9, by: 'atk', el: 'cut', power: 2.3 },
+  ultra: { name: 'ULTRA BLAST', text: 'Everything he has got. He has got rather a lot.', aim: 'foe', look: 'charge', cost: 16, by: 'atk', el: 'shot', power: 3.6, weight: 1.5 },
   // RIVET
   spanner: { name: 'FIGHT', text: 'A spanner, applied firmly.', aim: 'foe', look: 'spanner', cost: 0, by: 'atk', el: 'clang', power: 1 },
   look: { name: 'LOOK IT OVER', text: 'Finds every weak spot. Leaves them open for 2 turns.', aim: 'foe', look: 'look', cost: 2, scan: true, expose: 2, weight: 0.6 },
   turret: { name: 'PUT UP A TURRET', text: 'Fires after each of RIVET’S turns. Three at most.', aim: 'self', look: 'turret', cost: 5, turret: 1 },
   patch: { name: 'PATCH UP', text: 'Good as new. Nearly new.', aim: 'ally', look: 'heal', cost: 4, by: 'mag', heal: 3 },
   oil: { name: 'OIL SLICK', text: 'Everybody over there loses a place in the queue.', aim: 'foes', look: 'oil', cost: 6, by: 'mag', power: 0.5, shove: 1 },
+  boiler: { name: 'KETTLE', text: 'Tea for everybody. Mends a good bit.', aim: 'allies', look: 'heal', cost: 10, by: 'mag', heal: 2.6 },
+  torch: { name: 'BLOWTORCH', text: 'Mind your eyebrows.', aim: 'foe', look: 'flame', cost: 7, by: 'atk', el: 'fire', power: 2.1 },
+  wallop: { name: 'PERCUSSIVE MAINTENANCE', text: 'Hits it till it works. Or until it stops.', aim: 'foe', look: 'spanner', cost: 12, by: 'atk', el: 'clang', power: 3.1, weight: 1.35 },
   // PIP
   zap: { name: 'FIGHT', text: 'bzzt.', aim: 'foe', look: 'zap', cost: 0, by: 'mag', el: 'spark', power: 0.75, weight: 0.85 },
   repair: { name: 'REPAIR', text: 'Mends everybody a bit.', aim: 'allies', look: 'heal', cost: 6, by: 'mag', heal: 1.7 },
@@ -66,11 +75,20 @@ const S = {
   barrier: { name: 'BARRIER', text: 'The next 2 hits on everybody are halved.', aim: 'allies', look: 'barrier', cost: 6, barrier: 2 },
   jump: { name: 'JUMP LEAD', text: 'Gets somebody back up.', aim: 'fallen', look: 'heal', cost: 8, by: 'mag', revive: true, heal: 3 },
   storm: { name: 'BIG BZZT', text: 'It has been saving this.', aim: 'foes', look: 'storm', cost: 9, by: 'mag', el: 'spark', power: 1.35, weight: 1.2 },
+  mend: { name: 'BIG REPAIR', text: 'Mends everybody a lot. It hums while it does it.', aim: 'allies', look: 'heal', cost: 14, by: 'mag', heal: 3.2 },
   // CULL
   snip: { name: 'FIGHT', text: 'A PENCIL. IT IS SHARP.', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 1 },
   crop: { name: 'CROP', text: 'TRIMS THE EDGES. ALL OF THEM.', aim: 'foes', look: 'crop', cost: 6, by: 'mag', el: 'cut', power: 0.95 },
   seen: { name: 'I SEE YOU', text: 'IT IS SEEN. IT TAKES HALF AS MUCH AGAIN, FOR 3 TURNS.', aim: 'foe', look: 'look', cost: 3, expose: 3, scan: true, weight: 0.7 },
   delete: { name: 'DELETE', text: 'I AM TRYING TO GIVE IT UP.', aim: 'foe', look: 'delete', cost: 9, by: 'mag', el: 'cut', power: 2.3, weight: 1.4 },
+  redraw: { name: 'REDRAW', text: 'I HAVE BEEN PRACTISING. PUTS SOMEBODY BACK HOW THEY WERE.', aim: 'ally', look: 'rewind', cost: 8, by: 'mag', heal: 4.5 },
+  // TOCK
+  toll: { name: 'FIGHT', text: 'A small hammer. A big bong.', aim: 'foe', look: 'toll', cost: 0, by: 'atk', el: 'clang', power: 0.9 },
+  hangon: { name: 'HANG ON A MINUTE', text: 'One of them waits. A good long while.', aim: 'foe', look: 'ring', cost: 6, shove: 3, weight: 0.8 },
+  catchup: { name: 'CATCH UP', text: 'Somebody goes next, with a GO in hand.', aim: 'ally', look: 'hurry', cost: 7, hurry: true, gives: 1, weight: 0.7 },
+  frostbite: { name: 'COLD SNAP', text: 'He was stood out in the snow a long time.', aim: 'foes', look: 'cold', cost: 8, by: 'mag', el: 'frost', power: 1.2 },
+  again: { name: 'FROM THE TOP', text: 'Winds everybody back to a bit ago. Gets up anybody down.', aim: 'party', look: 'rewind', cost: 14, by: 'mag', heal: 2.2, revive: true, weight: 1.3 },
+  strike: { name: 'STRIKE TWELVE', text: 'Bong. Bong. Bong. Bong. (And so on.)', aim: 'foe', look: 'toll', cost: 12, by: 'atk', el: 'clang', power: 3, weight: 1.5 },
 
   // What foes do
   bump: { name: 'BUMP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1 },
@@ -91,32 +109,47 @@ const S = {
 export type SkillId = keyof typeof S;
 export const SKILLS: Record<SkillId, Skill> = S;
 
-export const HERO_IDS = ['ultraguy', 'rivet', 'pip', 'cull'] as const;
+export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock'] as const;
 export type HeroId = (typeof HERO_IDS)[number];
 export interface Stats { hp: number; en: number; atk: number; mag: number; def: number; spd: number }
 export interface HeroDef { name: string; job: string; base: Stats; grow: Stats; fight: SkillId; learns: readonly (readonly [number, SkillId])[]; colour: string }
 export const HEROES: Record<HeroId, HeroDef> = {
-  ultraguy: { name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [1, 'flame'], [3, 'frost'], [5, 'quake']] },
-  rivet: { name: 'RIVET', job: 'Fixes things', colour: '#4ab8a8', base: { hp: 74, en: 16, atk: 12, mag: 9, def: 9, spd: 8 }, grow: { hp: 10, en: 3, atk: 1.7, mag: 1.3, def: 1.4, spd: 0.3 }, fight: 'spanner', learns: [[1, 'look'], [1, 'patch'], [2, 'turret'], [4, 'oil']] },
-  pip: { name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [2, 'bwee'], [3, 'barrier'], [4, 'jump'], [5, 'storm']] },
-  cull: { name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [4, 'delete']] },
+  ultraguy: { name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [2, 'flame'], [4, 'frost'], [6, 'quake'], [10, 'ring'], [14, 'saw'], [19, 'ultra']] },
+  rivet: { name: 'RIVET', job: 'Fixes things', colour: '#4ab8a8', base: { hp: 74, en: 16, atk: 12, mag: 9, def: 9, spd: 8 }, grow: { hp: 10, en: 3, atk: 1.7, mag: 1.3, def: 1.4, spd: 0.3 }, fight: 'spanner', learns: [[1, 'look'], [1, 'patch'], [5, 'turret'], [7, 'oil'], [11, 'torch'], [15, 'boiler'], [18, 'wallop']] },
+  pip: { name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [3, 'bwee'], [5, 'barrier'], [6, 'jump'], [8, 'storm'], [16, 'mend']] },
+  cull: { name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw']] },
+  tock: { name: 'TOCK', job: 'Nearly there', colour: '#f0c050', base: { hp: 56, en: 24, atk: 11, mag: 12, def: 7, spd: 11 }, grow: { hp: 7.5, en: 3.6, atk: 1.7, mag: 1.7, def: 1, spd: 0.45 }, fight: 'toll', learns: [[1, 'hangon'], [1, 'frostbite'], [12, 'catchup'], [15, 'again'], [18, 'strike']] },
 };
 
 export const ITEMS = {
   orange: { name: 'ORANGE', text: 'Mends one of you for 50.', price: 15, aim: 'ally', heal: 50 },
   crisps: { name: 'CRISPS', text: 'Gives one of you back 15 EN.', price: 25, aim: 'ally', en: 15 },
+  flask: { name: 'FLASK OF TEA', text: 'Mends one of you for 160. Still hot.', price: 60, aim: 'ally', heal: 160 },
+  battery: { name: 'BATTERY', text: 'Gives one of you back 45 EN.', price: 80, aim: 'ally', en: 45 },
   fuse: { name: 'SPARE FUSE', text: 'Gets one of you back up, half mended.', price: 40, aim: 'fallen', revive: 0.5 },
 } as const satisfies Record<string, { name: string; text: string; price: number; aim: Aim; heal?: number; en?: number; revive?: number }>;
 export type ItemId = keyof typeof ITEMS;
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 
-/** Things you buy once, and keep. */
+/** Things you buy once, and keep. `ch`: which chapter's shop has them. */
 export const GEAR = {
-  barrel: { name: 'WIDER BARREL', text: 'ULTRAGUY: 4 more ATTACK.', price: 90, who: 'ultraguy', stat: 'atk', n: 4 },
-  belt: { name: 'BIGGER BELT', text: 'RIVET: 5 more DEFENCE.', price: 80, who: 'rivet', stat: 'def', n: 5 },
-  fin: { name: 'SPARE FIN', text: 'PIP: 3 more SPEED.', price: 80, who: 'pip', stat: 'spd', n: 3 },
-  pencil: { name: '2B PENCIL', text: 'CULL: 4 more MAGIC. Or not 2B.', price: 90, who: 'cull', stat: 'mag', n: 4 },
-} as const satisfies Record<string, { name: string; text: string; price: number; who: HeroId; stat: keyof Stats; n: number }>;
+  barrel: { name: 'WIDER BARREL', text: 'ULTRAGUY: 4 more ATTACK.', price: 60, who: 'ultraguy', stat: 'atk', n: 4, ch: 1 },
+  boots: { name: 'STEEL TOECAPS', text: 'ULTRAGUY: 4 more DEFENCE.', price: 45, who: 'ultraguy', stat: 'def', n: 4, ch: 1 },
+  fin: { name: 'SPARE FIN', text: 'PIP: 3 more SPEED.', price: 70, who: 'pip', stat: 'spd', n: 3, ch: 1 },
+  spanner2: { name: 'THE GOOD SPANNER', text: 'RIVET: 6 more ATTACK.', price: 140, who: 'rivet', stat: 'atk', n: 6, ch: 2 },
+  mac: { name: 'YELLOW MAC', text: 'ULTRAGUY: 6 more DEFENCE. It suits him.', price: 130, who: 'ultraguy', stat: 'def', n: 6, ch: 2 },
+  bulb: { name: 'BRIGHTER BULB', text: 'PIP: 6 more MAGIC.', price: 150, who: 'pip', stat: 'mag', n: 6, ch: 2 },
+  pencil: { name: '2B PENCIL', text: 'CULL: 6 more MAGIC. Or not 2B.', price: 150, who: 'cull', stat: 'mag', n: 6, ch: 2 },
+  belt: { name: 'BIGGER BELT', text: 'RIVET: 8 more DEFENCE.', price: 240, who: 'rivet', stat: 'def', n: 8, ch: 3 },
+  coil: { name: 'SPARE COIL', text: 'ULTRAGUY: 9 more ATTACK.', price: 280, who: 'ultraguy', stat: 'atk', n: 9, ch: 3 },
+  scarf: { name: 'LONG SCARF', text: 'CULL: 8 more DEFENCE. IT IS WARM. I DID NOT KNOW.', price: 230, who: 'cull', stat: 'def', n: 8, ch: 3 },
+  hammer: { name: 'BIGGER HAMMER', text: 'TOCK: 8 more ATTACK.', price: 260, who: 'tock', stat: 'atk', n: 8, ch: 3 },
+  bubble: { name: 'BUBBLE WRAP', text: 'PIP: 10 more DEFENCE. It keeps popping it.', price: 380, who: 'pip', stat: 'def', n: 10, ch: 4 },
+  heart: { name: 'SPARE HEART', text: 'ULTRAGUY: 60 more life.', price: 420, who: 'ultraguy', stat: 'hp', n: 60, ch: 4 },
+  apron: { name: 'LEAD APRON', text: 'RIVET: 70 more life.', price: 400, who: 'rivet', stat: 'hp', n: 70, ch: 4 },
+  ink: { name: 'INDIA INK', text: 'CULL: 12 more MAGIC.', price: 440, who: 'cull', stat: 'mag', n: 12, ch: 4 },
+  spring: { name: 'NEW MAINSPRING', text: 'TOCK: 4 more SPEED. Nearly on time.', price: 430, who: 'tock', stat: 'spd', n: 4, ch: 4 },
+} as const satisfies Record<string, { name: string; text: string; price: number; who: HeroId; stat: keyof Stats; n: number; ch: number }>;
 export type GearId = keyof typeof GEAR;
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 
@@ -127,25 +160,36 @@ export interface FoeDef {
   /** Weak hits it takes before it loses its place. */
   grip: number;
   moves: readonly (readonly [SkillId, number])[];
+  /** What a boss does instead, once it's half way down. */
+  later?: readonly (readonly [SkillId, number])[];
   xp: number;
   bolts: number;
   drop?: readonly [ItemId, number];
   /** Off the ground. */
   flies?: boolean;
+  /** Won't let you run, digs in at half life, and gets harder to shift. */
   boss?: boolean;
+  /** What it says at half life. */
+  cry?: string;
+  size?: number;
 }
 const F = {
-  mossback: { name: 'MOSSBACK', stats: { hp: 46, atk: 14, mag: 12, def: 9, spd: 6 }, weak: ['fire', 'clang'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 12, bolts: 9, drop: ['orange', 0.25] },
-  moth: { name: 'PAPER MOTH', stats: { hp: 27, atk: 14, mag: 11, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 3]], xp: 8, bolts: 6, flies: true },
-  stump: { name: 'OLD GRUDGE', stats: { hp: 60, atk: 18, mag: 10, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 4], ['root', 2]], xp: 16, bolts: 12, drop: ['crisps', 0.2] },
-  tout: { name: 'TICKET TOUT', stats: { hp: 36, atk: 13, mag: 15, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 14, bolts: 22, drop: ['fuse', 0.12] },
-  turnstile: { name: 'TURNSTILE', stats: { hp: 820, atk: 34, mag: 16, def: 13, spd: 14 }, weak: ['clang', 'spark', 'frost'], grip: 6, moves: [['arm', 4], ['stamp', 4], ['hold', 3]], xp: 160, bolts: 150, boss: true },
+  // ONE: the wood
+  bud: { name: 'LATE BLOOMER', stats: { hp: 26, atk: 13, mag: 8, def: 4, spd: 8 }, weak: ['fire', 'shot'], grip: 2, moves: [['bump', 6], ['spores', 1]], xp: 7, bolts: 6, drop: ['orange', 0.2] },
+  mossback: { name: 'MOSSBACK', stats: { hp: 50, atk: 18, mag: 15, def: 9, spd: 6 }, weak: ['fire', 'spark'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 14, bolts: 9, drop: ['orange', 0.25] },
+  moth: { name: 'PAPER MOTH', stats: { hp: 28, atk: 15, mag: 12, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 2]], xp: 9, bolts: 6, flies: true },
+  stump: { name: 'OLD GRUDGE', stats: { hp: 66, atk: 21, mag: 12, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 3], ['root', 2]], xp: 19, bolts: 12, drop: ['crisps', 0.2] },
+  tout: { name: 'TICKET TOUT', stats: { hp: 42, atk: 16, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 15, bolts: 20, drop: ['fuse', 0.12] },
+  headtout: { name: 'HEAD TOUT', stats: { hp: 180, atk: 20, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 45, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
+  turnstile: { name: 'TURNSTILE', stats: { hp: 780, atk: 36, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 4], ['stamp', 3], ['hold', 4]], xp: 160, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;
 
-/** Who turns up together, by how far in you are. */
-export const PACKS: Record<'near' | 'deep', readonly (readonly FoeId[])[]> = {
-  near: [['moth', 'moth'], ['mossback'], ['mossback', 'moth'], ['tout'], ['moth', 'moth', 'moth']],
-  deep: [['stump', 'moth'], ['tout', 'mossback'], ['stump', 'tout'], ['mossback', 'mossback'], ['tout', 'moth', 'moth'], ['stump', 'stump']],
-};
+/** Who turns up together, by where you are. */
+export const PACKS = {
+  edge: [['bud'], ['moth'], ['bud', 'bud'], ['bud', 'moth']],
+  near: [['moth', 'moth'], ['mossback'], ['bud', 'moth'], ['tout'], ['mossback', 'bud']],
+  deep: [['stump', 'moth'], ['tout', 'bud'], ['stump'], ['mossback', 'moth'], ['tout', 'moth'], ['mossback', 'bud', 'bud']],
+} satisfies Record<string, readonly (readonly FoeId[])[]>;
+export type PackId = keyof typeof PACKS;

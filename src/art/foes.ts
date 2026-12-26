@@ -9,7 +9,36 @@ const EYE: Ramp = ['#fff8c0', '#ffe14a', '#ffc040', '#ff9a20'], FLAME: Ramp = ['
 type D = (p: Pix, pose: string, y: number) => void;
 const foe = (w: number, h: number, d: D) => (): Sheet => sheet(w, h, Object.fromEntries(['idle0', 'idle1', 'attack', 'hurt'].map((pose) => [pose, (p: Pix) => { d(p, pose, pose === 'idle1' ? 1 : 0); p.outline(); }])));
 
+const touter = (coat: Ramp, hat: boolean) => foe(40, 52, (p, pose, y0) => {
+  const y = y0 + 8, x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0;
+  p.part(ell(14, 49, 4, 2.6), BARK).part(ell(24, 49, 4, 2.6), BARK);
+  p.part(poly([5 + x, 48], [10 + x, 18 + y], [26 + x, 18 + y], [32 + x, 48]), coat);
+  // The bag
+  p.part(box(3 + x, 26 + y, 13 + x, 37 + y, 2), BARK).px(6 + x, 30 + y, '#f0c050', 3, 3);
+  p.part(poly([6 + x, 21 + y], [12 + x, 3 + y], [20 + x, 1 + y], [30 + x, 12 + y], [29 + x, 22 + y]), coat).part(ell(21 + x, 15 + y, 7.4, 6.8), ['#1c1230', '#140c24', '#100a1e', '#100a1e']);
+  if (hat) p.part(box(11 + x, -6 + y, 25 + x, 5 + y, 1), IRON).part(box(7 + x, 4 + y, 30 + x, 7 + y, 1), IRON).px(11 + x, 1 + y, '#e8505a', 15, 2).part(poly([20 + x, -3 + y], [27 + x, -7 + y], [28 + x, -2 + y], [21 + x, 2 + y]), PAPER);
+  if (pose === 'hurt') p.px(17 + x, 15 + y, '#ffc040', 3, 1, true).px(24 + x, 15 + y, '#ffc040', 3, 1, true);
+  else p.part(ell(18.5 + x, 14.5 + y, 2.2, 2.6), EYE, { glow: true, line: false }).part(ell(25 + x, 14.5 + y, 2, 2.4), EYE, { glow: true, line: false });
+  // Tickets, all of them for later
+  const hx = pose === 'attack' ? 35 : 32, hy = pose === 'attack' ? 22 : 27;
+  for (let i = 0; i < 3; i++) p.part(poly([hx - 3 + i * 2, hy + y], [hx - 4 + i * 4, hy - 9 + y + i], [hx + i * 4, hy - 9 + y + i], [hx + i * 2, hy + 1 + y]), i % 2 ? PAPER : ['#ffe0a0', '#ffc860', '#e09830', '#a86820']);
+  p.part(cap(26 + x, 25 + y, hx - 1, hy + 1 + y, 3, 2.2), coat).part(ell(hx, hy + 1 + y, 2.2), BARK);
+});
+
 export const FOE_ART: Record<FoeId, () => Sheet> = {
+  bud: foe(30, 34, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, open = pose === 'attack';
+    // Two leaves to stand on, a stalk, and a flower that won't come out till it's told
+    p.part(ell(9, 31, 7, 2.6), MOSS).part(ell(20, 31, 7, 2.6), MOSS).part(cap(14, 31, 14 + x, 20 + y, 2.2, 1.6), MOSS);
+    p.part(poly([14 + x, 24 + y], [5 + x, 18 + y], [4 + x, 24 + y]), MOSS).part(poly([14 + x, 25 + y], [24 + x, 20 + y], [24 + x, 26 + y]), MOSS);
+    const P: Ramp = ['#ffd8f0', '#f08ac0', '#b84a90', '#6e2a60'];
+    if (open) for (const a of [-2.6, -1.9, -1.2, -0.5, 0.2]) p.part(ell(15 + x + Math.cos(a) * 9, 12 + y + Math.sin(a) * 8, 4.6), P);
+    p.part(poly([15 + x, 1 + y], [24 + x, 12 + y], [21 + x, 20 + y], [9 + x, 20 + y], [6 + x, 12 + y]), P).line(15 + x, 3 + y, 12 + x, 17 + y, '#6e2a60').line(16 + x, 4 + y, 19 + x, 16 + y, '#b84a90');
+    p.part(poly([6 + x, 14 + y], [10 + x, 21 + y], [15 + x, 17 + y], [20 + x, 21 + y], [24 + x, 14 + y], [21 + x, 23 + y], [9 + x, 23 + y]), MOSS);
+    if (pose === 'hurt') p.px(14 + x, 13 + y, K, 3, 1).px(19 + x, 13 + y, K, 3, 1); else p.part(ell(16 + x, 13 + y, 1.7, 2.1), EYE, { glow: true }).part(ell(20.6 + x, 13 + y, 1.5, 2), EYE, { glow: true });
+  }),
+  headtout: touter(['#ff9aa8', '#c83a58', '#80203c', '#4a1028'], true),
+
   mossback: foe(56, 40, (p, pose, y) => {
     const out = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0;
     for (const x of [14, 34]) p.part(box(x, 28, x + 8, 39, 2.5), STONE, { shade: 0.15 });
@@ -50,20 +79,7 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     p.part(cap(36 + x, 31 + y, 44 + x, pose === 'attack' ? 20 : 38 + y, 3, 2.2), BARK);
     p.part(ell(9 + x, 24 + y, 3, 2), MOSS).part(ell(37 + x, 24 + y, 3, 1.8), MOSS);
   }),
-  tout: foe(40, 44, (p, pose, y) => {
-    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0;
-    p.part(ell(14, 41, 4, 2.6), BARK).part(ell(24, 41, 4, 2.6), BARK);
-    p.part(poly([5 + x, 40], [10 + x, 18 + y], [26 + x, 18 + y], [32 + x, 40]), CLOAK);
-    // The bag
-    p.part(box(3 + x, 26 + y, 13 + x, 37 + y, 2), BARK).px(6 + x, 30 + y, '#f0c050', 3, 3);
-    p.part(poly([6 + x, 21 + y], [12 + x, 3 + y], [20 + x, 1 + y], [30 + x, 12 + y], [29 + x, 22 + y]), CLOAK).part(ell(21 + x, 15 + y, 7.4, 6.8), ['#1c1230', '#140c24', '#100a1e', '#100a1e']);
-    if (pose === 'hurt') p.px(17 + x, 15 + y, '#ffc040', 3, 1, true).px(24 + x, 15 + y, '#ffc040', 3, 1, true);
-    else p.part(ell(18.5 + x, 14.5 + y, 2.2, 2.6), EYE, { glow: true, line: false }).part(ell(25 + x, 14.5 + y, 2, 2.4), EYE, { glow: true, line: false });
-    // Tickets, all of them for later
-    const hx = pose === 'attack' ? 35 : 32, hy = pose === 'attack' ? 22 : 27;
-    for (let i = 0; i < 3; i++) p.part(poly([hx - 3 + i * 2, hy + y], [hx - 4 + i * 4, hy - 9 + y + i], [hx + i * 4, hy - 9 + y + i], [hx + i * 2, hy + 1 + y]), i % 2 ? PAPER : ['#ffe0a0', '#ffc860', '#e09830', '#a86820']);
-    p.part(cap(26 + x, 25 + y, hx - 1, hy + 1 + y, 3, 2.2), CLOAK).part(ell(hx, hy + 1 + y, 2.2), BARK);
-  }),
+  tout: touter(CLOAK, false),
   turnstile: foe(104, 96, (p, pose, y) => {
     const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0;
     const arm = (a: number, far: boolean) => { const cx = 56 + x, cy = 50 + y, r = 34, ex = cx + Math.cos(a) * r * 1.25, ey = cy + Math.sin(a) * r * 0.8; p.part(cap(cx, cy, ex, ey, 3.4), far ? IRON : BRASS).part(ell(ex, ey, 5), far ? BRASS : REDS); };

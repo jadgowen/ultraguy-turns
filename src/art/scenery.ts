@@ -62,6 +62,10 @@ export const bits = (): Sheet => sheet(32, 48, {
   barrel: (p) => { p.part(box(7, 28, 25, 48, 4), ['#e8b888', '#b07848', '#7e4e30', '#4a2c20']).px(8, 33, '#55607a', 17, 2).px(8, 42, '#55607a', 17, 2).part(ell(16, 30, 8, 2.4), ['#c89060', '#a87048', '#7e4e30', '#4a2c20']).outline(); },
   crate: (p) => { p.part(box(5, 28, 27, 48, 0.5), ['#f0c890', '#c89058', '#98643a', '#5e3a24']).line(6, 47, 26, 29, '#5e3a24').line(6, 29, 26, 47, '#5e3a24').px(5, 28, '#f0c890', 22, 1).outline(); },
   fire0: (p) => fire(p, 0), fire1: (p) => fire(p, 1), fire2: (p) => fire(p, 2),
+  ghost: (p) => { for (const [a, b, c, d] of [[8, 14, 16, 6], [16, 6, 24, 14], [24, 14, 24, 47], [24, 47, 8, 47], [8, 47, 8, 14]]) p.line(a, b, c, d, '#a8b0d0'); p.px(12, 20, '#a8b0d0', 2, 3).px(18, 20, '#a8b0d0', 2, 3); },
+  phone: (p) => { const R: Ramp = ['#ffa090', '#e0383c', '#a82030', '#641420']; p.part(box(5, 3, 27, 48, 1.5), R).part(box(3, 1, 29, 7, 2), R).px(8, 3, '#fff1d0', 16, 2, true); for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) p.px(8 + i * 6, 10 + j * 8, '#ffe8a0', 4, 6, true); p.px(15, 24, '#1a1428', 3, 8).outline(); },
+  bench: (p) => { p.part(box(2, 30, 30, 34, 0.5), TRUNK.gold).part(box(1, 37, 31, 41, 0.5), TRUNK.gold).px(4, 41, '#24263c', 2, 7).px(26, 41, '#24263c', 2, 7).outline(); },
+  post: (p) => { p.part(box(13, 20, 19, 48, 1), TRUNK.deep).part(ell(16, 21, 4.4, 2.4), TRUNK.deep).part(cap(11, 30, 21, 32, 1.5), ['#fff0d0', '#d8c098', '#a08860', '#6a5438']).outline(); },
   ticket: (p) => { p.part(box(6, 30, 26, 44, 1), ['#ffffff', '#fff1d0', '#f0d8a0', '#c8a060'], { glow: true }).px(9, 33, '#b02838', 14, 2).px(12, 37, '#1a1428', 2, 5).px(16, 37, '#1a1428', 2, 5).px(20, 37, '#1a1428', 1, 5).outline(); },
 });
 function fire(p: Pix, k: number): void {

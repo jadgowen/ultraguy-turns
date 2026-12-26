@@ -2,13 +2,18 @@
 const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, on = new Set();
 const key = (b, d) => { if (d === on.has(b)) return; d ? on.add(b) : on.delete(b); dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: K[b] })); };
 const stop = () => ['up', 'down', 'left', 'right'].forEach((b) => key(b, false));
-const zz = (ms) => new Promise((r) => setTimeout(r, ms));
+const zz = window.zz = (ms) => new Promise((r) => setTimeout(r, ms));
+while (!window.ug || !document.querySelector('.title .pick button, .pick button') && !ug.field?.free && !ug.fight) await zz(100);
+await zz(900);
+/** Waits for something, for so long. */
+window.till = async (f, ms = 20000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await zz(50); return !!f(); };
 window.L = []; const log = (s) => { if (L.at(-1) !== s) L.push(s); };
 addEventListener('error', (e) => log('ERR ' + e.message)); addEventListener('unhandledrejection', (e) => log('REJ ' + (e.reason?.stack ?? e.reason)));
 setInterval(() => window.ug && ug.tick(performance.now()), 33);
 let n = 0;
 // Fights: hit whatever's first, wait now and then; mend when low
 setInterval(() => { if (!window.ug || window.hold) return;
+  if (window.easy && ug.fight) for (const u of ug.fight.b.units) if (u.side === 'us' && u.hp > 0) { u.hp = u.maxHp; u.en = u.maxEn; }
   const f = ug.fight, t = document.querySelector('.talk'), s = document.querySelector('.spoils');
   if (t) { log(t.innerText.replace(/\s+/g, ' ').slice(0, 90)); ug.press('ok'); return; }
   if (s) { log(s.innerText.replace(/\s+/g, ' ')); ug.press('ok'); return; }
