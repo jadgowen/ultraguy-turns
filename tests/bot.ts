@@ -1,6 +1,7 @@
 // Somebody sensible, but not clever: heals when it's bad, waits when something's winding up, hits what's weak.
 import { Battle, type Command, type Unit } from '../src/game/battle';
 import { FOES, SKILLS, type FoeId, type HeroId } from '../src/game/data';
+import { KNACK, type Timing } from '../src/game/timing';
 import { gain, newGame, rest, type Game } from '../src/game/party';
 
 export function rng(seed: number): () => number {
@@ -26,10 +27,20 @@ export function choose(b: Battle, u: Unit): Command {
   const good = attacks.find((s) => SKILLS[s].el && t.known.includes(SKILLS[s].el!));
   return skill(good && them[0].maxHp > 40 ? good : u.fight, t.id);
 }
-export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = []): { won: boolean; turns: number; b: Battle } {
+/** How good its hands are: how often it pushes in, how often it dodges when it doesn't, and how it does with its own. */
+export const HANDS = { none: null, auto: { push: 0, dodge: 1, well: [0, 0, 1, 0] }, some: { push: 0.15, dodge: 0.55, well: [0.25, 0.3, 0.3, 0.15] }, good: { push: 0.6, dodge: 0.85, well: [0.03, 0.07, 0.25, 0.65] } } as const;
+export type Hands = keyof typeof HANDS;
+function hands(u: Unit, h: Hands, rnd: () => number): Timing {
+  const o = HANDS[h];
+  if (!o) return {};
+  if (u.side === 'them') return { guard: rnd() < o.push ? 'push' : rnd() < o.dodge ? 'dodge' : null };
+  let r = rnd();
+  return KNACK.includes(u.key as HeroId) ? { well: o.well.findIndex((w) => (r -= w) <= 0) } : {};
+}
+export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = [], h: Hands = 'none'): { won: boolean; turns: number; b: Battle } {
   const b = new Battle(g, foes, g.bag, rnd, rescue);
   let turns = 0;
-  while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit)); turns++; }
+  while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit), b.timed ? hands(unit, h, rnd) : {}); turns++; }
   const won = b.over === 'won', w = b.finish();
   if (won) { gain(g, w.xp); g.bolts += w.bolts; for (const i of w.found) g.bag[i]++; }
   return { won, turns, b };

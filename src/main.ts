@@ -9,13 +9,14 @@ import { Field } from './field';
 import { FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, SKILLS, type FoeId, type HeroId, type ItemId } from './game/data';
 import { getMap, hasMap } from './game/maps';
 import { gain, join, level, newGame, rest, skillsOf, stats, xpFor, type Game } from './game/party';
-import { listen, pollPad, press, touch, touchPads } from './input';
+import { lift, listen, pollPad, press, touch, touchPads } from './input';
 import { GRADES, Stage } from './render/stage';
 import { load, save } from './save';
 import { hush, noise, play, soundOn, toggleSound, type Tune } from './sound';
 import { CHESTS, ENTER, NOTES, SPOTS, TALK, THINGS, goal } from './story';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { CRAWL, opening } from './story/one';
+import { helpName, moreHelp } from './ui/knack';
 import { VOICES, anyKey, ask, choose, el, face, place, say, sleep, toast } from './ui/ui';
 
 const stage = new Stage(document.getElementById('stage')!);
@@ -198,8 +199,8 @@ async function menu(): Promise<void> {
   show();
   let at = 0, quit = false;
   for (;;) {
-    at = await choose(left, [{ text: 'ITEM' }, { text: 'NOTES', no: !g.notes.length }, { text: 'SAVE' }, { text: soundOn() ? 'SOUND: ON' : 'SOUND: OFF' }, { text: 'TITLE' }, { text: 'CLOSE' }], { at });
-    if (at < 0 || at === 5) break;
+    at = await choose(left, [{ text: 'ITEM' }, { text: 'NOTES', no: !g.notes.length }, { text: 'SAVE' }, { text: soundOn() ? 'SOUND: ON' : 'SOUND: OFF' }, { text: `TIMING: ${helpName()}` }, { text: 'TITLE' }, { text: 'CLOSE' }], { at });
+    if (at < 0 || at === 6) break;
     if (at === 0) {
       const have = (['orange', 'flask', 'crisps', 'battery'] as const).filter((x) => g.bag[x] > 0);
       if (!have.length) { toast('Nothing in the bag.'); continue; }
@@ -215,7 +216,8 @@ async function menu(): Promise<void> {
     } else if (at === 1) { const i = await choose(left, g.notes.map((n) => ({ text: NOTES[n].name }))); if (i >= 0) await note(g.notes[i]); }
     else if (at === 2) { field.keep(); save(g); noise('checkpoint'); toast('Saved.'); }
     else if (at === 3) toggleSound();
-    else if (at === 4) { field.keep(); save(g); quit = true; break; }
+    else if (at === 4) moreHelp();
+    else if (at === 5) { field.keep(); save(g); quit = true; break; }
   }
   w.remove();
   if (quit) { await dark(); void title(); return; }
@@ -287,5 +289,5 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   enter(map, +x, +z, 'n'); stage.fade = 0;
   if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'rpg', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
-if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, tick } });
+if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick } });
 requestAnimationFrame(frame);

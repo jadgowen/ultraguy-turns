@@ -5,17 +5,27 @@ import { Battle, type Command, type Event, type Unit } from './game/battle';
 import { EL_INFO, FOES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, SKILLS, type El, type FoeId, type HeroId, type Look, type SkillId } from './game/data';
 import { getMap } from './game/maps';
 import { gain, type Game } from './game/party';
-import { listen } from './input';
+import { KNACK, LEAD, type Timing } from './game/timing';
+import { listen, touch } from './input';
 import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
+import { blows, clearRings, drawRings, guard, helped, hold, tune } from './ui/knack';
 import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
 const ICON: Record<El, string> = { shot: '•', clang: '⚒', spark: '⚡', fire: '♨', frost: '❄', cut: '✂' };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; lift?: number }
+interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
+
+const press = touch ? 'Tap anywhere' : 'Press ENTER';
+const TEACH: Record<string, readonly Line[]> = {
+  guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
+  ultraguy: [['', touch ? 'Put a thumb down, anywhere, and hold it. Let go as the ring shuts, and it’s a better shot.' : 'Hold ENTER down. Let go as the ring shuts, and it’s a better shot.'], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
+  pip: [['pip', 'bwee, bwee, bwee.'], ['', `PIP says it. Then you say it back: ${touch ? 'tap' : 'ENTER'}, three times, with the same gaps.`]],
+  rivet: [['rivet', 'Three good ones with the hammer, love. Each a bit sooner than the last.'], ['', `${press} each time the ring shuts. Get all three, and it knocks off one more bit of GRIP.`]],
+};
 
 export class BattleScene {
   readonly world: World;
@@ -35,6 +45,8 @@ export class BattleScene {
   private now: SkillId | null = null;
   private up: string | null = null;
   private pointing: string[] = [];
+  /** When somebody last pushed in. */
+  private barged = -1e9;
   private readonly pics = new Map<string, HTMLCanvasElement>();
 
   private readonly gauge: HTMLElement;
@@ -99,6 +111,8 @@ export class BattleScene {
       const u = this.b.unit(id), q = el(`q ${u.side}${this.pointing.includes(id) ? ' aim' : ''}`, '', this.queue), pic = this.pics.get(u.key)!, c = pic.cloneNode() as HTMLCanvasElement, m = /[ABC]$/.exec(u.side === 'them' && u.name.match(/ [ABC]$/) ? u.name : '');
       c.getContext('2d')!.drawImage(pic, 0, 0);
       q.append(c);
+      const since = performance.now() - this.barged;
+      if (since < 600) { const n = this.queue.querySelectorAll('.q').length; q.classList.add(n === 1 ? 'barge' : 'budge'); q.style.animationDelay = `${(n - 1) * 25 - since}ms`; }
       if (m) { const e = document.createElement('em'); e.textContent = m[0]; q.append(e); }
     }
   }
@@ -117,7 +131,9 @@ export class BattleScene {
       a.s.set(out ? 'down' : a.pose ?? (us && (u.waiting || a.hp < u.maxHp * 0.25) ? 'wait' : `idle${beat}`), us);
       a.s.mesh.position.y = a.fly ? 1 + Math.sin(this.t * 2.6 + a.k) * 0.14 : u.key === 'pip' && !out ? 0.6 + Math.sin(this.t * 3) * 0.08 : u.key === 'cull' && !out ? 0.12 : 0;
       if (a.lift) a.s.mesh.position.y += a.lift;
-      a.s.mesh.rotation.z = u.lost ? Math.sin(this.t * 3) * 0.05 : 0;
+      const w = a.wind ?? 0;
+      a.s.mesh.rotation.z = (u.lost ? Math.sin(this.t * 3) * 0.05 : 0) + w * 0.13 + (w > 0.3 ? Math.sin(this.t * 60) * 0.014 * w : 0);
+      a.s.root.scale.set(1 + w * 0.09, 1 - w * 0.12, 1);
       const f = a.s.fx.uFlash.value;
       if (f.w > 0 && !this.pointing.includes(u.id)) f.w = Math.max(0, f.w - dt * 4.5); else if (this.pointing.includes(u.id)) a.s.flash('#ffffff', 0.14 + 0.12 * Math.sin(this.t * 9));
     }
@@ -129,6 +145,7 @@ export class BattleScene {
     this.cam.lookAt(this.look.x + jx, this.look.y + jy, this.look.z);
     this.cam.updateMatrixWorld();
     this.world.update(dt, V(22, 0, 12), this.cam);
+    drawRings();
     for (const a of this.actors.values()) if (a.tag && !a.gone) { const [x, y] = this.screen(a.s.pos.clone().add(V(0, 0, 0.35))); a.tag.style.left = `${x}px`; a.tag.style.top = `${y}px`; }
   }
   get focus(): number { return DIST * this.zoom * Math.max(1, Math.min(1.7, 1.6 / this.cam.aspect)); }
@@ -148,7 +165,8 @@ export class BattleScene {
       this.sync();
       if (events.length) await this.act(events);
       const c = unit.side === 'us' ? await this.command(unit) : (await sleep(260), this.b.think(unit));
-      await this.act(this.b.act(unit, c));
+      const { done, ...how } = await this.time(unit, c);
+      await this.act(this.b.act(unit, c, how), done);
       this.up = null; this.goes = 0;
     }
     this.pointing = [];
@@ -159,6 +177,71 @@ export class BattleScene {
     return over;
   }
   private banner(text: string, ms = 1000): void { for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
+
+  // Timing --------------------------------------------------------------------------------------------------------------------------
+  /** The first time there's a knack to something, it says what it is. (And goes easier on you.) */
+  private async teach(what: string): Promise<number> {
+    const k = `taught:${what}`;
+    if (this.g.flags[k] || helped() === 'auto') return 1;
+    this.g.flags[k] = true;
+    this.party.style.visibility = 'hidden'; await say(TEACH[what]); this.party.style.visibility = '';
+    await sleep(250);
+    return 1.6;
+  }
+  /** Whatever your hands have to do with it, before it happens. `done`: it's been acted out already, all but the hitting. */
+  private async time(u: Unit, c: Command): Promise<Timing & { done?: boolean }> {
+    if (!this.b.timed || c.do !== 'skill' || !SKILLS[c.skill].power) return {};
+    const s = SKILLS[c.skill], me = this.actors.get(u.id)!, at = this.b.targets(u, s.aim, c.at).map((t) => this.actors.get(t.id)!), auto = helped() === 'auto';
+    if (!at.length) return {};
+    if (u.side === 'them') return this.incoming(me, at, c.skill, auto);
+    if (!KNACK.includes(u.key as HeroId)) return {};
+    if (auto) return { well: 2 };
+    const slack = await this.teach(u.key), spots = at.map((a) => () => this.screen(this.mid(a)));
+    this.aim = MID.clone().lerp(at[0].home, 0.12); this.zoomTo = 0.93;
+    let well = 0, done = false;
+    if (u.key === 'ultraguy') {
+      let on = false;
+      const hum = async () => { for (let i = 0; on; i++) { const m = me.s.pos.clone().add(V(-0.75, me.s.height * 0.42, 0.35)), o = V((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 0); this.fx.bit(m.clone().add(o), o.clone().multiplyScalar(-3.4), i % 2 ? '#ffd27a' : '#ffffff', { life: 0.3, drag: 0 }); if (i % 5 === 0) this.fx.flash(m, '#ffc060', Math.min(60, 10 + i * 2)); await sleep(24); } };
+      well = await hold(spots, slack, () => { on = true; me.pose = 'attack'; noise('powerUp', 0.9, 0.6); void hum(); });
+      on = false;
+    } else if (u.key === 'rivet') {
+      done = s.look === 'spanner';
+      if (done) { const p = at[0].home.clone(); p.x += 1.1 + (at[0].s.mesh.scale.x + me.s.mesh.scale.x) * 0.16; p.z += 0.2; me.pose = 'attack'; noise('whoosh', 1.1, 0.5); await this.slide(me, p, 220, 0.4); }
+      well = await blows(spots, slack, (i, hit) => {
+        me.pose = 'attack'; setTimeout(() => { if (me.pose === 'attack' && i < 2) me.pose = null; }, 130);
+        noise(hit ? 'punch' : 'deflect', 0.9 + i * 0.2, hit ? 0.8 : 0.3);
+        if (hit) for (const a of at) { this.fx.burst(this.mid(a), ['#ffffff', '#ffe0a0'], { n: 8 + i * 6, speed: 4 + i * 2 }); a.s.flash('#ffffff', 0.4); this.fx.shake = 0.15 + i * 0.12; }
+      });
+    } else {
+      well = await tune(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.15 + me.s.mesh.position.y, 0))), slack, (i, mine, ok) => {
+        me.pose = 'attack'; setTimeout(() => { me.pose = null; }, 110);
+        noise(ok ? 'pip_chirp' : 'deflect', (mine ? 1.15 : 0.95) + i * 0.12, ok ? 0.7 : 0.35);
+        this.fx.burst(this.mid(me), [mine ? '#ffee60' : '#7af0c0', '#ffffff'], { n: mine && ok ? 12 : 5, speed: 3 });
+      });
+    }
+    if (well) this.pop(me, ['', 'NEARLY', 'GOOD', 'SPOT ON!'][well], well > 2 ? 'crit' : 'word');
+    if (well > 2) { noise('bell', 1.7, 0.4); this.fx.shake = Math.max(this.fx.shake, 0.3); }
+    return { well, done };
+  }
+  /** Something coming at us: it draws back, it comes, and it lands just as the ring shuts. */
+  private async incoming(me: Actor, at: Actor[], id: SkillId, auto: boolean): Promise<Timing & { done: true }> {
+    const s = SKILLS[id], slack = await this.teach('guard'), lead = LEAD[s.look] ?? 230, back = s.back ?? 700, t0 = performance.now(), lands = t0 + back + lead;
+    this.now = id;
+    this.banner(s.name, back + lead + 300);
+    this.aim = MID.clone().lerp(at[0].home, 0.1); this.zoomTo = s.aim === 'foes' ? 1 : 0.93;
+    const hop = () => { for (const a of at) { a.pose = null; void this.slide(a, a.home.clone().add(V(0.95, 0, 0.1)), 130, 0.5); } };
+    const hands = auto ? sleep(back + lead - 130).then(() => { hop(); return sleep(130); }).then(() => 'dodge' as const) : guard(at.map((a) => () => this.screen(this.mid(a))), lands, back + lead, slack, (g) => {
+      if (g === 'push') { noise('deflect', 1.2); noise('bell', 1.5, 0.5); }
+      else if (g) { noise('whoosh', 1.5, 0.6); hop(); for (const a of at) this.pop(a, 'DODGED', 'word'); }
+      else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
+    });
+    noise('whoosh', 0.6, 0.35);
+    for (;;) { const k = (performance.now() - t0) / back; if (k >= 1) break; me.wind = 1 - (1 - k) ** 2; me.s.pos.x = me.home.x - 0.6 * me.wind; me.s.flash('#ff6048', 0.32 * k * k); await sleep(12); }
+    me.wind = -0.7; setTimeout(() => { me.wind = 0; }, 190);
+    const going = this.perform(s.look, me, at), got = await hands;
+    await going;
+    return { guard: got, done: true };
+  }
 
   private async command(u: Unit): Promise<Command> {
     const a = this.actors.get(u.id)!;
@@ -233,7 +316,7 @@ export class BattleScene {
     const from = a.s.pos.clone(), t0 = performance.now();
     await new Promise<void>((done) => { const go = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k); a.s.pos.lerpVectors(from, to, e); a.s.pos.y += Math.sin(k * Math.PI) * hop; if (k < 1) setTimeout(go, 12); else done(); }; go(); });
   }
-  private async act(events: readonly Event[]): Promise<void> {
+  private async act(events: readonly Event[], done = false): Promise<void> {
     let skill: SkillId | null = null, me: Actor | null = null, hits = 0, first = true;
     const A = (id: string) => this.actors.get(id)!;
     for (let i = 0; i < events.length; i++) {
@@ -243,6 +326,8 @@ export class BattleScene {
         const s = SKILLS[e.skill];
         me.en = me.u.en;
         this.sync();
+        // Seen that bit already, while you were timing it
+        if (done) continue;
         if (e.skill !== me.u.fight || me.u.side === 'them') this.banner(s.name, 1150);
         const at = e.at.map(A);
         this.aim = MID.clone().lerp(at[0]?.home ?? me.home, 0.1); this.zoomTo = s.aim === 'foes' || s.aim === 'allies' || s.aim === 'party' ? 1 : 0.93;
@@ -253,6 +338,7 @@ export class BattleScene {
         // Another go at it: do it again, quicker
         if (hits++ > 0 && skill && me && skill === me.u.fight && SKILLS[skill].aim === 'foe') await this.perform(SKILLS[skill].look, me, [a], true);
         a.hp = Math.max(0, a.hp - e.n);
+        if (e.dodged) { this.pop(a, `${e.n}`, 'us'); noise('hurt', 1.3, 0.4); this.sync(); void this.slide(a, a.home, 200); if (events[i + 1]?.t !== 'hit') await sleep(240); continue; }
         a.pose = 'hurt'; a.s.flash(e.weak ? '#ffee90' : '#ffffff', 0.8);
         this.pop(a, `${e.n}${e.weak ? '<small>WEAK!</small>' : e.crit ? '<small>GOOD ONE!</small>' : e.halved ? '<small>HALVED</small>' : ''}`, e.crit ? 'crit' : e.weak ? 'weak' : us ? 'us' : '');
         noise(us ? 'hurt' : e.weak ? 'weakHit' : 'rpgHit', 0.95 + Math.random() * 0.1);
@@ -263,6 +349,17 @@ export class BattleScene {
         this.sync();
         const more = events[i + 1];
         await sleep(more?.t === 'hit' && more.who !== e.who ? 70 : 150);
+      } else if (e.t === 'push') {
+        // Not today. A beat for it to sink in, then back where it came from
+        const a = A(e.who), foe = A(e.at), p = this.mid(a);
+        skill = null; hits = 0; this.barged = performance.now(); this.sync();
+        this.fx.ring(p, '#ffe080', 2.4, 0.35, false); this.fx.burst(p, ['#ffe080', '#ffffff', '#8ab8ff'], { n: 40, speed: 8 }); this.fx.flash(p, '#ffe0a0', 110); this.fx.shake = 0.7;
+        a.s.flash('#ffffff', 0.9); this.pop(a, 'PUSHED IN!', 'crit');
+        await sleep(110);
+        foe.pose = 'hurt'; noise('punch', 0.8);
+        await this.slide(foe, foe.home, 170, 0.7);
+        this.zoomTo = 0.88;
+        await this.perform(SKILLS[a.u.fight].look, a, [foe], true);
       } else if (e.t === 'heal' || e.t === 'en') {
         const a = A(e.who);
         if (e.t === 'heal') a.hp = Math.min(a.u.maxHp, a.hp + e.n); else a.en += e.n;
@@ -391,5 +488,5 @@ export class BattleScene {
       await sleep(250); await anyKey(); l.remove();
     }
   }
-  dispose(): void { for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
+  dispose(): void { clearRings(); for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
 }

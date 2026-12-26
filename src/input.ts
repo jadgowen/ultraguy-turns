@@ -14,6 +14,16 @@ const stack: Hear[] = [];
 /** Listens until you call what it hands back. */
 export function listen(f: Hear): () => void { stack.push(f); return () => { const i = stack.indexOf(f); if (i >= 0) stack.splice(i, 1); }; }
 export function press(b: Button): void { stack[stack.length - 1]?.(b); }
+/** Somebody letting go of the button. */
+const lifts = new Set<() => void>();
+export function lift(): void { for (const f of [...lifts]) f(); }
+/** For timing things: hears the button go down, and come `up`, whether it's a key, a pad, a mouse, or a thumb anywhere at all. */
+export function tapped(f: (up: boolean) => void): () => void {
+  const off = listen((b) => { if (b === 'ok' || b === 'back') f(false); }), down = (e: PointerEvent) => { if (e.isPrimary && !e.button) f(false); }, up = () => f(true);
+  lifts.add(up);
+  addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  return () => { off(); lifts.delete(up); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+}
 export const listening = (): number => stack.length;
 
 const down = new Set<string>();
@@ -24,8 +34,10 @@ addEventListener('keydown', (e) => {
   down.add(e.code); held.add(b);
   if (!e.repeat || ['up', 'down', 'left', 'right'].includes(b)) press(b);
 });
-addEventListener('keyup', (e) => { down.delete(e.code); const b = KEYS[e.code]; if (b && ![...down].some((k) => KEYS[k] === b)) held.delete(b); });
-addEventListener('blur', () => { down.clear(); held.clear(); stick.x = stick.y = 0; });
+addEventListener('keyup', (e) => { down.delete(e.code); const b = KEYS[e.code]; if (b && ![...down].some((k) => KEYS[k] === b)) { held.delete(b); if (b === 'ok' || b === 'back') lift(); } });
+addEventListener('blur', () => { down.clear(); held.clear(); stick.x = stick.y = 0; lift(); });
+// A long press is a long press, not a menu
+addEventListener('contextmenu', (e) => { if (lifts.size) e.preventDefault(); });
 
 const was = new Set<Button>();
 let wait = 0, padded = false;
@@ -42,7 +54,7 @@ export function pollPad(dt: number): void {
     const way = b === 'up' || b === 'down' || b === 'left' || b === 'right';
     if (!was.has(b)) { press(b); held.add(b); if (way) wait = 0.35; } else if (way && wait <= 0) { press(b); wait = 0.12; }
   }
-  for (const b of was) if (!now.has(b)) held.delete(b);
+  for (const b of was) if (!now.has(b)) { held.delete(b); if (b === 'ok' || b === 'back') lift(); }
   was.clear(); now.forEach((b) => was.add(b));
 }
 

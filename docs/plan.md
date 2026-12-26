@@ -10,10 +10,14 @@
 | 4 | THE BACK OF THE QUEUE | nobody. Then everybody | THE BACKLOG |
 | 5 | THE DESK | | NEXT (don't hit it: everybody WAITs, one after another) |
 
+**Timing** is in Chapter One only: dodging, PUSHING IN, and a knack each for ULTRAGUY, PIP and RIVET. A foe has it if it says `timed` in `data.ts`, and a
+fight has it if everybody in it does. CULL (line up the crop) and TOCK (press late) don't have theirs yet. It waits there until it's been played by
+hand: the numbers to change are at the top of `src/game/timing.ts`, and `back` on each foe's move, which is how long it draws back for.
+
 **How it's been tried:** `npm run balance` plays every fight on the way through, hundreds of times. `tests/play.js` plays the running game
 from the title to the end, with everybody kept on full life and the foes on a sixth of theirs, so it checks the story and not the difficulty.
 
 **Not tried yet:** a game pad, a real phone (only a pretend one), and the sound with the sound on. Nobody's played it for the difficulty by hand.
 
-**Could be next:** whatever playing it turns up. After that: things to do on the side in each place, foes that only turn up once,
+**Could be next:** whatever playing it turns up. Then timing for the other four chapters, two heroes doing something together, and bosses that break the rules. After that: things to do on the side in each place, foes that only turn up once,
 more of the queue to talk to.

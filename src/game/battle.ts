@@ -9,8 +9,12 @@
 //
 // GOES. WAIT and you take half, and save up a GO (three at most). Spend them on whatever you do next: a FIGHT hits once
 // more for each, and anything else is that much stronger.
+//
+// TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
+// them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { join, level, skillsOf, stats, type Game } from './party';
+import { harder, type Timing } from './timing';
 
 export interface Unit {
   id: string;
@@ -43,7 +47,8 @@ export type Event =
   | { t: 'act'; who: string; skill: SkillId; at: string[]; goes: number }
   | { t: 'item'; who: string; item: ItemId; at: string[] }
   | { t: 'wait'; who: string }
-  | { t: 'hit'; who: string; n: number; weak: boolean; crit: boolean; el?: El; halved: boolean }
+  | { t: 'hit'; who: string; n: number; weak: boolean; crit: boolean; el?: El; halved: boolean; dodged?: boolean }
+  | { t: 'push'; who: string; at: string }
   | { t: 'heal'; who: string; n: number }
   | { t: 'en'; who: string; n: number }
   | { t: 'shove'; who: string }
@@ -76,10 +81,14 @@ export class Battle {
   let = false;
   /** How many of you in a row have waited. */
   patience = 0;
+  /** Whether there's any timing to it. (Chapter One's fights, so far.) */
+  readonly timed: boolean;
+  private how: Timing = {};
   private runs = 0;
 
   /** `rescue`: who turns up, once the boss is far enough down. */
   constructor(readonly g: Game, readonly foes: readonly FoeId[], readonly bag = g.bag, private rnd: () => number = Math.random, private rescue: readonly HeroId[] = []) {
+    this.timed = foes.every((k) => FOES[k].timed);
     const us = g.party.map((m) => this.hero(m.id));
     const them = foes.map((k, i): Unit => {
       const d = FOES[k], same = foes.filter((x) => x === k).length > 1;
@@ -156,8 +165,10 @@ export class Battle {
     return t.hp > 0 ? [t] : [];
   }
 
-  act(u: Unit, c: Command): Event[] {
+  act(u: Unit, c: Command, how: Timing = {}): Event[] {
     const ev: Event[] = [];
+    let hit: Unit[] = [];
+    this.how = this.timed ? how : {};
     let weight = 1;
     u.turns++;
     if (c.do === 'wait') {
@@ -193,6 +204,7 @@ export class Battle {
       weight = s.weight ?? 1;
       ev.push({ t: 'act', who: u.id, skill: c.skill, at: at.map((t) => t.id), goes });
       this.use(u, c.skill, at, goes, ev);
+      if (u.side === 'them' && s.power) hit = at;
       u.winding = s.winds ? (s.winds as SkillId) : null;
     }
     u.at = this.now + delay(u, weight);
@@ -202,6 +214,8 @@ export class Battle {
       t.at = t === u ? u.at : Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
       this.now = Math.min(this.now, t.at);
     }
+    if (this.how.guard === 'push' && hit.length) this.pushIn(this.first(hit), u, ev);
+    this.how = {};
     if (u.exposed > 0) u.exposed--;
     if (u.turrets > 0) for (let i = 0; i < u.turrets; i++) {
       const at = this.pick(this.alive(u.side === 'us' ? 'them' : 'us'));
@@ -212,8 +226,20 @@ export class Battle {
     return ev;
   }
 
+  /** It's missed, and whoever it was going for hits it back and goes next. */
+  private pushIn(t: Unit, foe: Unit, ev: Event[]): void {
+    const s = SKILLS[t.fight];
+    ev.push({ t: 'push', who: t.id, at: foe.id });
+    this.how = {};
+    this.hurt(t, foe, s.by === 'mag' ? t.mag : t.atk, (s.power ?? 1) * 0.7, s.el, ev);
+    t.at = Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
+  }
+
   private use(u: Unit, id: SkillId, at: Unit[], goes: number, ev: Event[]): void {
-    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6;
+    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6, { well = 0, guard } = this.how;
+    const knack = u.side === 'us' ? harder(u.key, well) : guard === 'dodge' ? 0.4 : 1;
+    // Pushed in: none of it lands
+    if (u.side === 'them' && guard === 'push' && s.power) return;
     if (s.turret) {
       u.turrets = Math.min(3, u.turrets + s.turret + goes);
       ev.push({ t: 'status', who: u.id, what: 'turret' });
@@ -221,8 +247,9 @@ export class Battle {
     for (const t of at) {
       if (s.scan) for (const w of t.weak) this.learn(t, w);
       if (s.scan) ev.push({ t: 'status', who: t.id, what: 'scan' });
-      for (let i = 0; i < hits && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more, s.el, ev);
-      if (s.shove && t.hp > 0 && !t.lost) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
+      for (let i = 0; i < hits && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more * knack, s.el, ev);
+      if (u.key === 'rivet' && well >= 3 && s.power && t.hp > 0 && t.side === 'them' && !t.lost) this.loosen(t, ev);
+      if (s.shove && t.hp > 0 && !t.lost && !(t.side === 'us' && guard)) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
       if (s.revive && t.hp <= 0) this.raise(t, Math.round(u.mag * (s.heal ?? 2) * more), ev);
       else if (s.heal) this.mend(t, Math.round(u.mag * s.heal * more * (0.95 + this.rnd() * 0.1)), ev);
       if (s.barrier) { t.barrier = Math.max(t.barrier, s.barrier + goes); ev.push({ t: 'status', who: t.id, what: 'barrier' }); }
@@ -251,7 +278,7 @@ export class Battle {
     const dmg = Math.max(1, Math.round(n)), was = t.hp;
     t.hp = Math.max(t.side === 'them' && FOES[t.key as FoeId].yields ? 1 : 0, t.hp - dmg);
     if (u.side === 'us') this.patience = 0;
-    ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved });
+    ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved, dodged: t.side === 'us' && this.how.guard === 'dodge' });
     if (weak) this.learn(t, el!);
     if (was === 1 && t.hp === 1) ev.push({ t: 'cant', who: t.id });
     if (!once && this.alive('us').length > 1) this.fill(t.side === 'us' ? 3 : weak ? 7 : 2);
@@ -260,17 +287,7 @@ export class Battle {
       ev.push({ t: 'down', who: t.id });
       return;
     }
-    if (weak && t.side === 'them' && !t.lost) {
-      t.grip--;
-      t.at += delay(t) * SHOVE;
-      if (t.grip <= 0) {
-        t.lost = true;
-        t.winding = null;
-        t.at += delay(t) * 0.8;
-        if (!once) this.fill(12);
-        ev.push({ t: 'lost', who: t.id });
-      } else ev.push({ t: 'shove', who: t.id });
-    }
+    if (weak && t.side === 'them' && !t.lost) this.loosen(t, ev, once);
     if (t.side === 'them' && FOES[t.key as FoeId].boss && was > t.maxHp / 2 && t.hp <= t.maxHp / 2) {
       t.spd = Math.round(t.spd * 1.2);
       t.atk = Math.round(t.atk * 1.1);
@@ -288,6 +305,17 @@ export class Battle {
       this.rescue = [];
       this.g.once = 100;
     }
+  }
+  /** One less GRIP, and back a bit. None left, and it's lost its place. */
+  private loosen(t: Unit, ev: Event[], once = false): void {
+    t.grip--;
+    t.at += delay(t) * SHOVE;
+    if (t.grip > 0) { ev.push({ t: 'shove', who: t.id }); return; }
+    t.lost = true;
+    t.winding = null;
+    t.at += delay(t) * 0.8;
+    if (!once) this.fill(12);
+    ev.push({ t: 'lost', who: t.id });
   }
   private fill(n: number): void { this.g.once = Math.min(100, this.g.once + n); }
   private mend(t: Unit, n: number, ev: Event[]): void {

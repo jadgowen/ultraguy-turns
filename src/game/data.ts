@@ -45,6 +45,8 @@ export interface Skill {
   turret?: number;
   /** Shows what it's weak to. */
   scan?: boolean;
+  /** Foes: how long it draws back before it comes at you (ms), where there's timing. */
+  back?: number;
   /** Foes: spends a turn winding up to this. */
   winds?: string;
 }
@@ -91,20 +93,20 @@ const S = {
   strike: { name: 'STRIKE TWELVE', text: 'Bong. Bong. Bong. Bong. (And so on.)', aim: 'foe', look: 'toll', cost: 12, by: 'atk', el: 'clang', power: 3, weight: 1.5 },
 
   // What foes do
-  bump: { name: 'BUMP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1 },
-  spores: { name: 'SHAKES OFF SOME SPORES', text: '', aim: 'foes', look: 'spores', cost: 0, by: 'mag', power: 0.7 },
+  bump: { name: 'BUMP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1, back: 650 },
+  spores: { name: 'SHAKES OFF SOME SPORES', text: '', aim: 'foes', look: 'spores', cost: 0, by: 'mag', power: 0.7, back: 850 },
   tuck: { name: 'TUCKS ITSELF IN', text: '', aim: 'self', look: 'barrier', cost: 0, barrier: 2 },
-  flap: { name: 'PAPER CUT', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.9 },
-  dust: { name: 'DUSTS EVERYBODY', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.6 },
-  axe: { name: 'BURIES THE HATCHET', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.6, weight: 1.3 },
+  flap: { name: 'PAPER CUT', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.9, back: 480 },
+  dust: { name: 'DUSTS EVERYBODY', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.6, back: 850 },
+  axe: { name: 'BURIES THE HATCHET', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.6, weight: 1.3, back: 1100 },
   root: { name: 'PUTS DOWN ROOTS', text: '', aim: 'self', look: 'heal', cost: 0, by: 'mag', heal: 1.4 },
-  ticket: { name: 'SELLS YOU A TICKET', text: 'For later. Much later.', aim: 'foe', look: 'ticket', cost: 0, by: 'mag', power: 0.8, shove: 1 },
+  ticket: { name: 'SELLS YOU A TICKET', text: 'For later. Much later.', aim: 'foe', look: 'ticket', cost: 0, by: 'mag', power: 0.8, shove: 1, back: 600 },
   pushin: { name: 'PUSHES IN', text: '', aim: 'self', look: 'hurry', cost: 0, hurry: true, weight: 0.3 },
   // TURNSTILE
-  arm: { name: 'ADMIT ONE', text: '', aim: 'foe', look: 'arm', cost: 0, by: 'atk', power: 1.25 },
-  stamp: { name: 'NOT VALID', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1.6 },
+  arm: { name: 'ADMIT ONE', text: '', aim: 'foe', look: 'arm', cost: 0, by: 'atk', power: 1.25, back: 900 },
+  stamp: { name: 'NOT VALID', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1.6, back: 560 },
   hold: { name: 'HOLDS UP A HAND', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'revolve', weight: 0.9 },
-  revolve: { name: 'REVOLVE', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 1.9, weight: 1.2 },
+  revolve: { name: 'REVOLVE', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 1.9, weight: 1.2, back: 1300 },
   // TWO: the line
   peck: { name: 'PECKS', text: '', aim: 'foe', look: 'peck', cost: 0, by: 'atk', power: 0.95 },
   swoop: { name: 'HAS YOUR CHIPS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.4, weight: 1.2 },
@@ -214,16 +216,18 @@ export interface FoeDef {
   helpAt?: number;
   /** Can't be beaten, once it's half way down. You've all got to WAIT, one after the other, and let it go first. */
   yields?: boolean;
+  /** Has timing to it: you can dodge it, and PUSH IN (src/game/timing.ts). */
+  timed?: boolean;
 }
 const F = {
   // ONE: the wood
-  bud: { name: 'LATE BLOOMER', stats: { hp: 26, atk: 13, mag: 8, def: 4, spd: 8 }, weak: ['fire', 'shot'], grip: 2, moves: [['bump', 6], ['spores', 1]], xp: 7, bolts: 6, drop: ['orange', 0.2] },
-  mossback: { name: 'MOSSBACK', stats: { hp: 50, atk: 18, mag: 15, def: 9, spd: 6 }, weak: ['fire', 'spark'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 14, bolts: 9, drop: ['orange', 0.25] },
-  moth: { name: 'PAPER MOTH', stats: { hp: 28, atk: 15, mag: 12, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 2]], xp: 9, bolts: 6, flies: true },
-  stump: { name: 'OLD GRUDGE', stats: { hp: 66, atk: 21, mag: 12, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 3], ['root', 2]], xp: 19, bolts: 12, drop: ['crisps', 0.2] },
-  tout: { name: 'TICKET TOUT', stats: { hp: 42, atk: 16, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 15, bolts: 20, drop: ['fuse', 0.12] },
-  headtout: { name: 'HEAD TOUT', stats: { hp: 180, atk: 20, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 45, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
-  turnstile: { name: 'TURNSTILE', stats: { hp: 780, atk: 36, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 4], ['stamp', 3], ['hold', 4]], xp: 160, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
+  bud: { name: 'LATE BLOOMER', timed: true, stats: { hp: 26, atk: 13, mag: 8, def: 4, spd: 8 }, weak: ['fire', 'shot'], grip: 2, moves: [['bump', 6], ['spores', 1]], xp: 7, bolts: 6, drop: ['orange', 0.2] },
+  mossback: { name: 'MOSSBACK', timed: true, stats: { hp: 50, atk: 18, mag: 15, def: 9, spd: 6 }, weak: ['fire', 'spark'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 14, bolts: 9, drop: ['orange', 0.25] },
+  moth: { name: 'PAPER MOTH', timed: true, stats: { hp: 28, atk: 15, mag: 12, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 2]], xp: 9, bolts: 6, flies: true },
+  stump: { name: 'OLD GRUDGE', timed: true, stats: { hp: 66, atk: 21, mag: 12, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 3], ['root', 2]], xp: 19, bolts: 12, drop: ['crisps', 0.2] },
+  tout: { name: 'TICKET TOUT', timed: true, stats: { hp: 42, atk: 16, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 15, bolts: 20, drop: ['fuse', 0.12] },
+  headtout: { name: 'HEAD TOUT', timed: true, stats: { hp: 215, atk: 20, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 45, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
+  turnstile: { name: 'TURNSTILE', timed: true, stats: { hp: 680, atk: 36, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 4], ['stamp', 3], ['hold', 4]], xp: 160, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
   // TWO: the cliff road, and the EXCHANGE
   gull: { name: 'HOLDING GULL', stats: { hp: 95, atk: 40, mag: 27, def: 10, spd: 14 }, weak: ['shot', 'spark'], grip: 2, moves: [['peck', 6], ['swoop', 3]], xp: 20, bolts: 16, flies: true, drop: ['crisps', 0.15] },
   kiosk: { name: 'ENGAGED KIOSK', stats: { hp: 170, atk: 44, mag: 33, def: 17, spd: 8 }, weak: ['clang', 'fire'], grip: 3, moves: [['slam', 5], ['tune', 3], ['tuck', 2]], xp: 30, bolts: 24, drop: ['fuse', 0.12] },

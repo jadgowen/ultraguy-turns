@@ -5,7 +5,7 @@ const r = (...a) => R.push(a.join(' ')), F = () => ug.g.flags;
 const free = (ms = 90000) => till(() => ug.field?.free && !ug.fight, ms);
 const until = async (flag, ms = 200000) => r(flag, await till(() => F()[flag] && ug.field.free && !ug.fight, ms), ug.g.party.map((m) => m.id).join(','), 'xp', ug.g.xp);
 const to = async (x, z, near) => { const a = await walk(x, z, near); if (a !== 'there') r('walk', x, z, a); await free(); };
-const chests = async () => { for (const t of ug.field.map.things.filter((t) => t.kind === 'chest')) { await to(t.x + 0.5, t.z + 0.5, 1.5); await use(t.x + 0.5, t.z + 0.5); await zz(500); await free(); r(t.id, F()[t.id] ?? '-'); } };
+const chests = async () => { for (const t of ug.field.map.things.filter((t) => t.kind === 'chest')) { await to(t.x + 0.5, t.z + 0.5, 1.1); await use(t.x + 0.5, t.z + 0.5); await zz(500); await free(); r(t.id, F()[t.id] ?? '-'); } };
 const drive = async (n) => { const h = ug.field.map.things.find((t) => t.kind === 'hauler'); await to(h.x + 2, h.z + 1.8, 1.8); window.auto = false; r('at', await use(h.x + 1, h.z)); await till(() => document.querySelector('.toast .menu button'), 5000); await zz(400); const b = [...document.querySelectorAll('.toast .menu button')]; r('routes', b.map((x) => x.innerText).join('/')); b.find((x) => x.innerText.includes(n))?.click(); window.auto = true; };
 const on = (id) => till(() => ug.field.map.id === id, 40000).then((ok) => { r('in', id, ok); return zz(1500).then(() => free()); });
 const S = {
