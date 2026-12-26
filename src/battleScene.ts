@@ -5,7 +5,7 @@ import { Battle, type Command, type Event, type Unit } from './game/battle';
 import { EL_INFO, FOES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, SKILLS, type El, type FoeId, type HeroId, type Look, type SkillId } from './game/data';
 import { getMap } from './game/maps';
 import { gain, type Game } from './game/party';
-import { KNACK, LEAD, type Timing } from './game/timing';
+import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { listen, touch } from './input';
 import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
@@ -165,8 +165,8 @@ export class BattleScene {
       this.sync();
       if (events.length) await this.act(events);
       const c = unit.side === 'us' ? await this.command(unit) : (await sleep(260), this.b.think(unit));
-      const { done, ...how } = await this.time(unit, c);
-      await this.act(this.b.act(unit, c, how), done);
+      if (unit.side === 'them' && this.b.timed && c.do === 'skill' && SKILLS[c.skill].power) await this.act(await this.incoming(unit, c), true);
+      else { const { done, ...how } = await this.time(unit, c); await this.act(this.b.act(unit, c, how), done); }
       this.up = null; this.goes = 0;
     }
     this.pointing = [];
@@ -190,11 +190,9 @@ export class BattleScene {
   }
   /** Whatever your hands have to do with it, before it happens. `done`: it's been acted out already, all but the hitting. */
   private async time(u: Unit, c: Command): Promise<Timing & { done?: boolean }> {
-    if (!this.b.timed || c.do !== 'skill' || !SKILLS[c.skill].power) return {};
+    if (!this.b.timed || u.side === 'them' || c.do !== 'skill' || !SKILLS[c.skill].power) return {};
     const s = SKILLS[c.skill], me = this.actors.get(u.id)!, at = this.b.targets(u, s.aim, c.at).map((t) => this.actors.get(t.id)!), auto = helped() === 'auto';
-    if (!at.length) return {};
-    if (u.side === 'them') return this.incoming(me, at, c.skill, auto);
-    if (!KNACK.includes(u.key as HeroId)) return {};
+    if (!at.length || !KNACK.includes(u.key as HeroId)) return {};
     if (auto) return { well: 2 };
     const slack = await this.teach(u.key), spots = at.map((a) => () => this.screen(this.mid(a)));
     this.aim = MID.clone().lerp(at[0].home, 0.12); this.zoomTo = 0.93;
@@ -223,24 +221,59 @@ export class BattleScene {
     if (well > 2) { noise('perfect', 1, 0.7); this.fx.shake = Math.max(this.fx.shake, 0.3); }
     return { well, done };
   }
-  /** Something coming at us: it draws back, it comes, and it lands just as the ring shuts. */
-  private async incoming(me: Actor, at: Actor[], id: SkillId, auto: boolean): Promise<Timing & { done: true }> {
-    const s = SKILLS[id], slack = await this.teach('guard'), lead = LEAD[s.look] ?? 230, back = s.back ?? 700, t0 = performance.now(), lands = t0 + back + lead;
-    this.now = id;
-    this.banner(s.name, back + lead + 300);
+  /** Something coming at us: it draws back, it comes, and each blow lands just as its ring shuts. Hands back whatever's left to act out. */
+  private async incoming(u: Unit, c: Extract<Command, { do: 'skill' }>): Promise<Event[]> {
+    const s = SKILLS[c.skill], me = this.actors.get(u.id)!, at = this.b.targets(u, s.aim, c.at).map((t) => this.actors.get(t.id)!), slack = await this.teach('guard');
+    const lead = LEAD[s.look] ?? 230, back = s.back ?? 700, t0 = performance.now(), lands = landings(t0 + back + lead, s.beats), many = lands.length > 1;
+    const steps = this.b.steps(u, c), rest: Event[] = [], shows: Promise<void>[] = [];
+    let seen = 0, over = false;
+    const take = (r: IteratorResult<Event[], Event[]>) => { const fresh = r.value.slice(seen); seen = r.value.length; return fresh; };
+    rest.push(...take(steps.next()));
+    this.now = c.skill;
+    this.banner(s.name, lands[lands.length - 1] - t0 + 300);
     this.aim = MID.clone().lerp(at[0].home, 0.1); this.zoomTo = s.aim === 'foes' ? 1 : 0.93;
-    const hop = () => { for (const a of at) { a.pose = null; void this.slide(a, a.home.clone().add(V(0.95, 0, 0.1)), 130, 0.5); } };
-    const hands = auto ? sleep(back + lead - 130).then(() => { hop(); return sleep(130); }).then(() => 'dodge' as const) : guard(at.map((a) => () => this.screen(this.mid(a))), lands, back + lead, slack, (g) => {
-      if (g === 'push') { noise('push', 1, 1.4); noise('weakHit', 0.9, 0.5); }
-      else if (g) { noise('dodge'); hop(); for (const a of at) this.pop(a, 'DODGED', 'word'); }
+    const last = (i: number) => i === lands.length - 1;
+    const hop = (i: number) => { for (const a of at) { a.pose = null; void this.slide(a, a.home.clone().add(V(0.95, 0, 0.1)), 120, 0.5); if (!last(i)) setTimeout(() => void this.slide(a, a.home, 90), 140); } };
+    /** A blow, and then what came of it. The last one's left for `act`, with everything after it. */
+    const land = (_i: number, g: Guard | null): boolean => {
+      const r = steps.next(g), fresh = take(r);
+      if (r.done) { rest.push(...fresh); over = true; return false; }
+      for (const e of fresh) if (e.t === 'hit') this.flick(e); else rest.push(e);
+      return true;
+    };
+    const on = (i: number, g: Guard | null) => {
+      if (g === 'push') { noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
+      else if (g) { noise('dodge'); hop(i); for (const a of at) this.pop(a, 'DODGED', 'word'); }
       else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
-    });
+    };
+    const hands = helped() === 'auto' ? (async () => { for (const [i, t] of lands.entries()) { await sleep(Math.max(0, t - 130 - performance.now())); hop(i); await sleep(Math.max(0, t - performance.now())); if (!land(i, 'dodge')) break; } })()
+      : guard(at.map((a) => () => this.screen(this.mid(a))), lands, back + lead, slack, on, land);
     noise('whoosh', 0.6, 0.35);
     for (;;) { const k = (performance.now() - t0) / back; if (k >= 1) break; me.wind = 1 - (1 - k) ** 2; me.s.pos.x = me.home.x - 0.6 * me.wind; me.s.flash('#ff6048', 0.32 * k * k); await sleep(12); }
     me.wind = -0.7; setTimeout(() => { me.wind = 0; }, 190);
-    const going = this.perform(s.look, me, at), got = await hands;
-    await going;
-    return { guard: got, done: true };
+    shows.push(this.perform(s.look, me, at));
+    // And again. Back a step, and in
+    for (let i = 1; i < lands.length; i++) {
+      await sleep(Math.max(0, lands[i - 1] + 60 - performance.now()));
+      if (over) break;
+      if (!LEAD[s.look]) { me.pose = null; me.wind = 0.6; await this.slide(me, me.s.pos.clone().add(V(-0.85, 0, 0)), 90); }
+      await sleep(Math.max(0, lands[i] - (LEAD[s.look] ?? 105) - performance.now()));
+      if (over) break;
+      me.wind = -0.6; setTimeout(() => { me.wind = 0; }, 130);
+      shows.push(this.perform(s.look, me, at, true));
+    }
+    await hands;
+    await Promise.all(shows);
+    return rest;
+  }
+  /** One of several, landing: no hanging about, there's another coming. */
+  private flick(e: Extract<Event, { t: 'hit' }>): void {
+    const a = this.actors.get(e.who)!;
+    a.hp = Math.max(0, a.hp - e.n);
+    this.pop(a, `${e.n}${e.halved ? '<small>HALVED</small>' : ''}`, 'us');
+    noise('hurt', e.dodged ? 1.3 : 1, e.dodged ? 0.4 : 1);
+    if (!e.dodged) { a.pose = 'hurt'; setTimeout(() => { if (a.pose === 'hurt') a.pose = null; }, 150); a.s.flash('#ffffff', 0.8); this.fx.burst(this.mid(a), ['#ffffff', '#ffc0a0'], { n: 10, speed: 4 }); this.fx.shake = Math.max(this.fx.shake, 0.4); }
+    this.sync();
   }
 
   private async command(u: Unit): Promise<Command> {
@@ -352,9 +385,9 @@ export class BattleScene {
       } else if (e.t === 'push') {
         // Not today. A beat for it to sink in, then back where it came from
         const a = A(e.who), foe = A(e.at), p = this.mid(a);
-        skill = null; hits = 0; this.barged = performance.now(); this.sync();
+        skill = null; hits = 0; if (e.all) this.barged = performance.now(); this.sync();
         this.fx.ring(p, '#ffe080', 2.4, 0.35, false); this.fx.burst(p, ['#ffe080', '#ffffff', '#8ab8ff'], { n: 40, speed: 8 }); this.fx.flash(p, '#ffe0a0', 110); this.fx.shake = 0.7;
-        a.s.flash('#ffffff', 0.9); this.pop(a, 'PUSHED IN!', 'crit');
+        a.s.flash('#ffffff', 0.9); this.pop(a, e.all ? 'PUSHED IN!' : 'HIT BACK!', 'crit');
         await sleep(110);
         foe.pose = 'hurt'; noise('punch', 0.8);
         await this.slide(foe, foe.home, 170, 0.7);

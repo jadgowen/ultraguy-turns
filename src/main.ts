@@ -6,7 +6,7 @@ import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
-import { FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, SKILLS, type FoeId, type HeroId, type ItemId } from './game/data';
+import { FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, SKILLS, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { getMap, hasMap } from './game/maps';
 import { gain, join, level, newGame, rest, skillsOf, stats, xpFor, type Game } from './game/party';
 import { lift, listen, pollPad, press, touch, touchPads } from './input';
@@ -76,6 +76,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
   await over(720, (k) => { stage.swirl = k * k; stage.flash = Math.max(0, k - 0.75) * 4; });
   const mood = getMap(`arena_${where}`).mood;
   fight = new BattleScene(g, foes, where, art, o);
+  if (import.meta.env.DEV) fight.b.only = (new URLSearchParams(location.search).get('move') as SkillId | null);
   stage.grade(GRADES[mood]);
   // (Having another go starts in the dark)
   stage.swirl = stage.fade = 0;

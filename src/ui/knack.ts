@@ -1,6 +1,6 @@
 // The bits of a fight you do with your hands. It's always the same picture: a ring closes on another ring, and that's when.
 // How close is close enough is in src/game/timing.ts; this is the rings, and the listening.
-import { BLOWS, HOLD, TUNES, echoed, grace, guarded, held, struck, type Guard } from '../game/timing';
+import { BLOWS, HOLD, TUNES, answer, echoed, grace, held, struck, type Guard } from '../game/timing';
 import { tapped, touch } from '../input';
 import { el, sleep } from './ui';
 
@@ -41,16 +41,26 @@ class Rings {
 export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune').forEach((e) => e.remove()); }
 const till = (t: number): Promise<void> => sleep(Math.max(0, t - performance.now()));
 
-/** Something's coming, and lands at `at`. One press each: `on` hears how it went, straight away. */
-export async function guard(spots: readonly Spot[], at: number, ms: number, slack: number, on: (g: Guard | null) => void): Promise<Guard | null> {
-  const k = ease() * slack, r = new Rings(spots, at, ms);
-  let got: Guard | null | undefined;
-  const off = tapped((up) => { if (up || got !== undefined) return; got = guarded(performance.now() - at, k); r.end(got === 'push' ? 'great' : got ? 'good' : 'bad'); on(got); });
-  await till(at);
-  if (got === undefined) await till(at + grace(k));
+/** Something's coming, and lands at each of `lands`: a ring for every one, and a press for every ring. `on` hears how a press went, straight
+ *  away. `land` hears each blow as it lands, and says whether there are any more to come. */
+export async function guard(spots: readonly Spot[], lands: readonly number[], ms: number, slack: number, on: (i: number, g: Guard | null) => void, land: (i: number, g: Guard | null) => boolean): Promise<void> {
+  const k = ease() * slack, many = lands.length > 1, got: (Guard | null)[] = [], r: Rings[] = [new Rings(spots, lands[0], ms, many ? `×${lands.length}` : '')];
+  // The next one's on its way before this one's here
+  const later = lands.slice(1).map((t, i) => setTimeout(() => { r[i + 1] = new Rings(spots, t, 700); }, Math.max(0, t - 700 - performance.now())));
+  const end = (i: number) => r[i]?.end(got[i] === 'push' ? 'great' : got[i] ? 'good' : 'bad');
+  const off = tapped((up) => {
+    const a = up ? null : answer(performance.now(), lands, got, k);
+    if (a) { got.push(a.guard); end(a.i); on(a.i, a.guard); }
+  });
+  for (let i = 0, more = true; more && i < lands.length; i++) {
+    await till(lands[i]);
+    while (got.length <= i && performance.now() < lands[i] + grace(k)) await sleep(6);
+    if (got.length <= i) { got.push(null); end(i); }
+    more = land(i, got[i]);
+  }
   off();
-  if (got === undefined) { got = null; r.end('bad'); }
-  return got;
+  later.forEach(clearTimeout);
+  r.slice(got.length).forEach((x) => x.end('bad'));
 }
 /** ULTRAGUY's: hold it, and let go when the ring's shut. `down` when it's started. */
 export function hold(spots: readonly Spot[], slack: number, down: () => void): Promise<number> {

@@ -47,6 +47,8 @@ export interface Skill {
   scan?: boolean;
   /** Foes: how long it draws back before it comes at you (ms), where there's timing. */
   back?: number;
+  /** Foes: more than one blow, and how long there is between each (ms). A press for every one. Mix them up, and it's harder. */
+  beats?: readonly number[];
   /** Foes: spends a turn winding up to this. */
   winds?: string;
 }
@@ -107,6 +109,8 @@ const S = {
   stamp: { name: 'NOT VALID', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1.6, back: 560 },
   hold: { name: 'HOLDS UP A HAND', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'revolve', weight: 0.9 },
   revolve: { name: 'REVOLVE', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 1.9, weight: 1.2, back: 1300 },
+  // Three at once. (Nobody does it yet: ?fight=turnstile&in=ruin&move=triple, to try it)
+  triple: { name: 'ADMIT THREE', text: '', aim: 'foe', look: 'arm', cost: 0, by: 'atk', power: 0.55, weight: 1.2, back: 900, beats: [520, 380] },
   // TWO: the line
   peck: { name: 'PECKS', text: '', aim: 'foe', look: 'peck', cost: 0, by: 'atk', power: 0.95 },
   swoop: { name: 'HAS YOUR CHIPS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.4, weight: 1.2 },

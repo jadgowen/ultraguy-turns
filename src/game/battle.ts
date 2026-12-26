@@ -14,7 +14,7 @@
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { join, level, skillsOf, stats, type Game } from './party';
-import { harder, type Timing } from './timing';
+import { harder, type Guard, type Timing } from './timing';
 
 export interface Unit {
   id: string;
@@ -48,7 +48,7 @@ export type Event =
   | { t: 'item'; who: string; item: ItemId; at: string[] }
   | { t: 'wait'; who: string }
   | { t: 'hit'; who: string; n: number; weak: boolean; crit: boolean; el?: El; halved: boolean; dodged?: boolean }
-  | { t: 'push'; who: string; at: string }
+  | { t: 'push'; who: string; at: string; all: boolean }
   | { t: 'heal'; who: string; n: number }
   | { t: 'en'; who: string; n: number }
   | { t: 'shove'; who: string }
@@ -79,11 +79,15 @@ export class Battle {
   fled = false;
   /** You let it go first. */
   let = false;
+  /** While it's being made: foes only do this. */
+  only: SkillId | null = null;
   /** How many of you in a row have waited. */
   patience = 0;
   /** Whether there's any timing to it. (Chapter One's fights, so far.) */
   readonly timed: boolean;
-  private how: Timing = {};
+  private well = 0;
+  /** Dodging the blow that's landing now. */
+  private dodging = false;
   private runs = 0;
 
   /** `rescue`: who turns up, once the boss is far enough down. */
@@ -166,9 +170,16 @@ export class Battle {
   }
 
   act(u: Unit, c: Command, how: Timing = {}): Event[] {
+    const go = this.steps(u, c, how.well), g = how.guard;
+    let r = go.next();
+    for (let i = 0; !r.done; i++) r = go.next((typeof g === 'object' ? g?.[i] : g) ?? null);
+    return r.value;
+  }
+  /** The same, but it stops before each blow of theirs lands, to be told what you did about it. What's happened so far is what it hands back. */
+  *steps(u: Unit, c: Command, well = 0): Generator<Event[], Event[], Guard | null> {
     const ev: Event[] = [];
-    let hit: Unit[] = [];
-    this.how = this.timed ? how : {};
+    let hit: Unit[] = [], pushed = 0, blows = 0;
+    this.well = this.timed ? well : 0;
     let weight = 1;
     u.turns++;
     if (c.do === 'wait') {
@@ -203,8 +214,14 @@ export class Battle {
       u.goes -= goes;
       weight = s.weight ?? 1;
       ev.push({ t: 'act', who: u.id, skill: c.skill, at: at.map((t) => t.id), goes });
+      if (u.side === 'them' && s.power) {
+        hit = at;
+        for (blows = 0; blows < 1 + (s.beats?.length ?? 0) && at.some((t) => t.hp > 0); blows++) {
+          const guard = this.timed ? yield ev : null;
+          if (guard === 'push') pushed++; else this.blow(u, c.skill, at, guard, ev);
+        }
+      }
       this.use(u, c.skill, at, goes, ev);
-      if (u.side === 'them' && s.power) hit = at;
       u.winding = s.winds ? (s.winds as SkillId) : null;
     }
     u.at = this.now + delay(u, weight);
@@ -214,8 +231,9 @@ export class Battle {
       t.at = t === u ? u.at : Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
       this.now = Math.min(this.now, t.at);
     }
-    if (this.how.guard === 'push' && hit.length) this.pushIn(this.first(hit), u, ev);
-    this.how = {};
+    hit = hit.filter((t) => t.hp > 0);
+    if (pushed && hit.length) this.pushIn(this.first(hit), u, pushed / blows, ev);
+    this.well = 0;
     if (u.exposed > 0) u.exposed--;
     if (u.turrets > 0) for (let i = 0; i < u.turrets; i++) {
       const at = this.pick(this.alive(u.side === 'us' ? 'them' : 'us'));
@@ -226,20 +244,26 @@ export class Battle {
     return ev;
   }
 
-  /** It's missed, and whoever it was going for hits it back and goes next. */
-  private pushIn(t: Unit, foe: Unit, ev: Event[]): void {
+  /** One blow of theirs. Dodging takes most of it off, and keeps your place. */
+  private blow(u: Unit, id: SkillId, at: Unit[], guard: Guard | null, ev: Event[]): void {
+    const s = SKILLS[id];
+    this.dodging = guard === 'dodge';
+    for (const t of at) if (t.hp > 0) {
+      this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power! * (guard ? 0.4 : 1), s.el, ev);
+      if (s.shove && !guard && t.hp > 0) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
+    }
+    this.dodging = false;
+  }
+  /** It's missed, and whoever it was going for hits it back: as hard as how much of it (`share`) missed. All of it, and they go next. */
+  private pushIn(t: Unit, foe: Unit, share: number, ev: Event[]): void {
     const s = SKILLS[t.fight];
-    ev.push({ t: 'push', who: t.id, at: foe.id });
-    this.how = {};
-    this.hurt(t, foe, s.by === 'mag' ? t.mag : t.atk, (s.power ?? 1) * 0.7, s.el, ev);
-    t.at = Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
+    ev.push({ t: 'push', who: t.id, at: foe.id, all: share === 1 });
+    this.hurt(t, foe, s.by === 'mag' ? t.mag : t.atk, (s.power ?? 1) * 0.7 * share, s.el, ev);
+    if (share === 1) t.at = Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
   }
 
   private use(u: Unit, id: SkillId, at: Unit[], goes: number, ev: Event[]): void {
-    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6, { well = 0, guard } = this.how;
-    const knack = u.side === 'us' ? harder(u.key, well) : guard === 'dodge' ? 0.4 : 1;
-    // Pushed in: none of it lands
-    if (u.side === 'them' && guard === 'push' && s.power) return;
+    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6, well = this.well, knack = harder(u.key, well), us = u.side === 'us';
     if (s.turret) {
       u.turrets = Math.min(3, u.turrets + s.turret + goes);
       ev.push({ t: 'status', who: u.id, what: 'turret' });
@@ -247,9 +271,9 @@ export class Battle {
     for (const t of at) {
       if (s.scan) for (const w of t.weak) this.learn(t, w);
       if (s.scan) ev.push({ t: 'status', who: t.id, what: 'scan' });
-      for (let i = 0; i < hits && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more * knack, s.el, ev);
+      for (let i = 0; i < hits && us && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more * knack, s.el, ev);
       if (u.key === 'rivet' && well >= 3 && s.power && t.hp > 0 && t.side === 'them' && !t.lost) this.loosen(t, ev);
-      if (s.shove && t.hp > 0 && !t.lost && !(t.side === 'us' && guard)) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
+      if (s.shove && us && t.hp > 0 && !t.lost) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
       if (s.revive && t.hp <= 0) this.raise(t, Math.round(u.mag * (s.heal ?? 2) * more), ev);
       else if (s.heal) this.mend(t, Math.round(u.mag * s.heal * more * (0.95 + this.rnd() * 0.1)), ev);
       if (s.barrier) { t.barrier = Math.max(t.barrier, s.barrier + goes); ev.push({ t: 'status', who: t.id, what: 'barrier' }); }
@@ -278,7 +302,7 @@ export class Battle {
     const dmg = Math.max(1, Math.round(n)), was = t.hp;
     t.hp = Math.max(t.side === 'them' && FOES[t.key as FoeId].yields ? 1 : 0, t.hp - dmg);
     if (u.side === 'us') this.patience = 0;
-    ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved, dodged: t.side === 'us' && this.how.guard === 'dodge' });
+    ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved, dodged: this.dodging });
     if (weak) this.learn(t, el!);
     if (was === 1 && t.hp === 1) ev.push({ t: 'cant', who: t.id });
     if (!once && this.alive('us').length > 1) this.fill(t.side === 'us' ? 3 : weak ? 7 : 2);
@@ -337,6 +361,7 @@ export class Battle {
     const us = this.alive('us'), d = FOES[u.key as FoeId];
     // It'll go for whoever's looking worst, some of the time
     const at = this.rnd() < 0.25 ? us.reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a)) : this.pick(us)!;
+    if (this.only) return { do: 'skill', skill: this.only, at: at.id, goes: 0 };
     if (u.winding) return { do: 'skill', skill: u.winding, at: at.id, goes: 0 };
     const moves = (d.later && u.hp <= u.maxHp / 2 ? d.later : d.moves).filter(([s]) => !(s === 'tuck' && u.barrier > 0) && !(s === 'root' && u.hp > u.maxHp * 0.7) && !(SKILLS[s].winds && u.turns < 2));
     let r = this.rnd() * moves.reduce((n, [, w]) => n + w, 0);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, type Command } from '../src/game/battle';
 import { join, newGame } from '../src/game/party';
-import { echoed, guarded, held, struck } from '../src/game/timing';
+import { answer, landings, echoed, guarded, held, struck } from '../src/game/timing';
 import type { FoeId } from '../src/game/data';
 import { rng } from './bot';
 
@@ -39,6 +39,38 @@ describe('pushing in', () => {
     const b = fresh('gull'), u = b.unit('rivet'), hp = u.hp;
     b.act(turnOf(b, 'foe0'), does('peck', 'rivet'), { guard: 'push' });
     expect(u.hp).toBeLessThan(hp);
+  });
+});
+describe('several blows', () => {
+  const triple = (guard: ('push' | 'dodge' | null)[]) => { const b = fresh(), u = b.unit('rivet'), foe = turnOf(b, 'foe0'), ev = b.act(foe, does('triple', 'rivet'), { guard }); return { b, u, foe, ev, lost: u.maxHp - u.hp, hits: ev.filter((e) => e.t === 'hit' && e.who === 'rivet').length }; };
+  it('lands each one, and each can be got out of the way of by itself', () => {
+    const none = triple([null, null, null]), some = triple(['dodge', null, 'push']);
+    expect(none.hits).toBe(3);
+    expect(some.hits).toBe(2);
+    expect(some.lost).toBeLessThan(none.lost);
+    expect(some.ev.filter((e) => e.t === 'hit').map((e) => e.t === 'hit' && e.dodged)).toEqual([true, false, false]);
+  });
+  it('only lets you go next if you push in on all of it, but hits back for what you got', () => {
+    const all = triple(['push', 'push', 'push']), one = triple(['push', null, null]);
+    expect(all.lost).toBe(0);
+    expect(all.b.next().unit.id).toBe('rivet');
+    expect(one.foe.hp).toBeLessThan(one.foe.maxHp);
+    expect(one.foe.hp).toBeGreaterThan(all.foe.hp);
+    expect(one.b.next().unit.id).not.toBe('rivet');
+  });
+  it('stops once there’s nobody to hit', () => {
+    const b = fresh(), foe = turnOf(b, 'foe0'); b.unit('rivet').hp = 1;
+    expect(b.act(foe, does('triple', 'rivet')).filter((e) => e.t === 'hit')).toHaveLength(1);
+  });
+  it('knows which one a press was for', () => {
+    const at = landings(1000, [500, 300]);
+    expect(at).toEqual([1000, 1500, 1800]);
+    expect(answer(1000, at, [])).toEqual({ i: 0, guard: 'push' });
+    // Tapped twice at the first: the second one's still to come
+    expect(answer(1100, at, [1])).toBeNull();
+    expect(answer(1350, at, [1])).toEqual({ i: 1, guard: 'dodge' });
+    expect(answer(1810, at, [1, 1])).toEqual({ i: 2, guard: 'push' });
+    expect(answer(2000, at, [1, 1, 1])).toBeNull();
   });
 });
 describe('timing your own', () => {

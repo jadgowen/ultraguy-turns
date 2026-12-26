@@ -2,15 +2,25 @@
 // `k` stretches everything, for easier timing and for thumbs. Nothing here's ever needed: miss, and you get an ordinary go.
 import type { HeroId, Look } from './data';
 
-/** What you did about something coming at you. `push`: you PUSHED IN, so it misses, you hit back, and it's your go next. */
+/** What you did about something coming at you. `push`: you PUSHED IN, so it misses. Every blow of it, and you hit back, and it's your go next. */
 export type Guard = 'dodge' | 'push';
-/** `well`: how well an attack was timed, nought to three. */
-export interface Timing { well?: number; guard?: Guard | null }
+/** `well`: how well an attack was timed, nought to three. `guard`: what you did about theirs, blow by blow (or one for all of them). */
+export interface Timing { well?: number; guard?: Guard | null | readonly (Guard | null)[] }
 
 const PUSH = 75, EARLY = 280, LATE = 110;
 /** How long after it lands you've still got. Never stretched much, or it'd feel late. */
 export const grace = (k: number): number => LATE * Math.min(k, 1.25);
 export const guarded = (off: number, k = 1): Guard | null => (Math.abs(off) <= Math.min(PUSH * k, off > 0 ? grace(k) : Infinity) ? 'push' : off < 0 && off >= -EARLY * k ? 'dodge' : off > 0 && off <= grace(k) ? 'dodge' : null);
+
+/** When each blow lands, after the first: `gaps` are between them. */
+export const landings = (first: number, gaps: readonly number[] = []): number[] => gaps.reduce((t, g) => [...t, t[t.length - 1] + g], [first]);
+/** Several blows, a press each. Which one a press at `t` was for, out of the ones not `got` yet, and how it did. Nobody's: a second tap at the last one. */
+export function answer(t: number, lands: readonly number[], got: readonly unknown[], k = 1): { i: number; guard: Guard | null } | null {
+  const i = got.length;
+  if (i >= lands.length) return null;
+  const off = t - lands[i], gap = i ? lands[i] - lands[i - 1] : Infinity;
+  return off < -gap * 0.6 ? null : { i, guard: guarded(off, k) };
+}
 
 /** ULTRAGUY: hold it, and let go at the top. */
 export const HOLD = 800;

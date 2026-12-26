@@ -33,7 +33,7 @@ export type Hands = keyof typeof HANDS;
 function hands(u: Unit, h: Hands, rnd: () => number): Timing {
   const o = HANDS[h];
   if (!o) return {};
-  if (u.side === 'them') return { guard: rnd() < o.push ? 'push' : rnd() < o.dodge ? 'dodge' : null };
+  if (u.side === 'them') return { guard: [0, 0, 0, 0, 0].map(() => (rnd() < o.push ? 'push' : rnd() < o.dodge ? 'dodge' : null)) };
   let r = rnd();
   return KNACK.includes(u.key as HeroId) ? { well: o.well.findIndex((w) => (r -= w) <= 0) } : {};
 }

@@ -36,6 +36,6 @@ say it back, RIVET swings three times, quicker and quicker. Miss them all and it
 - `tests/walk.js`: plays the running game through its own keys, for trying things out. `tests/play.js` plays the whole story: in the console,
   `await import('/tests/play.js'); play('title', 'one', 'two', 'three', 'four', 'five')`. `tests/hands.js` does the timing.
 
-While it's being made: `?at=wood,16,60` starts somewhere, `?fight=tout,moth` starts a fight, `&lv=4` sets the level, `&flags=mayor,wood` what's happened, `&party=pip,rivet` who's with you, `&once=100` fills the bar.
+While it's being made: `?at=wood,16,60` starts somewhere, `?fight=tout,moth` starts a fight, `&lv=4` sets the level, `&flags=mayor,wood` what's happened, `&party=pip,rivet` who's with you, `&once=100` fills the bar, `&move=triple` has foes do nothing else.
 
 Fonts and libraries: [Three.js](https://threejs.org) (MIT, with Mapbox's Earcut inside it, ISC) and Jersey 15 (SIL Open Font License); their notices are in `public/licenses/`.
