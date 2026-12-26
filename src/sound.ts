@@ -1,5 +1,5 @@
 // Music that fades from one thing to the next, and noises. (scripts/audio.mjs made all of it.)
-export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'nearly' | 'ruin' | 'ending' | 'won' | 'post' | 'lost';
+export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'nearly' | 'ruin' | 'ending' | 'won' | 'post' | 'lost' | 'muzak';
 const NOISES = ['move', 'select', 'undo', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost'] as const;
 export type Noise = (typeof NOISES)[number];
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;

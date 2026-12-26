@@ -29,6 +29,7 @@ why he can move when nobody else can: he hasn't got a number. He was never in th
 | **CULL** | A RULE. RULES DO NOT QUEUE. Has been mending what it deleted, at night, and hasn't told anybody. | Two, on the pier |
 | **TOCK** | One of the two little figures off a station clock. Always a bit late, so when everything stopped, he hadn't yet. | Three, out of the clock |
 | **DASH** | Delivers the post, always before you’re in. Has never once seen anybody open a letter. | Six, halfway through the fight with THE FRANKER |
+| **STILE** | A small turnstile. After YOU! Has counted eleven thousand people through, and never been itself. | Eight, at the BACK OFFICES |
 | **TICK** | The other one. Always early. Comes out when he goes in: they've never met. Hands out NEXT's tickets, because NEXT promised that when it's had its turn, everybody can come out *together*. | Never. Nearly. |
 
 ## The chapters
@@ -97,7 +98,11 @@ called BILL. At the top, THE AUDIT, told to make sure it's all there, and it's o
 goes round ULTRAGUY, and through PIP. CULL gives NEXT his pencil (*"you said i could only hold it when it's not dangerous." "IT IS NOT DANGEROUS. I AM STANDING IN FRONT OF IT."*) and **CULL's
 crossed out**. MISS LAY writes him a label: *WILL BE CALLED FOR.* DASH has still got his letter, so he isn't finished. Somebody has to tell RIVET.
 
-**Eight.** To come. The city where you take a ticket. PIP.
+**Eight: NOW SERVING.** *THE OVERFLOW*: a street that's a queue. BERT and MAUDE met in it (*"She turned round, you know. You're not supposed to turn round."*), and TUPPENCE was born in it. Nobody's in a hurry, and they
+all know whose back of the head they've been looking at, which is how you do the roll call. *THE TICKET HALL* is where they go when it's nearly their turn. They sit down, and they turn to stone. One ticket per party. PIP
+likes buttons. It's number 5, the board's on 4, and it's been on 4 for years. STILE, a small turnstile that's never once been through itself (the big one's its uncle: *"Is he still SHUT?" "...He OPENED?"*), comes along. *WINDOWS 1 TO 999* are turnstiles that only go the one way,
+and WINDOW NINE's been minding somebody else's window since lunch, thirty-one years ago. Number 4's ticket was handed in: it's the first thing that ever goes *out* of LOST PROPERTY. He'd brought it back himself. *"No, you're all right. I've had my turn."* They run. DASH is late, for the first
+time, by a minute. **PIP's stone.** The board calls five, so they push PIP to the window, one place at a time, round the ropes. *"NUMBER FIVE DID NOT ANSWER."* Then THE BOARD, who only kept it lit in case he came back. If GUY comes to the window, five's the very next, and everybody gets up. NEXT stays, to hold PIP's hand.
 
 **Nine: THE FAR END.** To come. GUY, who was drawn first, on the back of an envelope, and had one go, and was never saved. He isn't bad. He thinks being finished is the kind thing.
 

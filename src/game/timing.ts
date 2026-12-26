@@ -47,8 +47,15 @@ export const HANGS = [380, 620, 900] as const, COMES = 420, REST = 520;
 export const FLAP = 1500, POSTED = [3, 5, 8] as const;
 export const posted = (n: number, k = 1): number => POSTED.filter((want) => n >= Math.max(1, Math.round(want / k))).length;
 
+/** STILE: five of them, one after the other. Let the ones with a ticket through, and leave the ones without. Who's got one, and when they get to the gate. */
+export const LINES = [[1, 1, 0, 1, 1], [1, 0, 1, 1, 0], [1, 1, 0, 0, 1], [1, 0, 1, 0, 1], [1, 1, 1, 0, 1]] as const, COMING = [1000, 1480, 1920, 2360, 2760] as const;
+/** Which of them that press was for, if it was anybody. (Never so wide that it could've been two) */
+export const atGate = (t: number, k = 1): number => { const i = COMING.reduce((b, c, i) => (Math.abs(t - c) < Math.abs(t - COMING[b]) ? i : b), 0); return Math.abs(t - COMING[i]) <= Math.min(195, 135 * k) ? i : -1; };
+/** Nobody who should've been kept out, and nobody who shouldn't. */
+export const admitted = (wrong: number): number => Math.max(0, 3 - wrong);
+
 /** Whose attacks have a knack to them. */
-export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash'];
+export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash', 'stile'];
 /** How much harder it hits. RIVET's is mostly in the GRIP: all three, and one more of it goes. */
 export const harder = (who: string, well = 0): number => 1 + well * (who === 'rivet' ? 0.08 : 0.15);
 

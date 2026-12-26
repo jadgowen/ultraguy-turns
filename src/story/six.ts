@@ -116,7 +116,7 @@ const mill6 = (c: Cue): Promise<void> => c.is('six') && !c.is('mill6') ? mill(c)
 
 /** Everywhere there's a red one. */
 export const BOXES: readonly (readonly [flag: string, map: string, name: string, x: number, z: number])[] = [
-  ['posted', 'halfway', 'HALFWAY', 23.5, 15.4], ['posted', 'nearly', 'NEARLY', 29.5, 24.6], ['posted', 'harbour', 'HOLDING-ON-SEA', 26.5, 31.6], ['posted', 'junction', 'SOMEWHERE JUNCTION', 20.5, 26.6], ['chutes', 'sorting', 'THE SORTING OFFICE', 16.5, 28.4], ['lost', 'lost', 'LOST PROPERTY', 24.5, 16.6],
+  ['posted', 'halfway', 'HALFWAY', 23.5, 15.4], ['posted', 'nearly', 'NEARLY', 29.5, 24.6], ['posted', 'harbour', 'HOLDING-ON-SEA', 26.5, 31.6], ['posted', 'junction', 'SOMEWHERE JUNCTION', 20.5, 26.6], ['chutes', 'sorting', 'THE SORTING OFFICE', 16.5, 28.4], ['lost', 'lost', 'LOST PROPERTY', 24.5, 16.6], ['serving', 'serving', 'THE TICKET HALL', 10.5, 26.4],
 ];
 /** Where the chute spits you out. */
 export const LANDS = [11.5, 20.6] as const;

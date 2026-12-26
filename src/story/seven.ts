@@ -222,7 +222,7 @@ export const SEVEN: Chapter = {
     sign_stacks: (c) => c.say(['', 'ROLLING SHELVES. A HANDLE MOVES EVERY SHELF PAINTED TO MATCH IT: OPEN GOES TO SHUT, AND SHUT GOES TO OPEN. LOOK BOTH WAYS. LISTEN FOR COLLEAGUES.']),
     sign_cull: (c) => c.say(['', 'CULL. ONE. MUCH LOVED. HANDS OFF. WILL BE CALLED FOR.'], ['', '(He straightens it. It was straight.)']),
     sign_count: (c) => c.say(['', c.is('culled') ? 'QUIET PLEASE. COUNTING. (Somebody’s crossed out COUNTING.)' : 'QUIET PLEASE. COUNTING. DO NOT ADD ANYTHING. DO NOT TAKE ANYTHING AWAY.']),
-    lift: (c) => c.say(['', c.is('eight') ? 'The lift. UP: NOW SERVING. It’s on its way. It says it’s on its way. There are a hundred and forty floors, and it’s stopping at every one.' : 'The lift. It’s got a card on the door: COUNT FIRST.'], ...(c.is('eight') ? [['', '(That’s as far as it goes, for now.)'] as const] : [])),
+    lift: (c) => c.say(['', c.is('eight') ? 'The lift. UP: NOW SERVING. It’s on its way. It says it’s on its way. ' : 'The lift. It’s got a card on the door: COUNT FIRST.']),
   },
   solved: { socks },
   enter: { lost: lostIn, stacks: stacksIn },
@@ -251,6 +251,6 @@ export const SEVEN: Chapter = {
     [(f) => !!f.socks && !f.stacks, 'THE STACKS. It’s the big doorway, at the back of LOST PROPERTY.'],
     [(f) => !!f.stacks && !f.auditmet, 'Up through THE STACKS. Each handle moves the shelves that are painted to match. Some open, and some shut.'],
     [(f) => !!f.auditmet && !f.audited, 'THE AUDIT’s at the top of THE STACKS. It’s still counting.'],
-    [(f) => !!f.eight && !f.serving, 'The lift, in the COUNTING ROOM, goes up to NOW SERVING. It hasn’t come yet. RIVET doesn’t know about CULL. Somebody ought to tell her.'],
+    [(f) => !!f.eight && !f.overflow, 'The lift, in the COUNTING ROOM, goes up to NOW SERVING. It’s come. RIVET doesn’t know about CULL. Somebody ought to tell her.'],
   ],
 };

@@ -37,7 +37,7 @@ function gates(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly
   for (let s0 = 0; s0 < 1 << of.length; s0++) {
     const q: { k: number; s: number; n: number }[] = [{ k: FROM[m.id][1] * m.w + FROM[m.id][0], s: s0, n: 0 }], seen = new Set<string>(); let best = -1;
     for (const { k, s, n } of q) {
-      const got = reach(m, k % m.w, Math.floor(k / m.w), at(s)), key = `${Math.min(...got)}:${s}`;
+      const got = reach(m, k % m.w, Math.floor(k / m.w), at(s)), key = `${k}:${s}`;
       if (seen.has(key)) continue; seen.add(key);
       if (got.has(end)) { if (best < 0) best = n; continue; }
       of.forEach((id, i) => { const [x, z] = middle(m.things.find((t) => t.id === id)!), by = [...got].find((c) => Math.hypot((c % m.w) + 0.5 - x, Math.floor(c / m.w) + 0.5 - z) < 1.3); if (by !== undefined) q.push({ k: by, s: s ^ (1 << i), n: n + 1 }); });
@@ -45,6 +45,14 @@ function gates(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly
     expect(best, `left at ${s0}`).toBeGreaterThan(0); long.push(best);
   }
   expect(long[0]).toBeGreaterThan(3);
+  // And nobody's ever shut in: from anywhere you can get to, with the handles any way round, there's a way to the end, and a way out
+  const F0 = FROM[m.id][1] * m.w + FROM[m.id][0], N = m.w * m.h, seen = new Set([F0]), q = [F0], back = new Map<number, number[]>();
+  for (const n of q) {
+    const s = Math.floor(n / N), k = n % N, x = k % m.w, z = Math.floor(k / m.w), f = at(s), on = (u: number) => { (back.get(u) ?? back.set(u, []).get(u)!).push(n); if (!seen.has(u)) { seen.add(u); q.push(u); } };
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = m.at(x + a, z + b); if (c && !c.solid && !m.shut?.(x + a + 0.5, z + b + 0.5, f) && !m.barred?.(x + 0.5, z + 0.5, x + a + 0.5, z + b + 0.5, f)) on(s * N + (z + b) * m.w + x + a); }
+    of.forEach((id, i) => { const [tx, tz] = middle(m.things.find((t) => t.id === id)!); if (Math.hypot(x + 0.5 - tx, z + 0.5 - tz) < 1.3) on((s ^ (1 << i)) * N + k); });
+  }
+  for (const [what, goal] of [['the end', end], ['out', F0]] as const) { const ok = new Set([...seen].filter((n) => n % N === goal)), r = [...ok]; for (const n of r) for (const p of back.get(n) ?? []) if (!ok.has(p)) { ok.add(p); r.push(p); } expect([...seen].filter((n) => !ok.has(n)).map((n) => `${(n % N) % m.w},${Math.floor((n % N) / m.w)} at ${Math.floor(n / N)}`).slice(0, 4), what).toEqual([]); }
 }
 /** Goes through every way of pushing them about, till they're all where they're meant to be. */
 function pads(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], flags: Record<string, boolean>): void {

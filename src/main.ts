@@ -1,7 +1,7 @@
 // ULTRAGUY: TAKING TURNS. Starts it all up, and says what comes after what.
 import '@fontsource/jersey-15/400.css';
 import './style.css';
-import { FOLK, cull, dash, pip, rivet, tock, ultraguy } from './art/cast';
+import { FOLK, cull, dash, pip, rivet, stile, tock, ultraguy } from './art/cast';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
@@ -30,13 +30,13 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, dash, ...FOLK, ...FOE_ART,
+const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART,
   next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
 const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
-  misslay: ['MISS LAY', 330], bill: ['BILL', 700], audit: ['THE AUDIT', 85, 'cull'], dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
+  stile: ['STILE', 600], ogden: ['OGDEN', 165], ida: ['IDA', 370], tuppence: ['TUPPENCE', 720], maude: ['MAUDE', 340], bert: ['BERT', 200], des: ['DES', 250], fern: ['FERN', 410], board: ['THE BOARD', 95, 'cull'], jobsworth: ['WINDOW NINE', 150, 'cull'], misslay: ['MISS LAY', 330], bill: ['BILL', 700], audit: ['THE AUDIT', 85, 'cull'], dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
@@ -167,9 +167,10 @@ async function use(): Promise<void> {
   busy = true; f.free = false; f.hide();
   noise('move');
   if (n.kind === 'npc') {
-    f.turn(n.npc.id);
+    f.turn(n.npc.id); const four = !!g.flags.four;
     await scene(TALK[n.npc.id] ?? (async () => undefined));
-    if (SHOPS.has(n.npc.id)) await shop();
+    // (Not straight after she's found the ticket. It isn't the moment)
+    if (SHOPS.has(n.npc.id) && four === !!g.flags.four) await shop();
   } else if (CHESTS[n.id]) await chest(n.id);
   else if ((n.what === 'switch' || n.what === 'drawer') && puzzleOf(n.id)) await lever(n.id);
   else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
@@ -182,7 +183,7 @@ async function use(): Promise<void> {
   keep();
   free();
 }
-const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty', 'counter6', 'misslay']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2']);
+const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty', 'counter6', 'misslay', 'des']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2', 'bt_bed', 'lw_bed', 'lw_bed2']);
 /** Doors that don't open. */
 const NOBODY = ['It’s locked. There’s a light on, but it’s been on a while.', 'Knock knock. Nobody.', 'It’s locked. Somebody’s left their boots out, so somebody’s in, or somebody’s cold.'];
 let knocks = 0;
@@ -201,10 +202,11 @@ async function lever(id: string): Promise<void> {
 }
 /** Shelves on wheels: whatever that handle does, one after the other, so you can see. */
 async function rolls(id: string): Promise<void> {
-  const f = field!, on = !!g.flags[`on:${id}`], of = f.map.things.filter((t) => t.kind === 'roller' && t.until!.endsWith(`on:${id}`));
+  const f = field!, on = !!g.flags[`on:${id}`], of = f.map.things.filter((t) => t.kind === 'roller' && t.until!.endsWith(`on:${id}`)), st = f.map.things.filter((t) => t.turns === `on:${id}`);
   f.world.flip(id, on); noise('door', 1.3, 0.7); await sleep(300);
   await scene(async (c) => {
     for (const t of of) { c.look(t.x + t.h! / 2, t.z + 1, 0.95); await sleep(380); noise('crumble', 1.5, 0.45); await f.world.roll(t.id!, gone(g.flags, t.until!)); noise('deflect', 0.7, 0.4); c.shake(0.15); await sleep(180); }
+    for (const t of st) { c.look(t.x + 1, t.z + 1, 0.95); await sleep(420); noise('door', 1.8, 0.6); await f.world.face(t, g.flags); noise('deflect', 1.1, 0.4); await sleep(200); }
     c.look();
   });
 }
@@ -268,7 +270,7 @@ async function shop(): Promise<void> {
   side.style.minWidth = '9em';
   let at = 0;
   for (;;) {
-    const ch = field!.map.ch, gear = GEAR_IDS.filter((x) => !g.gear.includes(x) && !GEAR[x].found && GEAR[x].ch <= ch && g.party.some((m) => m.id === GEAR[x].who));
+    const ch = field!.map.ch, gear = GEAR_IDS.filter((x) => !g.gear.includes(x) && !GEAR[x].found && GEAR[x].ch <= ch && g.party.some((m) => m.id === GEAR[x].who) && !g.gear.some((y) => GEAR[y].who === GEAR[x].who && GEAR[y].slot === GEAR[x].slot && GEAR[y].ch > GEAR[x].ch)).sort((a, b) => GEAR[b].ch - GEAR[a].ch);
     const all = [...ITEM_IDS.filter((x) => ch > 1 || (x !== 'flask' && x !== 'battery')).map((id) => ({ item: id, gear: null, name: ITEMS[id].name, price: ITEMS[id].price, text: ITEMS[id].text })), ...gear.map((id) => ({ item: null, gear: id, name: GEAR[id].name, price: GEAR[id].price, text: `For ${HEROES[GEAR[id].who as HeroId].name}: ${gearDoes(id)}. ${GEAR[id].text}` }))];
     const show = (i: number) => { side.innerHTML = `<b style="color:#ffd86a">BOLTS</b><div style="font-size:1.6em">${g.bolts}</div><br>${ITEM_IDS.filter((x) => g.bag[x]).map((x) => `<div>${ITEMS[x].name} ×${g.bag[x]}</div>`).join('')}`; foot.textContent = all[i]?.text ?? ''; };
     const i = await choose(list, all.map((x) => ({ text: x.name, side: `${x.price}`, no: g.bolts < x.price })), { at, moved: show });

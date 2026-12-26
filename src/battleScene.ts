@@ -12,7 +12,7 @@ import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
-import { blows, clearRings, drawRings, frame, guard, helped, hold, late, post, tune } from './ui/knack';
+import { blows, clearRings, drawRings, frame, guard, helped, hold, late, line, post, tune } from './ui/knack';
 import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
@@ -31,6 +31,7 @@ const teach = (what: string): readonly Line[] => {
     cull: [['cull', 'I LINE THEM UP. THEY WILL NOT KEEP STILL. IT MAY BE ME THAT WILL NOT KEEP STILL.'], ['', `The frame swings across them, and back, and across. ${press} when it’s dead on. In the middle, everybody can see what it’s doing: it takes half as much again for a turn.`]],
     tock: [['tock', 'I’m a bit... it’ll be along. Only it’s a bit...'], ['', `His ring stops half way. It’s late. Wait for it. ${press} when it does get there, and whoever it hits is as late as he is.`]],
     dash: [['dash', 'Right— flap’s up— anything you’ve got— go go go—'], ['', `${thumb ? 'Tap' : `Press ${KEY.ok}`}, over and over, as fast as you like. Every one’s a letter through the box, and it comes down after a second and a half.`]],
+    stile: [['stile', 'Tickets, please! Ooh, I’ve always wanted to say that and MEAN it!'], ['', `They come along in a line. ${press} as each one with a ticket gets to the gate. If they haven’t got one, leave it, and they’ll go by.`]],
   } as Record<string, readonly Line[]>)[what];
 };
 
@@ -230,6 +231,11 @@ export class BattleScene {
       well = await post(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.1, 0))), slack, (n) => {
         me.pose = n % 2 ? 'attack' : 'cast'; noise('move', 1 + Math.min(n, 9) * 0.08, 0.7);
         const p = this.mid(at[n % at.length]), m = this.mid(me); this.fx.bit(m, p.clone().sub(m).multiplyScalar(2.4).add(V(0, 1.4 + Math.random(), 0)), n % 3 ? '#ffffff' : '#ffd0a0', { life: 0.42, size: 0.24, drag: 0.1 });
+      });
+    } else if (u.key === 'stile') {
+      me.pose = 'cast';
+      well = await line(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.15, 0))), slack, (i, ok, in_) => {
+        if (in_) { me.pose = i % 2 ? 'cast' : 'win'; noise(ok ? 'select' : 'deflect', ok ? 1 + i * 0.12 : 0.6, 0.7); this.fx.burst(this.mid(me), [ok ? '#9ad84a' : '#ff5a6a', '#ffffff'], { n: 8, speed: 3 }); } else if (!ok) noise('deflect', 0.8, 0.3);
       });
     } else {
       well = await tune(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.15 + me.s.mesh.position.y, 0))), slack, (i, mine, ok) => {

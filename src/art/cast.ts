@@ -240,6 +240,30 @@ export const dash = (): Sheet => person(30, 36, (p, { dir, step, pose, blink }) 
   p.outline();
 });
 
+// STILE: a small turnstile, that's ever so pleased to see you ----------------------------------------------------------------
+const LIME: Ramp = ['#eaffb0', '#9ad84a', '#5ca038', '#2f6034'], CHROME: Ramp = ['#ffffff', '#c8d0e4', '#8a94b0', '#525a78'], FACE: Ramp = ['#2a3a40', '#1c2a30', '#142024', '#142024'];
+export const stile = (): Sheet => person(32, 34, (p, { dir, step, pose, blink }) => {
+  const side = dir === 'e', down = pose === 'down', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = down ? 7 : (pose === 'idle1' || step % 2 ? 1 : 0) + (pose === 'wait' ? 3 : 0) + (pose === 'win' ? -2 : 0), x = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
+  // Four bolts' worth of feet. It's still getting used to them
+  for (const [fx, up] of side ? [[11 - l, l], [19 + r - l, r]] : [[11, l], [21, r]]) p.part(box(fx - 3, 29 - up, fx + 3, 33 - up, 1.2), CHROME);
+  // The arms go round. There's always one of them pointing at you
+  const turn = step * 0.52 + (pose === 'attack' ? 0.9 : pose === 'cast' ? 1.6 : pose === 'win' ? 2.4 : pose === 'idle1' ? 0.12 : 0), hx = side ? 24 + x : 27, hy = 20 + y, arm = (a: number) => p.part(cap(hx, hy, hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, 1.5), CHROME).part(ell(hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, 1.9), ['#ffd0c0', '#f0705a', '#c04038', '#7a2028']);
+  if (dir === 'n') for (let i = 0; i < 3; i++) arm(turn + i * 2.094);
+  p.part(box(6 + x, 11 + y, 24 + x, 30 + (down ? 2 : y * 0.4), 3), LIME).part(box(4.6 + x, 9 + y, 25.4 + x, 13 + y, 2), CHROME);
+  if (dir !== 'n') {
+    const fx = side ? 17 + x : 15;
+    p.part(box(fx - 7, 14.6 + y, fx + 6, 23.4 + y, 2), FACE);
+    const g = '#c8ff8a', shut = blink || pose === 'hurt' || down;
+    for (const e of [fx - 3.4, fx + 1.8]) if (shut) p.px(e, 19 + y, g, 2, 1, true); else p.px(e, 17 + y, g, 2, 3, true);
+    if (!shut) p.px(fx - 2, 21.4 + y, g, 3, 1, true);
+    p.px(9 + x, 26 + y * 0.6, '#eaffb0', 9, 1);
+  } else p.px(10, 17 + y, '#5ca038', 10, 1).px(10, 20 + y, '#5ca038', 10, 1).px(10, 23 + y, '#5ca038', 10, 1);
+  // A green light on top. It's always been green. It never got to turn it on
+  p.part(box(12 + x, 6.6 + y, 18 + x, 10 + y, 1), CHROME).part(ell(15 + x, 5.6 + y, 3, 2.8), down ? ['#8a94b0', '#6a7490', '#4a5470', '#3a4460'] : ['#ffffff', '#c8ff8a', '#7af05a', '#3ac04a'], { glow: !down });
+  if (dir !== 'n') { p.part(ell(hx, hy, 2.8), CHROME); for (let i = 0; i < 3; i++) arm(turn + i * 2.094); p.part(ell(hx, hy, 1.7), LIME); }
+  p.outline();
+});
+
 // THE PEOPLE OF HALFWAY ------------------------------------------------------------------------------------------------------
 const ramp = (hex: string): Ramp => {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], mix = (to: readonly number[], t: number) => '#' + c.map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -299,6 +323,9 @@ export const FOLK = {
   salt: folk({ skin: '#a86c4a', coat: '#38405a', legs: '#282c44', hat: { kind: 'rain', colour: '#3a6a5a' }, beard: '#d8dce8' }),
   bea: folk({ skin: '#8a5a3c', coat: '#e07a4a', legs: '#4a3a5a', hair: '#2a1a1c', glasses: true }),
   joy: folk({ skin: '#a87050', coat: '#7a5ab0', legs: '#3a2a5a', hair: '#4a3a6a', hat: { kind: 'bun', colour: '#4a3a6a' }, glasses: true }),
+  ogden: folk({ skin: '#e0b090', coat: '#8a50b8', legs: '#3a3050', hat: { kind: 'flat', colour: '#5a3a78' }, beard: '#d8d8e4' }), ida: folk({ skin: '#a87048', coat: '#3a9a60', legs: '#2c4a40', hair: '#e4e0ec', hat: { kind: 'bun', colour: '#e4e0ec' }, glasses: true }),
+  tuppence: folk({ skin: '#a87048', coat: '#f0c040', legs: '#c85a40', hair: '#2a1a18', hat: { kind: 'bun', colour: '#2a1a18' } }), maude: folk({ skin: '#f0c8a8', coat: '#3a78d0', legs: '#2a3a6a', hair: '#b8583a', hat: { kind: 'bun', colour: '#b8583a' }, apron: '#f4ead0' }),
+  bert: folk({ skin: '#e8b890', coat: '#d8404a', legs: '#4a3a40', hair: '#8a6a50', glasses: true }), des: folk({ skin: '#c89068', coat: '#e8e0d0', legs: '#4a5a6a', hat: { kind: 'beret', colour: '#d86a40' }, apron: '#d86a40' }), fern: folk({ skin: '#6a4430', coat: '#4a6a60', legs: '#2a3040', hair: '#1c1418', hat: { kind: 'bun', colour: '#1c1418' }, apron: '#c8b890' }),
   misslay: folk({ skin: '#c89068', coat: '#4a7a70', legs: '#3a3048', hair: '#9a9ab0', hat: { kind: 'bun', colour: '#9a9ab0' }, glasses: true, apron: '#d8b878' }),
   // BILL. There were eleven
   bill: (): Sheet => person(20, 18, (p, { dir, step, blink }) => {

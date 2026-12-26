@@ -1,6 +1,6 @@
 // The bits of a fight you do with your hands. It's always the same picture: a ring closes on another ring, and that's when.
 // How close is close enough is in src/game/timing.ts; this is the rings, and the listening.
-import { BLOWS, COMES, FLAP, HANGS, HOLD, PASSES, REST, TUNES, answer, echoed, grace, held, lined, posted, struck, swing, type Guard } from '../game/timing';
+import { BLOWS, COMES, COMING, FLAP, HANGS, HOLD, LINES, PASSES, REST, TUNES, admitted, answer, atGate, echoed, grace, held, lined, posted, struck, swing, type Guard } from '../game/timing';
 import { tapped, touch } from '../input';
 import { el, sleep } from './ui';
 
@@ -40,7 +40,7 @@ class Rings {
   part(at: number, ms: number, from: number, to: number, word: string): void { this.run(at, ms, word); for (const r of this.all) { r.from = from; r.to = to; } }
   end(how: 'great' | 'good' | 'bad'): void { for (const r of this.all) { r.still = true; r.e.classList.remove('now'); r.e.classList.add(how); r.e.querySelector('span')?.remove(); setTimeout(() => { rings.delete(r); r.e.remove(); }, 320); } }
 }
-export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune, .flap').forEach((e) => e.remove()); }
+export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune, .flap, .line').forEach((e) => e.remove()); }
 const till = (t: number): Promise<void> => sleep(Math.max(0, t - performance.now()));
 
 /** Something's coming, and lands at each of `lands`: a ring for every one, and a press for every ring. `on` hears how a press went, straight
@@ -148,6 +148,24 @@ export async function post(spot: Spot, slack: number, on: (n: number) => void): 
   while (t0 ? performance.now() - t0 < FLAP : performance.now() < wait) { bar.style.transform = `scaleX(${t0 ? 1 - (performance.now() - t0) / FLAP : 1})`; await sleep(8); }
   off();
   const well = posted(n, k);
+  e.classList.add(well > 2 ? 'great' : 'done'); setTimeout(() => e.remove(), 280);
+  return well;
+}
+/** STILE's: they come along in a line, and you let through the ones who've got a ticket. `on` hears how each of them went. */
+export async function line(spot: Spot, slack: number, on: (i: number, ok: boolean, let_: boolean) => void): Promise<number> {
+  const k = ease() * slack, who = LINES[Math.floor(Math.random() * LINES.length)], e = el('line', `<div><b></b>${who.map((w) => `<u class="${w ? 'has' : 'not'}"><i>${w ? '✓' : '✗'}</i></u>`).join('')}</div><span>TICKETS ONLY</span>`), us = [...e.querySelectorAll('u')];
+  const [x, y] = spot(), did: (boolean | undefined)[] = [], t0 = performance.now();
+  e.style.left = `${x}px`; e.style.top = `${y}px`;
+  const mark = (i: number, through: boolean) => { const ok = through === !!who[i]; did[i] = ok; us[i].classList.add(through ? 'in' : 'by', ok ? 'ok' : 'bad'); on(i, ok, through); };
+  const off = tapped((up) => { if (up) return; const i = atGate(performance.now() - t0, k); if (i >= 0 && did[i] === undefined) mark(i, true); });
+  for (let done = false; !done;) {
+    const t = performance.now() - t0;
+    us.forEach((u, i) => { u.style.transform = `translateX(${((COMING[i] - t) / 1000) * 6.4}em)`; if (did[i] === undefined && t > COMING[i] + Math.min(195, 135 * k)) mark(i, false); });
+    done = t > COMING[COMING.length - 1] + 220;
+    await sleep(8);
+  }
+  off();
+  const well = admitted(did.filter((d) => !d).length);
   e.classList.add(well > 2 ? 'great' : 'done'); setTimeout(() => e.remove(), 280);
   return well;
 }

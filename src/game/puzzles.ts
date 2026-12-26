@@ -42,6 +42,10 @@ export const PUZZLES: readonly Puzzle[] = [
     sk_whale1: 'A sock. It’s got whales on.', sk_whale2: 'A sock. It’s got whales on. One of them’s waving.', sk_wed1: 'A sock. It says WEDNESDAY.', sk_wed2: 'A sock that says WEDNESDAY. It’s for the other foot.',
     sk_hole1: 'A sock that’s mostly a hole.', sk_hole2: 'A hole, with a bit of sock round it.', sk_xmas1: 'A sock with a pudding on. If you press it, it plays a tune.', sk_xmas2: 'A sock with a pudding on. It plays the other half of the tune.' } },
   { id: 'aisles', map: 'stacks', how: 'gates', of: ['cr_red', 'cr_blue', 'cr_yellow'], to: [17, 3] },
+  // EIGHT
+  { id: 'rollcall', map: 'overflow', how: 'order', of: ['bl_ogden', 'bl_ida', 'bl_tuppence', 'bl_maude', 'bl_bert'], wrong: 'All the bells go at once, and then none of them. Somebody shouts “AS YOU WERE.” That isn’t who’s behind who.' },
+  { id: 'turnstiles', map: 'windows', how: 'gates', of: ['wn_red', 'wn_blue'], to: [16, 4] },
+  { id: 'came', map: 'serving', how: 'pads', of: ['window1'] },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));

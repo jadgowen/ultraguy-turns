@@ -20,7 +20,7 @@ pads and touch work too, and the game shows the buttons for whichever you touche
 
 **Timing:** when something comes at you, a ring closes. Press just before it shuts to dodge; press right as it shuts and you
 PUSH IN: it misses, you hit back, and it's your go next. Your own attacks have a knack each: ULTRAGUY holds and lets go, PIP says a tune and you
-say it back, RIVET swings three times, quicker and quicker, CULL's frame swings across them till it's dead on, TOCK's ring turns up late, and DASH's is as many letters through the box as you can manage. Miss them all and it's still an ordinary fight. TIMING in the menu makes it easier, or has it do itself.
+say it back, RIVET swings three times, quicker and quicker, CULL's frame swings across them till it's dead on, TOCK's ring turns up late, and DASH's is as many letters through the box as you can manage, and STILE lets in whoever's got a ticket, and nobody who hasn't. Miss them all and it's still an ordinary fight. TIMING in the menu makes it easier, or has it do itself.
 
 ## Layout
 - `src/game/`: the rules. Pure (no drawing), all plain data, so it can be saved, tested, and played by a bot.
@@ -31,10 +31,10 @@ say it back, RIVET swings three times, quicker and quicker, CULL's frame swings 
 - `src/art/`: everybody and everything, drawn in code, sixteen pixels to a square.
 - `src/render/`: the look of it: lit cut-outs in deep places, the lens, water, sparks.
 - `src/battleScene.ts` acts a fight out. `src/field.ts` is walking about. `src/main.ts` is what comes after what.
-- `src/story/`: the words, and the scenes. A chapter each (`one.ts` to `seven.ts`), in stage directions (`cue.ts`).
+- `src/story/`: the words, and the scenes. A chapter each (`one.ts` to `eight.ts`), in stage directions (`cue.ts`).
 - `docs/story.md`: the whole story, start to finish. `docs/plan.md`: what's built, and what's next.
 - `tests/walk.js`: plays the running game through its own keys, for trying things out. `tests/play.js` plays the whole story: in the console,
-  `await import('/tests/play.js'); play('title', 'one', 'wood', 'nearly', 'deep', 'home', 'two', 'three', 'four', 'five', 'six', 'seven')`. `tests/hands.js` does the timing.
+  `await import('/tests/play.js'); play('title', 'one', 'wood', 'nearly', 'deep', 'home', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight')`. `tests/hands.js` does the timing.
 
 While it's being made: `?at=wood,16,60` starts somewhere, `?fight=tout,moth` starts a fight, `&lv=4` sets the level, `&flags=mayor,wood` what's happened, `&party=pip,rivet` who's with you, `&once=100` fills the bar, `&move=triple` has foes do nothing else.
 

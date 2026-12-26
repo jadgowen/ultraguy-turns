@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, type Command } from '../src/game/battle';
 import { join, newGame } from '../src/game/party';
-import { PASSES, answer, landings, echoed, guarded, held, lined, struck, swing } from '../src/game/timing';
+import { COMING, LINES, PASSES, admitted, answer, atGate, landings, echoed, guarded, held, lined, struck, swing } from '../src/game/timing';
 import { FOES, SKILLS, type FoeId, type Skill, type SkillId } from '../src/game/data';
 import { rng } from './bot';
 
@@ -9,6 +9,17 @@ const fresh = (foe: FoeId = 'turnstile') => { const g = newGame(); join(g, 'pip'
 const turnOf = (b: Battle, id: string) => { for (const u of b.units) u.at = u.id === id ? b.now : b.now + 100 + u.id.length; return b.next().unit; };
 const does = (skill: string, at: string): Command => ({ do: 'skill', skill: skill as never, at, goes: 0 });
 
+describe('tickets, please', () => {
+  it('knows which of them you meant, and never two', () => {
+    COMING.forEach((c, i) => { for (const d of [-130, 0, 130]) expect(atGate(c + d)).toBe(i); });
+    for (let t = 0; t < 3400; t += 5) expect(COMING.filter((c) => Math.abs(t - c) <= 195).length).toBeLessThan(2);
+    expect(atGate(300)).toBe(-1);
+  });
+  it('always has somebody to let in and somebody to leave, and tapping at everybody is no good', () => {
+    for (const l of LINES) { expect(l.length).toBe(COMING.length); const no = l.filter((x) => !x).length; expect(no).toBeGreaterThan(0); expect(admitted(no)).toBeLessThan(3); expect(admitted(l.length - no)).toBeLessThan(2); }
+    expect([admitted(0), admitted(1), admitted(5)]).toEqual([3, 2, 0]);
+  });
+});
 describe('pushing in', () => {
   it('misses you, hits it back, and puts you next', () => {
     const b = fresh(), u = b.unit('rivet'), foe = turnOf(b, 'foe0'), hp = u.hp, ev = b.act(foe, does('stamp', 'rivet'), { guard: 'push' });

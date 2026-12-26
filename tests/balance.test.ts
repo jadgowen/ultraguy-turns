@@ -28,6 +28,8 @@ const ROUTE: readonly Step[] = [
   // Seven
   { rest: true }, { find: { flask: 3, battery: 2, fuse: 1 }, bolts: 420, gear: ['oddsocks'] }, { shop: 7 }, { walk: 'stacks', n: 5 }, { rest: true }, { find: { flask: 2, mint: 2 }, bolts: 380, gear: ['billfeather'] }, { shop: 7 }, { foes: ['audit'] },
   { leave: ['cull'] },
+  // Eight
+  { rest: true }, { leave: ['pip'] }, { join: 'stile' }, { find: { flask: 3, battery: 1, fuse: 1 }, bolts: 520, gear: ['cushion'] }, { shop: 8 }, { walk: 'windows', n: 4 }, { find: { flask: 2, mint: 2, battery: 1 }, bolts: 420, gear: ['ticketroll'] }, { rest: true }, { foes: ['jobsworth'] }, { rest: true }, { shop: 8 }, { foes: ['board'] },
 ];
 /** Everybody in the best there is. */
 function dress(g: Game): void {

@@ -1,9 +1,10 @@
 // Builds a map: the ground and its banks, trees, houses, water, lamps, and the light on all of it.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { canvas, noise, seeded } from '../art/pix';
+import { FOLK, pip } from '../art/cast';
+import { canvas, noise, seeded, type Sheet } from '../art/pix';
 import { bits, bush, cliff, front, ground, inside, props, shingles, tree, wall, type Front, type HouseLook, type Season } from '../art/scenery';
-import { middle, type GameMap, type House, type Mood, type Thing } from '../game/maps';
+import { middle, wayOf, type GameMap, type House, type Mood, type Thing } from '../game/maps';
 import { PX, Sprite, tex } from './sprite';
 
 const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
@@ -29,6 +30,18 @@ const propSheet = memo((k) => props(k as Season));
 const cliffTex = memo((k) => tex(cliff(k as Season), true));
 let bitSheet: ReturnType<typeof bits> | null = null;
 export const getBits = () => (bitSheet ??= bits());
+/** Somebody who's gone over: the same, only stone, and there's moss on the bits that face up. */
+const stoned = memo((who: string): Sheet & object => {
+  const s = who === 'pip' ? pip() : FOLK[who as keyof typeof FOLK](), [c, g] = canvas(s.canvas.width, s.canvas.height), [lit] = canvas(s.canvas.width, s.canvas.height), R = [[46, 48, 66], [84, 88, 108], [122, 128, 144], [158, 164, 176], [200, 204, 208]];
+  g.drawImage(s.canvas, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, had = d.slice();
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
+    const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width), v = (had[i] * 0.35 + had[i + 1] * 0.5 + had[i + 2] * 0.15) / 255 + (noise(x / 2, y / 2, 9) - 0.5) * 0.16, q = R[Math.max(0, Math.min(4, Math.floor(v * 5.4)))], up = y > 1 && !had[i - c.width * 8 + 3], moss = up && noise(x / 2.6, y / 2.6, 5) > 0.5;
+    [d[i], d[i + 1], d[i + 2]] = moss ? (v > 0.5 ? [140, 190, 84] : [82, 132, 66]) : q;
+  }
+  g.putImageData(im, 0, 0);
+  return { ...s, canvas: c, glow: lit };
+});
 
 const CUT = 'if(uHero.z>0. && vClip.w<uHero.z-.7){ vec2 d=(vClip.xy/vClip.w-uHero.xy)*vec2(1.7,1.); float k=smoothstep(.24,.62,length(d)); vec2 q=mod(floor(gl_FragCoord.xy/2.),4.); float b=fract(dot(q,vec2(.25,.0625))+mod(q.x*q.y,3.)*.33); if(b>k*1.02) discard; }';
 /** A house does the same, so nobody's ever lost behind a roof. */
@@ -314,12 +327,35 @@ export class World {
       knob.position.z = 0.3; face.castShadow = true; front.add(face, knob); front.position.set(x, y + 0.68, z + 0.01); this.into.add(front);
       this.levers.set(t.id!, { lever: front, knob: knob.material, l: this.lamp(x, y + 1.2, z + 0.9, '#ffe0a0', 0, 4), out: z + 0.01 });
     }
+    else if (t.kind === 'stile') {
+      const g = new THREE.Group(), arms = new THREE.Group(), steel = flat('#a8b0c8'), c = new THREE.MeshLambertMaterial({ color: t.colour, emissive: t.colour, emissiveIntensity: 0.4 }), up = t.way === 'n' || t.way === 's', put = (o: THREE.Object3D, m: THREE.Mesh, a: number, b: number, d: number) => { m.position.set(a, b, d); m.castShadow = true; o.add(m); return m; }, bx = (w: number, h: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      for (const a of [-0.92, 0, 0.92]) { put(g, bx(0.2, 0.92, 0.62, steel), a, 0.46, 0); put(g, bx(0.24, 0.1, 0.66, c), a, 0.96, 0); }
+      // Three arms each side, and an arrow on the floor
+      for (const a of [-0.46, 0.46]) { for (let i = 0; i < 3; i++) { const m = put(arms, bx(0.62, 0.07, 0.07, i ? steel : c), a, Math.sin(i * 2.094 + 0.5) * 0.3, Math.cos(i * 2.094 + 0.5) * 0.3); m.castShadow = false; } for (const s of [-1, 1]) { const m = put(g, bx(0.36, 0.05, 0.1, c), a + s * 0.12, 0.04, -0.62); m.rotation.y = s * -0.8; m.castShadow = false; } }
+      arms.position.y = 0.68; g.add(arms); g.position.set(up ? t.x + 1 : t.x + 0.5, y, up ? t.z + 0.5 : t.z + 1); this.into.add(g);
+      this.stiles.set(t.id!, { g, arms }); this.lamp(g.position.x, y + 1.1, g.position.z + 0.3, t.colour!, 3, 4);
+    }
+    else if (t.kind === 'booth') {
+      const [c, g] = canvas(48, 34), q = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
+      q('#5a3a34', 0, 0, 48, 34); q('#8a5a44', 1, 1, 46, 1); q('#1c2030', 4, 5, 40, 17); q('#3a2620', 0, 24, 48, 10); q('#70483a', 2, 26, 21, 6); q('#70483a', 25, 26, 21, 6); q('#c8a058', 0, 22, 48, 2);
+      // The blind's down. It's always down
+      const shut = seed % 5 !== 0; if (shut) for (let i = 0; i < 8; i++) { q(i % 2 ? '#c8c0a0' : '#e8e0c4', 5, 5 + i * 2, 38, 2); } else { q('#ffe0a0', 5, 6, 38, 15); q('#fff4d0', 8, 8, 14, 9); }
+      if (shut) { q('#f8f4e8', 13, 10, 22, 7); q('#b02838', 15, 12, 18, 1); q('#b02838', 17, 14, 14, 1); }
+      const m = new THREE.MeshLambertMaterial({ map: tex(c), emissive: '#ffffff', emissiveMap: tex(c), emissiveIntensity: shut ? 0.08 : 0.5 }), side = flat('#4a302c');
+      this.box(2.96, 2.1, 0.6, x, y + 1.05, z - 0.18, [side, side, side, side, m, side]); this.box(3, 0.14, 0.86, x, y + 0.72, z - 0.04, flat('#a87850')); this.box(0.9, 0.36, 0.1, x, y + 2.3, z + 0.05, flat('#2a2440')); this.box(0.5, 0.18, 0.04, x, y + 2.3, z + 0.12, new THREE.MeshLambertMaterial({ color: '#ff7a5a', emissive: '#ff5a3a' }));
+    }
     else if (t.kind === 'plate') { this.box(0.96, 0.06, 0.96, x, y + 0.02, z, dark); this.box(0.78, 0.07, 0.78, x, y + 0.04, z, new THREE.MeshLambertMaterial({ color: t.colour ?? '#c8a050', emissive: t.colour ?? '#c8a050', emissiveIntensity: 0.35 })); }
+    else if (t.kind === 'block' && t.whose) { const s = new Sprite(stoned(t.whose), this.stand, 0); s.set('s0'); s.fx.uRim.value.set(this.rim); s.pos.set(x, y + 0.12, z); s.size(1.2); this.into.add(s.root); this.box(0.8, 0.14, 0.7, x, y + 0.07, z, flat('#8a90a0')); }
     else if (t.kind === 'block') { const m = new THREE.MeshLambertMaterial({ map: tex(wall(1, 1, { wall: 'timber', colour: t.colour ?? '#c89868', roof: '' }).map) }), s = flat('#f4ead0'); this.box(0.92, 0.86, 0.92, x, y + 0.43, z, m); this.box(0.95, 0.89, 0.1, x, y + 0.44, z, s); this.box(0.1, 0.89, 0.95, x, y + 0.44, z, s); }
     else return false;
     return true;
   }
   private readonly levers = new Map<string, { lever: THREE.Object3D; knob: THREE.MeshLambertMaterial; l: THREE.PointLight; /** A drawer: it doesn't go over, it comes out. */ out?: number }>();
+  private readonly stiles = new Map<string, { g: THREE.Object3D; arms: THREE.Object3D }>();
+  /** Turns a turnstile to face the way it goes. */
+  async face(t: Thing, f: Record<string, boolean>, ms = 420): Promise<void> { const o = this.stiles.get(t.id!)?.g, a = { n: 0, w: 1, s: 2, e: 3 }[wayOf(t, f)] * (Math.PI / 2), t0 = performance.now(); if (!o) return; const was = o.rotation.y; for (;;) { const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; o.rotation.y = was + (a - was) * k * k * (3 - 2 * k); if (k >= 1) return; await new Promise((r) => setTimeout(r, 14)); } }
+  /** Somebody's gone through. */
+  async click(id: string): Promise<void> { const o = this.stiles.get(id)?.arms, t0 = performance.now(); if (!o) return; for (;;) { const k = Math.min(1, (performance.now() - t0) / 300); o.rotation.x = -k * 2.094; if (k >= 1) { o.rotation.x = 0; return; } await new Promise((r) => setTimeout(r, 14)); } }
   private readonly rollers = new Map<string, { o: THREE.Object3D; n: number }>();
   /** Shelves on wheels: along, in behind the next lot, or back. */
   async roll(id: string, open: boolean, ms = 520): Promise<void> { const r = this.rollers.get(id), t0 = performance.now(); if (!r) return; const a = r.o.position.x, b = open ? r.n : 0; if (a === b) return; for (;;) { const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; r.o.position.x = a + (b - a) * k * k * (3 - 2 * k); if (k >= 1) return; await new Promise((f) => setTimeout(f, 14)); } }
@@ -353,6 +389,7 @@ export class World {
     const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     if (t.kind === 'door') return;
     if (this.furniture(t, y)) return;
+    if (t.kind === 'statue') { const s = new Sprite(stoned(t.whose!), this.stand, 0); s.set(['s0', 'n0', 'e0', 'n0'][(t.x * 3 + t.z) % 4], (t.x + t.z) % 2 === 0); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.into.add(s.root); if (t.id) this.sprites.set(t.id, s); return; }
     if (t.kind === 'boat') { const hull = flat('#e8e4d8'), red = flat('#c04038'); this.box(5, 0.8, 1.9, x, y + 0.7, z, red); this.box(5.4, 0.35, 2.1, x, y + 1.25, z, hull); this.box(1.8, 1.3, 1.4, x - 0.9, y + 2, z, hull); this.box(2, 0.2, 1.6, x - 0.9, y + 2.7, z, flat('#3a6a8a')); this.box(0.14, 4, 0.14, x + 1.2, y + 3.2, z, flat('#6a5048')); this.lamp(x - 0.9, y + 2.2, z + 1.2, '#ffc870', 6, 5); return; }
     if (t.kind === 'clock') {
       const m = stone(4, 7), roof = flat('#3a4478'), [c, g] = canvas(32, 32), px = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };

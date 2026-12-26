@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
-import { HAD, middle, type GameMap, type Npc } from './game/maps';
+import { BIG, HAD, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
 import type { Game } from './game/party';
 import { PUZZLES, gone, isOn } from './game/puzzles';
 import { held, stick } from './input';
@@ -13,10 +13,8 @@ import { World } from './render/world';
 import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
-const BIG = { audit: 1, franker: 1, redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
-export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
 
 interface Someone { n: Npc; s: Sprite; x: number; z: number; tx: number; tz: number; wait: number; busy: boolean }
 /** The look of somebody who's stopped. */
@@ -62,11 +60,12 @@ export class Field {
     for (const t of map.things) {
       if (t.kind === 'switch' || t.kind === 'drawer') this.world.flip(t.id!, isOn(g.flags, t.id!));
       if (t.kind === 'roller') void this.world.roll(t.id!, gone(g.flags, t.until!), 0);
-      if (t.kind === 'block') this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
+      if (t.kind === 'stile') void this.world.face(t, g.flags, 0);
+      if (t.kind === 'block' && (!t.when || t.when(g.flags))) this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
     }
     this.lines();
     // All done: they're where they ought to be
-    for (const p of PUZZLES) if (p.map === map.id && p.how === 'pads' && g.flags[p.id]) { const at = [...this.blocks]; p.of.forEach((id, i) => { const t = map.things.find((x) => x.id === id)!, [b, o] = at[i]; o.x = t.x; o.z = t.z; this.world.shift(b, t.x - o.x0, t.z - o.z0); }); }
+    for (const p of PUZZLES) if (p.map === map.id && p.how === 'pads' && g.flags[p.id] && this.blocks.size) { const at = [...this.blocks]; p.of.forEach((id, i) => { const t = map.things.find((x) => x.id === id)!, [b, o] = at[i]; o.x = t.x; o.z = t.z; this.world.shift(b, t.x - o.x0, t.z - o.z0); }); }
     this.look.copy(this.pos);
     this.reset();
   }
@@ -142,7 +141,7 @@ export class Field {
 
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
-    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.shut?.(x + a, z + b, this.g.flags) || this.blockAt(x + a, z + b) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
+    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.barred?.(this.pos.x + a, this.pos.z + b, x + a, z + b, this.g.flags) || this.map.shut?.(x + a, z + b, this.g.flags) || this.blockAt(x + a, z + b) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
     for (const n of this.npcs.values()) { const wide = n.n.who in BIG ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
     return true;
   }
@@ -151,6 +150,8 @@ export class Field {
   /** Where each of them's got to. (Come back in, and they're where they were; unless you'd finished) */
   readonly blocks = new Map<string, { x: number; z: number; x0: number; z0: number }>();
   private lean = 0;
+  /** The turnstile he's in the middle of. */
+  private through?: string;
   private blockAt(x: number, z: number, but?: string): string | null { for (const [id, b] of this.blocks) if (id !== but && Math.floor(x) === b.x && Math.floor(z) === b.z) return id; return null; }
   /** Whatever's been joined up so far. */
   lines(): void {
@@ -178,6 +179,9 @@ export class Field {
       if (leant && (this.lean += dt) > 0.24) { this.lean = -0.12; void this.shove(leant, way[0], way[1]); } else if (!leant) this.lean = 0;
       const d = Math.hypot(this.pos.x - ox, this.pos.z - oz);
       this.stepT += d;
+      const st = this.map.barred && this.map.things.find((t) => t.kind === 'stile' && inStile(t, this.pos.x, this.pos.z));
+      if (st && st.id !== this.through) { noise('select', 0.6, 0.7); noise('door', 2, 0.5); void this.world.click(st.id!); }
+      this.through = st?.id;
       const kind = this.map.danger(this.pos.x, this.pos.z, this.g.flags);
       if (kind && (this.toFight -= d) < 0) { this.reset(); this.on.fight(kind); }
       for (const e of this.map.exits) if ((!e.need || (this.face === e.need && z < -0.1)) && this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
@@ -241,11 +245,7 @@ export class Field {
     p.s.set(`${side ? 'e' : dz > 0 ? 's' : 'n'}0`, side && dx < 0);
   }
   private find(): void {
-    const d = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[this.face], x = this.pos.x + d[0] * 0.8, z = this.pos.z + d[1] * 0.8;
-    let best = 1.35;
-    this.near = null;
-    for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in BIG ? 2.2 : p.n.who === 'dot' ? 1.2 : p.n.over ?? 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
-    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && t.kind !== 'plate' && t.kind !== 'block' && t.kind !== 'roller' && !(t.until && this.g.flags[t.until]) && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
+    this.near = nearest(this.map, [...this.npcs.values()], this.pos.x, this.pos.z, this.face, this.g.flags);
   }
   private point(): void {
     const n = this.near, show = !!n && this.free;
@@ -254,7 +254,7 @@ export class Field {
     const at = n.kind === 'npc' ? this.npcs.get(n.npc.id)!.s : this.world.sprites.get(n.id), v = at ? at.pos.clone() : new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
     v.y += (at?.height ?? 1.6) * (n.kind === 'npc' ? 1 : 0.8) + 0.25; v.project(this.cam);
     this.prompt.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; this.prompt.style.top = `${(0.5 - v.y * 0.5) * innerHeight}px`;
-    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' || n.what === 'drawer' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'switch' ? 'PULL' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
+    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' || n.what === 'drawer' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'switch' ? 'PULL' : n.what === 'sign' ? 'READ' : n.what === 'takeone' ? 'TAKE ONE' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
   }
   open(id: string): void { this.world.sprites.get(id)?.set('chest1'); noise('door', 1.5); }
   hide(): void { this.prompt.style.display = 'none'; }

@@ -102,6 +102,14 @@ const S = {
   special: { name: 'SPECIAL DELIVERY', text: 'Before nine. Signed for. Barely takes her any time at all.', aim: 'foe', look: 'parcel', cost: 12, by: 'atk', el: 'clang', power: 2.5, weight: 0.6 },
   firstclass: { name: 'FIRST CLASS', text: 'Somebody goes next, with a GO in hand.', aim: 'ally', look: 'hurry', cost: 9, hurry: true, gives: 1, weight: 0.5 },
   xmas: { name: 'THE CHRISTMAS POST', text: 'All of it. To all of them. At once.', aim: 'foes', look: 'parcel', cost: 20, by: 'atk', el: 'clang', power: 2.1, weight: 1.3 },
+  // STILE
+  arms: { name: 'FIGHT', text: 'Three arms. It leads with the middle one.', aim: 'foe', look: 'arm', cost: 0, by: 'atk', el: 'clang', power: 1 },
+  afteryou: { name: 'AFTER YOU!', text: 'Somebody else goes next. It insists.', aim: 'ally', look: 'hurry', cost: 4, hurry: true, weight: 0.7 },
+  nobarging: { name: 'NO BARGING', text: 'To the back. Three places. Thank you!', aim: 'foe', look: 'stamp', cost: 7, by: 'atk', el: 'clang', power: 1.2, shove: 3 },
+  mindarm: { name: 'MIND THE ARM', text: 'The next 2 hits on everybody are halved.', aim: 'allies', look: 'barrier', cost: 8, barrier: 2 },
+  readmit: { name: 'RE-ADMIT', text: 'Gets somebody back up. You can come back in on the same ticket.', aim: 'fallen', look: 'heal', cost: 9, by: 'mag', revive: true, heal: 3.4 },
+  allround: { name: 'ALL THE WAY ROUND', text: 'It doesn’t get to do this very often. Wheee!', aim: 'foes', look: 'revolve', cost: 10, by: 'atk', el: 'clang', power: 1.45, weight: 1.15 },
+  countin: { name: 'COUNT THEM IN', text: 'Everybody gets a GO in hand. That’s one! That’s two!', aim: 'allies', look: 'hurry', cost: 16, gives: 1 },
   // And what the others have thought of since
   volley: { name: 'EVERYBODY DUCK', text: 'He doesn’t say it. You can tell, though.', aim: 'foes', look: 'charge', cost: 20, by: 'atk', el: 'shot', power: 2.2, weight: 1.4 },
   chorus: { name: 'BIG BWEE', text: 'The next 3 hits on everybody are halved. It’s ever so loud.', aim: 'allies', look: 'barrier', cost: 13, barrier: 3 },
@@ -206,6 +214,22 @@ const S = {
   discrepancy: { name: 'THERE IS A DISCREPANCY', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.46, back: 900, beats: [620, 360] },
   addsup: { name: 'IS ADDING IT ALL UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'bottomline', weight: 0.9 },
   bottomline: { name: 'THE BOTTOM LINE', text: '', aim: 'foes', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.44, weight: 1.2, back: 1200, beats: [380, 700, 380, 700] },
+  // EIGHT: take a ticket
+  snaps: { name: 'SNAPS SHUT, AND SNAPS SHUT', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.6, back: 640, beats: [340] },
+  sitdown: { name: 'SIT DOWN', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.4, weight: 1.2, back: 1300 },
+  notthis: { name: 'NOT THIS WINDOW', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 0.95, shove: 1, back: 560 },
+  rattles: { name: 'COMES DOWN WITH A RATTLE', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.4, back: 820, beats: [330, 330] },
+  skips: { name: 'SKIP. SKIP. SKIP', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'atk', power: 0.42, back: 740, beats: [430, 430] },
+  trips: { name: 'TRIPS EVERYBODY UP', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 0.8, back: 950 },
+  triplicate: { name: 'IN TRIPLICATE', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 0.48, back: 700, beats: [380, 700] },
+  nextwindow: { name: 'TRY THE NEXT WINDOW', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.86, back: 1050 },
+  lunch: { name: 'IS PUTTING THE BLIND DOWN', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'closed', weight: 0.9 },
+  closed: { name: 'POSITION CLOSED', text: '', aim: 'foes', look: 'axe', cost: 0, by: 'atk', power: 1.5, weight: 1.2, back: 1500 },
+  bingbong: { name: 'BING. BONG', text: '', aim: 'foes', look: 'ring', cost: 0, by: 'mag', power: 0.52, back: 800, beats: [760] },
+  callsout: { name: 'NUMBER SIX. NUMBER SEVEN. NUMBER EIGHT', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 0.46, back: 760, beats: [520, 380] },
+  didnotcome: { name: 'DID NOT COME FORWARD', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.45, shove: 1.5, weight: 1.15, back: 1350 },
+  clears: { name: 'CLEARS ITS THROAT', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'allofthem', weight: 0.9 },
+  allofthem: { name: 'EVERY NUMBER THERE IS', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.38, weight: 1.2, back: 1150, beats: [420, 360, 700, 340, 340] },
   // FIVE
   staples: { name: 'STAPLES YOU TO THE DESK', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 0.45, back: 760, beats: [360, 360] },
   chomp: { name: 'KER-CHUNK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15, back: 1150 },
@@ -222,7 +246,7 @@ const S = {
 export type SkillId = keyof typeof S;
 export const SKILLS: Record<SkillId, Skill> = S;
 
-export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash'] as const;
+export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash', 'stile'] as const;
 export type HeroId = (typeof HERO_IDS)[number];
 export interface Stats { hp: number; en: number; atk: number; mag: number; def: number; spd: number }
 export interface HeroDef { name: string; about: string; job: string; base: Stats; grow: Stats; fight: SkillId; learns: readonly (readonly [number, SkillId])[]; colour: string }
@@ -233,6 +257,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   cull: { about: 'Used to take things out. Is putting them back. Would rather you didn’t mention it.', name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw'], [25, 'straighten']] },
   tock: { about: 'Half of a station clock. The half that’s late. He’d explain, but it’d take him a minute.', name: 'TOCK', job: 'Nearly there', colour: '#f0c050', base: { hp: 56, en: 24, atk: 11, mag: 12, def: 7, spd: 11 }, grow: { hp: 7.5, en: 3.6, atk: 1.7, mag: 1.7, def: 1, spd: 0.45 }, fight: 'toll', learns: [[1, 'hangon'], [1, 'frostbite'], [12, 'catchup'], [15, 'again'], [18, 'strike']] },
   dash: { about: 'Has never once been late. Has never once seen anybody open anything, either.', name: 'DASH', job: 'Early', colour: '#f0605a', base: { hp: 58, en: 22, atk: 12, mag: 10, def: 6, spd: 14 }, grow: { hp: 8.4, en: 3.2, atk: 1.8, mag: 1.5, def: 1, spd: 0.52 }, fight: 'parcel', learns: [[1, 'rounds'], [1, 'returns'], [1, 'elevenses'], [27, 'special'], [29, 'firstclass'], [32, 'xmas']] },
+  stile: { about: 'Has let everybody through, and never once been. Knows all the other turnstiles by name.', name: 'STILE', job: 'After you!', colour: '#9ad84a', base: { hp: 72, en: 20, atk: 12, mag: 10, def: 9, spd: 9 }, grow: { hp: 9.6, en: 3.2, atk: 1.75, mag: 1.4, def: 1.35, spd: 0.42 }, fight: 'arms', learns: [[1, 'afteryou'], [1, 'nobarging'], [1, 'mindarm'], [1, 'readmit'], [34, 'allround'], [37, 'countin']] },
 };
 
 export const ITEMS = {
@@ -306,6 +331,15 @@ const G = {
   trolley: { name: 'SOMEBODY’S TROLLEY', text: 'It pulls to the left— so do I— we’ll get on—', price: 760, who: 'dash', slot: 'hands', gives: { atk: 25 }, ch: 7 },
   oddsocks: { name: 'A PAIR OF ODD SOCKS', text: 'One’s got whales on. They’ve grown on each other.', price: 700, who: 'any', slot: 'extra', gives: { hp: 40, def: 12 }, ch: 7, found: true },
   billfeather: { name: 'BILL’S FEATHER', text: 'He’s got others. He was very clear about it.', price: 700, who: 'any', slot: 'extra', gives: { spd: 3, mag: 12 }, ch: 7, found: true },
+  // EIGHT: refreshments are available
+  newarms: { name: 'CHROME ARMS', text: 'Ooh! You can see everybody coming!', price: 860, who: 'stile', slot: 'hands', gives: { atk: 24 }, ch: 8 },
+  welcomemat: { name: 'WELCOME MAT', text: 'It says WELCOME. It’s always wanted to say WELCOME.', price: 840, who: 'stile', slot: 'body', gives: { def: 18, hp: 34 }, ch: 8 },
+  bellmouth: { name: 'SPEAKING TRUMPET', text: 'It’s for telling people things. He uses it for the other thing.', price: 940, who: 'ultraguy', slot: 'hands', gives: { atk: 35 }, ch: 8 },
+  sacktruck: { name: 'SACK TRUCK', text: 'Two wheels— no brakes— RIVET would HATE it—', price: 900, who: 'dash', slot: 'hands', gives: { atk: 32 }, ch: 8 },
+  tabard: { name: 'STEWARD’S TABARD', text: 'It says ASK ME. Nobody’s going to get much.', price: 920, who: 'ultraguy', slot: 'body', gives: { def: 27, hp: 40 }, ch: 8 },
+  gaiters: { name: 'SHINY GAITERS', text: 'Dogs can’t— well they CAN— but they don’t LIKE it—', price: 860, who: 'dash', slot: 'body', gives: { def: 18, hp: 32 }, ch: 8 },
+  ticketroll: { name: 'A ROLL OF TICKETS', text: 'There’s a number on every one of them, and it’s always the wrong one.', price: 850, who: 'any', slot: 'extra', gives: { spd: 3, atk: 14 }, ch: 8, found: true },
+  cushion: { name: 'BLOW-UP CUSHION', text: 'For the long wait. It’s got a slow puncture, but so has everybody.', price: 850, who: 'any', slot: 'extra', gives: { hp: 70, def: 10 }, ch: 8, found: true },
   hiviz: { name: 'HIGH-VIS', text: 'He’s orange already. Now he’s orange TWICE.', price: 640, who: 'ultraguy', slot: 'body', gives: { def: 20, hp: 30 }, ch: 6 },
 } satisfies Record<string, GearDef>;
 export type GearId = keyof typeof G;
@@ -387,6 +421,12 @@ const F = {
   brolly: { name: 'LOST UMBRELLA', timed: true, stats: { hp: 640, atk: 118, mag: 110, def: 38, spd: 19 }, weak: ['cut', 'fire'], grip: 2, moves: [['pokes', 5], ['opensup', 3]], xp: 150, bolts: 86, flies: true, drop: ['mint', 0.2] },
   oddglove: { name: 'ODD GLOVE', timed: true, stats: { hp: 700, atk: 120, mag: 90, def: 40, spd: 17 }, weak: ['shot', 'cut'], grip: 3, moves: [['slaps', 5], ['holdshands', 3]], xp: 158, bolts: 90, drop: ['bun', 0.25] },
   hatstand: { name: 'HAT STAND', timed: true, stats: { hp: 980, atk: 126, mag: 96, def: 50, spd: 11 }, weak: ['fire', 'clang'], grip: 4, moves: [['topples', 5], ['hatsoff', 4]], xp: 190, bolts: 110, drop: ['flask', 0.25] },
+  // EIGHT: take a ticket
+  seat: { name: 'TAKE A SEAT', timed: true, stats: { hp: 860, atk: 134, mag: 100, def: 46, spd: 16 }, weak: ['fire', 'clang'], grip: 3, moves: [['snaps', 5], ['sitdown', 3]], xp: 210, bolts: 112, drop: ['flask', 0.2] },
+  blind: { name: 'POSITION CLOSED', timed: true, stats: { hp: 1080, atk: 130, mag: 124, def: 52, spd: 13 }, weak: ['cut', 'shot'], grip: 4, moves: [['notthis', 5], ['rattles', 4], ['tuck', 2]], xp: 230, bolts: 124, drop: ['battery', 0.14] },
+  velvet: { name: 'VELVET ROPE', timed: true, stats: { hp: 780, atk: 132, mag: 104, def: 42, spd: 20 }, weak: ['fire', 'cut', 'frost'], grip: 3, moves: [['skips', 5], ['trips', 3]], xp: 204, bolts: 108, drop: ['mint', 0.25] },
+  jobsworth: { name: 'WINDOW NINE', timed: true, stats: { hp: 6000, atk: 140, mag: 130, def: 50, spd: 23 }, weak: ['shot', 'clang', 'fire'], grip: 6, moves: [['triplicate', 5], ['nextwindow', 3], ['notthis', 3]], later: [['triplicate', 4], ['nextwindow', 3], ['lunch', 4]], xp: 1500, bolts: 800, boss: true, cry: 'WINDOW NINE: “I SHALL HAVE TO ASK YOU TO KEEP YOUR VOICE DOWN.”', size: 0.95 },
+  board: { name: 'THE BOARD', timed: true, stats: { hp: 8800, atk: 140, mag: 134, def: 50, spd: 23 }, weak: ['shot', 'spark', 'clang'], grip: 8, moves: [['callsout', 5], ['bingbong', 4], ['didnotcome', 3]], later: [['callsout', 4], ['bingbong', 3], ['didnotcome', 3], ['clears', 4]], xp: 2300, bolts: 1200, boss: true, cry: 'THE BOARD: “FORTY. FIFTY. A HUNDRED. IS NOBODY LISTENING?”', size: 0.95 },
   audit: { name: 'THE AUDIT', timed: true, stats: { hp: 6200, atk: 118, mag: 112, def: 44, spd: 18 }, weak: ['fire', 'cut', 'frost'], grip: 7, moves: [['tallies', 5], ['discrepancy', 4], ['strikesoff', 3]], later: [['tallies', 4], ['discrepancy', 3], ['strikesoff', 2], ['addsup', 4]], xp: 1700, bolts: 900, boss: true, cry: 'THE AUDIT: “IT DOES NOT ADD UP. YOU DO NOT ADD UP.”', size: 0.95 },
   franker: { name: 'THE FRANKER', timed: true, stats: { hp: 3300, atk: 110, mag: 106, def: 42, spd: 17 }, weak: ['fire', 'clang', 'frost'], grip: 7, moves: [['franks', 5], ['thanks', 4], ['insufficient', 3]], later: [['franks', 4], ['thanks', 3], ['insufficient', 2], ['loads', 4]], xp: 1300, bolts: 700, boss: true, cry: 'THE FRANKER: “EVERYTHING. MUST GO. OUT.”', size: 0.95, helpAt: 0.6 },
 } satisfies Record<string, FoeDef>;
@@ -408,6 +448,7 @@ export const PACKS = {
   high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],
   white: [['idea', 'idea'], ['scribble', 'idea'], ['rubber'], ['inkblot', 'idea'], ['scribble', 'scribble']],
   whiter: [['rubber', 'inkblot'], ['idea', 'idea', 'scribble'], ['inkblot', 'scribble'], ['rubber', 'scribble', 'idea'], ['inkblot', 'inkblot']],
+  windows: [['seat', 'seat'], ['blind'], ['velvet', 'velvet'], ['blind', 'velvet'], ['seat', 'velvet']],
   stacks: [['brolly', 'brolly'], ['oddglove', 'oddglove'], ['hatstand'], ['hatstand', 'brolly'], ['oddglove', 'brolly']],
   post: [['circular', 'circular'], ['donotbend'], ['second', 'circular'], ['second', 'second'], ['donotbend', 'circular']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
