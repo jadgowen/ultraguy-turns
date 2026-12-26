@@ -134,6 +134,13 @@ const S = {
   engaged: { name: 'ENGAGED', text: '', aim: 'foes', look: 'ring', cost: 0, by: 'mag', power: 0.32, back: 720, beats: [440, 440] },
   please: { name: 'PLEASE HOLD', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'cutoff', weight: 0.9 },
   cutoff: { name: 'CUTS YOU ALL OFF', text: '', aim: 'foes', look: 'cord', cost: 0, by: 'mag', power: 1.9, weight: 1.2, back: 1300 },
+  // Under the cliff, and in the hut
+  clamp: { name: 'CLAMPS ON', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.15, weight: 1.2, back: 1000 },
+  tone: { name: '“AFTER THE TONE”', text: '', aim: 'foe', look: 'ring', cost: 0, by: 'mag', power: 0.6, back: 900, beats: [900] },
+  playback: { name: 'PLAYS IT BACK', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'mag', power: 0.45, back: 760, beats: [380, 640] },
+  winds_back: { name: 'REWINDS A BIT', text: '', aim: 'self', look: 'rewind', cost: 0, by: 'mag', heal: 2.2 },
+  full: { name: 'THE TAPE’S NEARLY FULL', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'messages', weight: 0.9 },
+  messages: { name: 'YOU HAVE. FORTY. ONE. MESSAGES', text: '', aim: 'foes', look: 'ring', cost: 0, by: 'mag', power: 0.5, weight: 1.2, back: 1100, beats: [420, 420, 700] },
   // THREE: the clock
   snowball: { name: 'THROWS PART OF ITSELF', text: '', aim: 'foe', look: 'cold', cost: 0, by: 'atk', el: 'frost', power: 1, back: 560 },
   flurry: { name: 'COMES OVER ALL WINTRY', text: '', aim: 'foes', look: 'cold', cost: 0, by: 'mag', el: 'frost', power: 0.8, back: 700 },
@@ -215,6 +222,9 @@ const G = {
   mac: { name: 'YELLOW MAC', text: 'It suits him.', price: 130, who: 'ultraguy', slot: 'body', gives: { def: 10 }, ch: 2 },
   bulb: { name: 'BRIGHTER BULB', text: 'It’s had an idea.', price: 150, who: 'pip', slot: 'hands', gives: { mag: 6 }, ch: 2 },
   pencil: { name: '2B PENCIL', text: 'Or not 2B.', price: 150, who: 'cull', slot: 'hands', gives: { mag: 6 }, ch: 2 },
+  shell: { name: 'LISTENING SHELL', text: 'You can hear the sea in it. The sea can hear you.', price: 120, who: 'any', slot: 'extra', gives: { mag: 5, en: 6 }, ch: 2, found: true },
+  cord: { name: 'CURLY CORD', text: 'It goes boing. It’s very pleased with it.', price: 120, who: 'pip', slot: 'extra', gives: { en: 16, spd: 1 }, ch: 2, found: true },
+  sou: { name: 'SOU’WESTER', text: 'IT KEEPS THE RAIN OFF MY EYE. THANK YOU.', price: 120, who: 'cull', slot: 'body', gives: { def: 4, hp: 14 }, ch: 2, found: true },
   // THREE
   belt: { name: 'BIGGER BELT', text: 'It’s got a hook for the kettle.', price: 240, who: 'rivet', slot: 'body', gives: { def: 8 }, ch: 3 },
   coil: { name: 'SPARE COIL', text: 'It hums when he does.', price: 280, who: 'ultraguy', slot: 'hands', gives: { atk: 13 }, ch: 3 },
@@ -278,6 +288,8 @@ const F = {
   kiosk: { name: 'ENGAGED KIOSK', timed: true, stats: { hp: 170, atk: 44, mag: 33, def: 17, spd: 8 }, weak: ['clang', 'fire'], grip: 3, moves: [['slam', 5], ['tune', 3], ['tuck', 2]], xp: 30, bolts: 24, drop: ['fuse', 0.12] },
   eel: { name: 'CROSSED LINE', timed: true, stats: { hp: 120, atk: 37, mag: 39, def: 10, spd: 12 }, weak: ['cut', 'frost'], grip: 2, moves: [['tangle', 5], ['bump', 3]], xp: 24, bolts: 18, drop: ['orange', 0.25] },
   hermit: { name: 'HERMIT', timed: true, stats: { hp: 150, atk: 43, mag: 32, def: 21, spd: 7 }, weak: ['frost', 'clang'], grip: 3, moves: [['bump', 5], ['splash', 3], ['tuck', 2]], xp: 28, bolts: 22, drop: ['flask', 0.12] },
+  limpet: { name: 'LIMPET', timed: true, stats: { hp: 130, atk: 41, mag: 28, def: 27, spd: 6 }, weak: ['fire', 'clang'], grip: 4, moves: [['clamp', 5], ['tuck', 2], ['splash', 1]], xp: 27, bolts: 20, drop: ['orange', 0.3] },
+  answerphone: { name: 'THE ANSWERPHONE', timed: true, stats: { hp: 1150, atk: 50, mag: 47, def: 17, spd: 13 }, weak: ['cut', 'clang', 'shot'], grip: 5, moves: [['tone', 5], ['playback', 4], ['winds_back', 1]], later: [['tone', 3], ['playback', 4], ['full', 3], ['winds_back', 1]], xp: 150, bolts: 160, boss: true, cry: 'THE ANSWERPHONE: “THERE IS. NOBODY. HERE.”', size: 0.95 },
   operator: { name: 'THE OPERATOR', timed: true, stats: { hp: 2070, atk: 57, mag: 55, def: 16, spd: 15 }, weak: ['cut', 'spark', 'clang'], grip: 6, moves: [['transfer', 5], ['engaged', 4], ['please', 2]], later: [['transfer', 4], ['engaged', 3], ['please', 4]], xp: 260, bolts: 260, boss: true, cry: 'THE OPERATOR: “your call. is. IMPORTANT.”', size: 0.95 },
   // THREE: the works of the clock
   snowman: { name: 'STILL STANDING', timed: true, stats: { hp: 260, atk: 69, mag: 58, def: 20, spd: 9 }, weak: ['fire', 'clang'], grip: 3, moves: [['snowball', 5], ['flurry', 3]], xp: 46, bolts: 34, drop: ['flask', 0.15] },
@@ -306,6 +318,7 @@ export const PACKS = {
   deep: [['stump', 'moth'], ['tout', 'bud'], ['stump'], ['mossback', 'moth'], ['tout', 'moth'], ['mossback', 'bud', 'bud']],
   plots: [['gnome', 'bud'], ['gnome', 'weevil'], ['mossback', 'mossback'], ['tout', 'tout'], ['gnome', 'gnome'], ['stump', 'weevil', 'weevil']],
   shore: [['gull', 'gull'], ['hermit'], ['eel', 'gull'], ['hermit', 'gull'], ['eel', 'eel']],
+  caves: [['limpet', 'limpet'], ['eel', 'limpet'], ['hermit', 'eel'], ['limpet', 'hermit'], ['eel', 'eel', 'limpet']],
   line: [['kiosk', 'eel'], ['eel', 'gull', 'gull'], ['hermit', 'eel'], ['kiosk', 'gull'], ['kiosk', 'hermit']],
   works: [['cog', 'cog'], ['case', 'commuter'], ['snowman'], ['snowman', 'cog'], ['case', 'case']],
   high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],

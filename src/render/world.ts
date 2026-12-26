@@ -107,7 +107,7 @@ export class World {
     this.land(); this.trees(); this.tufts(); this.water();
     for (const h of map.houses) this.house(h);
     if (map.room) this.walls(map.room);
-    for (const t of map.things) if (!t.when || t.when(flags)) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
+    for (const t of map.things) if ((!t.when || t.when(flags)) && !(t.until && flags[t.until])) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
     if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
     this.turning = !!flags.grind;
@@ -294,9 +294,26 @@ export class World {
     else if (t.kind === 'deck') { const n = t.h!, m = new THREE.MeshLambertMaterial({ map: tex(wall(3, 1, { wall: 'timber', colour: '#a87850', roof: '' }).map) }); for (let i = 0; i < n * 2; i++) this.box(3, 0.14, 0.46, x, 0.0 - 0.07 + 0.02, t.z + 0.25 + i * 0.5, m); for (const s of [-1.5, 1.5]) { this.box(0.12, 0.12, n, x + s, 0.75, t.z + n / 2, wood); for (let i = 0; i <= 4; i++) this.box(0.16, 0.95, 0.16, x + s, 0.35, t.z + (i * n) / 4, dark); } }
     else if (t.kind === 'windlass') { this.box(0.2, 1.1, 0.2, x - 0.45, y + 0.55, z, dark); this.box(0.2, 1.1, 0.2, x + 0.45, y + 0.55, z, dark); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.8, 10).rotateZ(Math.PI / 2), wood); c.position.set(x, y + 0.95, z); c.castShadow = true; this.into.add(c); this.box(0.1, 0.5, 0.1, x - 0.62, y + 1.15, z, flat('#8a8fa8')); }
     else if (t.kind === 'wheel') { const R = t.h ?? 2.4, g = new THREE.Group(), add = (m: THREE.Mesh) => { m.castShadow = true; g.add(m); }; for (const s of [-0.4, 0.4]) { const o = new THREE.Mesh(new THREE.TorusGeometry(R, 0.12, 4, 20), wood); o.position.z = s; add(o); } for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 1), top); b.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); b.rotation.z = a; add(b); if (i < 3) { const p = new THREE.Mesh(new THREE.BoxGeometry(R * 2, 0.14, 0.14), dark); p.rotation.z = a * 2; add(p); } } g.position.set(x, y + R * 0.72, z); this.into.add(g); this.wheels.push(g); }
+    else if (t.kind === 'switch') {
+      const c = t.colour ?? '#ffd24a', lever = new THREE.Group(), stick = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.1), flat('#b8c0d0')), knob = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: c, emissive: c }));
+      this.box(0.8, 0.36, 0.6, x, y + 0.18, z, dark); this.box(0.7, 0.08, 0.5, x, y + 0.4, z, flat(c)); this.box(0.12, 0.12, 0.44, x, y + 0.46, z, flat('#241e34'));
+      stick.position.y = 0.35; knob.position.y = 0.78; stick.castShadow = knob.castShadow = true;
+      lever.add(stick, knob); lever.position.set(x, y + 0.42, z); this.into.add(lever);
+      this.levers.set(t.id!, { lever, knob: knob.material, l: this.lamp(x, y + 1.3, z + 0.7, c, 0, 5) });
+    }
+    else if (t.kind === 'bars') { const n = t.h ?? 3, iron = flat(t.colour ?? '#6a6f88'); for (let i = 0; i < n * 2; i++) this.box(0.13, 1.7 + (i % 2) * 0.14, 0.13, t.x + 0.25 + i * 0.5, y + 0.85, z, iron); for (const h of [0.35, 1.45]) this.box(n, 0.13, 0.17, x, y + h, z, iron); }
+    else if (t.kind === 'plate') { this.box(0.96, 0.06, 0.96, x, y + 0.02, z, dark); this.box(0.78, 0.07, 0.78, x, y + 0.04, z, new THREE.MeshLambertMaterial({ color: t.colour ?? '#c8a050', emissive: t.colour ?? '#c8a050', emissiveIntensity: 0.35 })); }
+    else if (t.kind === 'block') { const m = new THREE.MeshLambertMaterial({ map: tex(wall(1, 1, { wall: 'timber', colour: t.colour ?? '#c89868', roof: '' }).map) }), s = flat('#f4ead0'); this.box(0.92, 0.86, 0.92, x, y + 0.43, z, m); this.box(0.95, 0.89, 0.1, x, y + 0.44, z, s); this.box(0.1, 0.89, 0.95, x, y + 0.44, z, s); }
     else return false;
     return true;
   }
+  private readonly levers = new Map<string, { lever: THREE.Object3D; knob: THREE.MeshLambertMaterial; l: THREE.PointLight }>();
+  /** Up or down, and lit or not. */
+  flip(id: string, on: boolean): void { const o = this.levers.get(id); if (!o) return; o.lever.rotation.z = on ? -0.6 : 0.6; o.knob.emissiveIntensity = on ? 1.7 : 0.12; const f = this.flicker.find((x) => x.l === o.l); if (f) f.k = on ? 9 : 0; }
+  /** Moves something along: this far from where it was put. */
+  shift(id: string, dx: number, dz: number): void { this.pieces.get(id)?.position.set(dx, 0, dz); }
+  /** Into the floor. */
+  async sink(id: string): Promise<void> { const o = this.pieces.get(id), t0 = performance.now(); if (!o) return; for (;;) { const k = Math.min(1, (performance.now() - t0) / 900); o.position.y = -2 * k * k; if (k >= 1) break; await new Promise((r) => setTimeout(r, 14)); } this.drop(id); }
   private readonly wheels: THREE.Object3D[] = [];
   /** The mill's going, whatever else isn't. */
   private turning = false;

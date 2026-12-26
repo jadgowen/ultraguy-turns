@@ -5,6 +5,7 @@ import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
 import { middle, type GameMap, type Npc } from './game/maps';
 import type { Game } from './game/party';
+import { PUZZLES, isOn } from './game/puzzles';
 import { held, stick } from './input';
 import { noise } from './sound';
 import { Sprite } from './render/sprite';
@@ -50,7 +51,7 @@ export class Field {
   free = true;
   near: Near | null = null;
 
-  constructor(readonly map: GameMap, readonly g: Game, private art: (id: string) => Sheet, private on: { fight(kind: PackId): void; exit(to: string, x: number, z: number, face: 's' | 'n'): void }, face: 's' | 'n' = 'n') {
+  constructor(readonly map: GameMap, readonly g: Game, private art: (id: string) => Sheet, private on: { fight(kind: PackId): void; exit(to: string, x: number, z: number, face: 's' | 'n'): void; /** Something's been pushed. */ moved?(): void }, face: 's' | 'n' = 'n') {
     this.world = new World(map, 1 / Math.cos(PITCH), g.flags);
     this.pos = new THREE.Vector3(g.x, map.height(g.x, g.z), g.z);
     this.face = face;
@@ -58,6 +59,12 @@ export class Field {
     this.still = !!map.still?.(g.flags);
     for (const n of map.npcs) if (!n.when || n.when(g.flags)) this.npcs.set(n.id, this.make(n));
     for (const t of map.things) if (t.kind === 'chest' && g.flags[t.id!]) this.world.sprites.get(t.id!)?.set('chest1');
+    for (const t of map.things) {
+      if (t.kind === 'switch') this.world.flip(t.id!, isOn(g.flags, t.id!));
+      if (t.kind === 'block') this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
+    }
+    // All done: they're where they ought to be
+    for (const p of PUZZLES) if (p.map === map.id && p.how === 'pads' && g.flags[p.id]) { const at = [...this.blocks]; p.of.forEach((id, i) => { const t = map.things.find((x) => x.id === id)!, [b, o] = at[i]; o.x = t.x; o.z = t.z; this.world.shift(b, t.x - o.x0, t.z - o.z0); }); }
     this.look.copy(this.pos);
     this.reset();
   }
@@ -133,9 +140,23 @@ export class Field {
 
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
-    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.shut?.(x + a, z + b, this.g.flags) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
+    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.shut?.(x + a, z + b, this.g.flags) || this.blockAt(x + a, z + b) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
     for (const n of this.npcs.values()) { const wide = n.n.who in BIG ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
     return true;
+  }
+
+  // Things you can lean on till they move ---------------------------------------------------------------------------------------
+  /** Where each of them's got to. (Come back in, and they're where they were; unless you'd finished) */
+  readonly blocks = new Map<string, { x: number; z: number; x0: number; z0: number }>();
+  private lean = 0;
+  private blockAt(x: number, z: number, but?: string): string | null { for (const [id, b] of this.blocks) if (id !== but && Math.floor(x) === b.x && Math.floor(z) === b.z) return id; return null; }
+  private async shove(id: string, dx: number, dz: number): Promise<void> {
+    const b = this.blocks.get(id)!, x = b.x + dx + 0.5, z = b.z + dz + 0.5, c = this.map.at(x, z);
+    if (!c || c.solid || c.kind === 'stairs' || this.map.shut?.(x, z, this.g.flags) || this.blockAt(x, z) || [...this.npcs.values()].some((n) => Math.hypot(n.x - x, n.z - z) < 0.8)) return;
+    b.x += dx; b.z += dz; noise('move', 0.6, 1);
+    const t0 = performance.now();
+    for (;;) { const k = Math.min(1, (performance.now() - t0) / 190); this.world.shift(id, b.x - b.x0 - dx * (1 - k), b.z - b.z0 - dz * (1 - k)); if (k >= 1) break; await sleep(12); }
+    this.on.moved?.();
   }
 
   update(dt: number, moving = true): void {
@@ -147,6 +168,8 @@ export class Field {
       this.face = Math.abs(x) > Math.abs(z) * 1.05 ? (x > 0 ? 'e' : 'w') : z > 0 ? 's' : 'n';
       if (this.free_(this.pos.x + dx, this.pos.z)) this.pos.x += dx;
       if (this.free_(this.pos.x, this.pos.z + dz)) this.pos.z += dz;
+      const way = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], leant = this.blocks.size ? this.blockAt(this.pos.x + way[0] * 0.55, this.pos.z + way[1] * 0.5) : null;
+      if (leant && (this.lean += dt) > 0.16) { this.lean = -0.12; void this.shove(leant, way[0], way[1]); } else if (!leant) this.lean = 0;
       const d = Math.hypot(this.pos.x - ox, this.pos.z - oz);
       this.stepT += d;
       const kind = this.map.danger(this.pos.x, this.pos.z, this.g.flags);
@@ -215,7 +238,7 @@ export class Field {
     let best = 1.35;
     this.near = null;
     for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in BIG ? 2.2 : p.n.who === 'dot' ? 1.2 : p.n.over ?? 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
-    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
+    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && t.kind !== 'plate' && t.kind !== 'block' && !(t.until && this.g.flags[t.until]) && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
   }
   private point(): void {
     const n = this.near, show = !!n && this.free;
@@ -224,7 +247,7 @@ export class Field {
     const at = n.kind === 'npc' ? this.npcs.get(n.npc.id)!.s : this.world.sprites.get(n.id), v = at ? at.pos.clone() : new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
     v.y += (at?.height ?? 1.6) * (n.kind === 'npc' ? 1 : 0.8) + 0.25; v.project(this.cam);
     this.prompt.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; this.prompt.style.top = `${(0.5 - v.y * 0.5) * innerHeight}px`;
-    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
+    this.prompt.innerHTML = `${key('ok')} ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'switch' ? 'PULL' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
   }
   open(id: string): void { this.world.sprites.get(id)?.set('chest1'); noise('door', 1.5); }
   hide(): void { this.prompt.style.display = 'none'; }

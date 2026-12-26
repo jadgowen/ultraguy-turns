@@ -94,6 +94,8 @@ export interface Chapter {
   /** On coming into a place. */
   enter?: Record<string, Scene>;
   chests: Record<string, { bag?: Partial<Game['bag']>; bolts?: number; note?: number; gear?: Game['gear'][number] }>;
+  /** What happens when a puzzle's done (src/game/puzzles.ts), once whatever was in the way's gone. */
+  solved?: Record<string, Scene>;
   /** What's in the pots, and what there is to say about them, and about them after. */
   finds?: Record<string, { look: string; bag?: Partial<Game['bag']>; bolts?: number; gear?: Game['gear'][number]; again?: string }>;
   /** What you're carrying that isn't for using, from when to when. */

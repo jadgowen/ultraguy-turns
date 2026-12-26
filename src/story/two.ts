@@ -1,5 +1,5 @@
 // CHAPTER TWO: PLEASE HOLD. A harbour where everybody's on the telephone, and nobody's been put through.
-import { join } from '../game/party';
+import { bestow, join } from '../game/party';
 import { chat, type Chapter, type Scene } from './cue';
 
 const arrive: Scene = async (c) => {
@@ -37,6 +37,79 @@ const bea = held('bea',
   [[['bea', 'I run the B AND B. Nobody’s checked out since Tuesday. Nobody’s checked IN, either, they’re all in the hall, holding.']], [['bea', 'There’s a light on the pier, nights. Something goes up and down with a pencil. I leave it a biscuit.'], ['bea', 'It leaves me the plate back. Drawn, like. It’s a very good plate.']]],
   [[['bea', 'Your big friend with the one eye’s welcome any time. Tell it that. Tell it there’s a biscuit.']]]);
 const vi: Scene = async (c) => { if (c.is('operator')) await c.say(['vi', 'They’re all hungry, all at ONCE! It’s wonderful! What’ll it be?']); else await c.say(['vi', 'I’ve got the receiver under my chin, so I can still do chips. What’ll it be, love? Don’t make me laugh or I’ll drop it.']); };
+
+/** JUNE's sister. She always comes first. */
+const april: Scene = async (c) => {
+  if (!c.is('operator')) return chat('april', [
+    [['april', 'Yes. Yes, still here. I’m only ringing to say I’ll be late.'], ['april', 'My sister’s stopping at the INN, in HALFWAY. She’ll have the dominoes out. I always go first. I’m the elder, by four minutes.'], ['april', 'And it said PLEASE HOLD, so. I’d not like to be rude.']],
+    [['april', 'You go on ahead, if you’re going that way. Tell her not to start without me.'], ['', 'She hasn’t started. She hasn’t moved. It’s been her go since Tuesday.']],
+  ]);
+  await c.say(['april', 'She picked UP! She’s got the dominoes out! She said, “I’ve been waiting for you to go first, you ALWAYS go first.” And I said...'], ['april', '...I said, no. It’s your go, JUNE. You go. I’ll be there by teatime.']);
+  c.noise('pickup');
+  await c.say(['april', 'Here. I found this on the beach, waiting. You can hear the sea in it. I expect you’ve heard it now, but it’s nice to have.']);
+  bestow(c.g, 'shell'); c.set('april');
+  await c.got('Got a LISTENING SHELL. Anybody could have it: it’s in the menu, under EQUIP.');
+  await c.walk('april', 13, 13.6, 3.4); await c.f.fadeOut('april', 300);
+  c.noise('door');
+};
+const tarry: Scene = async (c) => {
+  if (c.is('operator')) return chat('tarry2', [[['tarry', 'She TURNED! Eleven o’clock, on the dot, out she went, and there’s my boat sat on the sand like a dog that’s been told!'], ['tarry', 'I’m off on the next one. ...The one after. I’ve only just got the kettle on.']], [['tarry', 'Forty years at sea, and I’d never stopped to look at it. It’s very big, isn’t it? It goes right up to the edge.']]]);
+  await chat('tarry', [
+    [['tarry', 'Mind the edge. CAPTAIN TARRY. I’m catching the tide.'], ['tarry', '“Wait for the tide”, he says. So I tied up in here, out of the wind, and I waited, and she came half way in and stopped. I’ve not dared sneeze.'], ['rivet', 'Who says?'], ['tarry', 'Fella who drew me the chart. He’d got as far as the cliff. He went off to find his blue.']],
+    [['tarry', 'The way up to the road’s through there. They ran the telephone wires in through my cave, you know. Didn’t ask. Rang me up to tell me, and then put me on hold.'], ['cull', 'THE WIRES ALL GO TO A HUT. BY THE FIRE, UP TOP. I CAN SEE THEM THROUGH THE ROCK.'], ['tarry', 'That’s an eye and a half, that is.']],
+    [['tarry', 'When she does turn, I’ll be off like a shot. I expect I’ll be the first one out. Been ready for weeks.']],
+  ]);
+};
+/** Up at the top end of the caves: the road's open. */
+const sluiced: Scene = async (c) => {
+  await c.out('n');
+  await c.say(['', 'A long way off, water goes down a hole. Then, a lot further off and quite a bit higher up, something heavy goes clunk.'], ['rivet', 'That’ll be the gate on the road. All off the one pipe. That’s either very clever or it’s somebody who’d only got one pipe.'], ['pip', 'bwee.'], ['rivet', 'It’s usually that. Yes.']);
+  await c.in();
+};
+const caveIn: Scene = async (c) => {
+  if (c.is('cavein')) return;
+  c.set('cavein');
+  await c.wait(300); await c.out('n');
+  await c.say(['', 'It’s all jetties and black water, and it goes back a good long way. The water’s half way up the marks on the wall. It isn’t going either way.'], ['rivet', 'Sluices. Four of them, look, red and blue and green and yellow. You let the water out in the right order, and it lifts the gates.'], ['cull', 'AND IN THE WRONG ORDER?'], ['rivet', 'You get wet, love.']);
+  await c.in();
+};
+const relayIn: Scene = async (c) => {
+  if (c.is('relayin') || c.is('answered')) return;
+  c.set('relayin');
+  await c.wait(300); await c.out('n');
+  await c.say(
+    ['', 'It’s one room, and it’s all wires. There’s five big switches along the front, with labels on: MAJOR. NORM. BEA. VI. SALT.'],
+    ['', 'And there’s an answerphone. It’s the size of a wardrobe. Its little red light’s going on, and off, and on.'],
+    ['rivet', 'It’s holding everybody’s line at once. Look. Throw one, and it nudges the one next to it. We want the whole lot on together.'],
+    ['cull', 'IT IS LOOKING AT US.'], ['rivet', 'It’s an answerphone. It doesn’t look, it... oh, no, you’re right. It is.'],
+  );
+  await c.in();
+};
+/** All five lit, and it doesn't care for it. */
+const answerphone: Scene = async (c) => {
+  await c.walk('ultraguy', 13, 11.9, 3);
+  c.look(13, 9, 0.8);
+  if (!c.is('machine')) {
+    c.set('machine');
+    c.noise('bell', 1.8); await c.wait(300); c.noise('bell', 1.8); await c.wait(300);
+    await c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE.”'], ['rivet', 'There’s you.'], ['answerphone', '“...THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE. I WILL KEEP IT. I KEEP ALL OF THEM.”'], ['cull', 'DO YOU GIVE THEM TO ANYBODY?'], ['answerphone', '“NOBODY HAS ASKED.”']);
+  } else await c.say(['answerphone', '“HELLO. YOU HAVE. ONE. OLD. MESSAGE. IT IS YOU.”']);
+  c.t.save();
+  await c.fight(['answerphone'], 'hut', { boss: true, tune: 'boss', lines: { half: [['answerphone', '“IF YOU TAKE THE MESSAGES, I AM ONLY A BOX.”'], ['pip', 'bwee.'], ['rivet', 'PIP was only a box. PIP was in a box marked SPARES. It’s doing all right.']] } });
+  c.set('answered');
+  c.tune('tender'); await c.out('n'); c.look(13, 9, 0.8);
+  await c.say(['answerphone', '“...YOU MAY HEAR THEM. IF YOU WANT. YOU HAVE. FORTY. ONE. NEW. MESSAGES.”'], ['', 'Beep.']);
+  await c.say(['tape', '“It’s only me. It’s your sister. Ring me when you get this.”'], ['', 'Beep.'], ['tape', '“It’s your sister again. I expect you’re busy being the MAYOR. Ring me when you get this.”'], ['', 'There’s thirty-eight of those. Then there’s one that’s older than all the others. It’s mostly crackle.']);
+  await c.wait(500);
+  await c.say(['', 'Beep.'], ['tape', '“Hello? It’s me. I know you’re all waiting. I’ve not forgotten. I’ve just got to finish the one thing, and then I’ll be straight back, and we’ll carry on. All right? All right. ...Is it still recording? How do I”'], ['', 'Beep.']);
+  await c.wait(900);
+  await c.say(['rivet', 'Well, who’s THAT?'], ['cull', 'I KNOW THAT VOICE. IT IS THE ONE WHO SAID “TAKE OUT ANYTHING THAT ISN’T FINISHED”. IT SAID IT WOULD CHECK.'], ['rivet', 'And did they?'], ['cull', 'I AM STILL HERE. SO: NO.']);
+  await c.emote('ultraguy', '...', 1000);
+  await c.say(['', 'He presses the button marked KEEP. The little red light goes out. It looks as if it’s been wanting to do that for a while.']);
+  c.f.leave('answerphone'); c.noise('crumble', 0.8, 0.6); await c.in(); c.look();
+  await c.got('Up at the top of the cliff, a gate goes clunk.');
+  c.tune('cliff');
+};
 
 /** Out at the end of the pier. */
 const pier: Scene = async (c) => {
@@ -169,25 +242,65 @@ const operator: Scene = async (c) => {
 };
 
 export const TWO: Chapter = {
-  talk: { joy: (c) => chat('joy', [[['joy', 'I went out! On the pier! I walked all the way to the end of it, and then I walked BACK.'], ['joy', 'Nobody rang.']], [['joy', 'I’ve had four cups of tea. I think I’m for it.']]]), major, norm, salt, bea, vi, cullpier: pier, operator },
+  talk: { joy: (c) => chat('joy', [[['joy', 'I went out! On the pier! I walked all the way to the end of it, and then I walked BACK.'], ['joy', 'Nobody rang.']], [['joy', 'I’ve had four cups of tea. I think I’m for it.']]]), major, norm, salt, bea, vi, april, april2: (c) => chat('april2', [[['april', 'She’s winning. She’s never won before. She’s UNBEARABLE.'], ['april', '...Don’t tell her I’m letting her.']], [['april', 'I hung on that telephone eleven days. D’you know what she said, when I got here? “You’re early.”']]]), tarry, tarry2: tarry, answerphone: (c) => (c.is('relay') ? answerphone(c) : c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE.”'], ['rivet', 'Hello! It’s RIVET! We’re stood right in FRONT of you!'], ['answerphone', '“MESSAGE. KEPT.”'])), cullpier: pier, operator },
+  solved: { sluice: sluiced },
   things: {
     phone_a: box([['', '“You are number. Six hundred. And twelve.” Then the music again.']]), phone_b: box([['', 'It’s for the MAJOR. It’s only telling her to hold, though.']]), phone_c: box([['', '“If you’d like to hold, please hold. If you wouldn’t like to hold, please hold.”']]), phone_d: box([['', 'Somebody’s humming along to the hold music. They’ve got quite good.']]),
     phone_e: box([['', '“Your call is important to us.” It sounds as if it means it. That’s the worst of it.']]),
     phone_f: box([['', 'There’s nobody on this one. There’s just somebody breathing. Then, very quietly:'], ['nextv', 'is that them?'], ['', 'Click.']]),
     bench_sea: (c) => c.say(['', '“FOR ANYBODY WHO’S WAITING.” It’s a nice bench. It’s worn right down in the middle.']),
     sign_cliff: (c) => c.say(['', 'THE EXCHANGE, up the cliff. (Under it, somebody’s written: WE’RE SORRY TO KEEP YOU.)']),
+    sign_shut: (c) => c.say(['', 'ROAD ENGAGED. PLEASE TRY LATER, or go by the cave. (SLUICES CONTROL ALL GATES. DO NOT TOUCH THE SLUICES.)']),
+    sign_tide: (c) => c.say(['', 'TO LET THE TIDE OUT. RED sky at night. BLUE sea by morning. GREEN about the gills by dinnertime. YELLOW custard for tea.'], ['', '(Under it, in pencil: I’ll do it myself when I get back. DON’T let it all out at once. -C)']),
     sign_sea: (c) => c.say(['', 'HOLDING-ON-SEA. Twinned with HALFWAY.']),
   },
   spots: [
     { map: 'harbour', x0: 21, z0: 1, x1: 26, z1: 7.4, when: (f) => !f.cull, run: pier },
     { map: 'harbour', x0: 42.6, z0: 16, x1: 48, z1: 24, when: (f) => !f.cull, run: notYet },
+    { map: 'relay', x0: 6, z0: 8, x1: 20, z1: 15, when: (f) => !!f.relay && !f.answered, run: answerphone },
     { map: 'cliff', x0: 9, z0: 3, x1: 28, z1: 12, when: (f) => !f.operator, run: operator },
   ],
-  enter: { harbour: arrive, cliff: cliffIn },
-  chests: { c_sea: { bag: { orange: 3, crisps: 1 }, bolts: 40 }, c_cliff1: { bag: { flask: 1 }, bolts: 50 }, c_cliff2: { bag: { fuse: 1, crisps: 2 }, note: 2 }, c_cliff3: { bag: { flask: 2, battery: 1 } } },
+  enter: { harbour: arrive, cliff: cliffIn, caves: caveIn, relay: relayIn },
+  chests: { c_sea: { bag: { orange: 3, crisps: 1 }, bolts: 40 }, c_cliff1: { bag: { flask: 1 }, bolts: 50 }, c_cliff2: { bag: { fuse: 1, crisps: 2 }, note: 2 }, c_cliff3: { bag: { flask: 2, battery: 1 } }, c_caves1: { gear: 'cord', bolts: 60 }, c_caves2: { bag: { flask: 1, mint: 2 } }, c_caves3: { gear: 'sou', bag: { crisps: 1 } } },
+  finds: {
+    bb_dresser: { look: 'Eleven clean plates, and one that’s only drawn on. It’s a very good drawing. It’s holding a real biscuit.', bag: { bun: 1 }, again: 'The biscuit was drawn, too. It still tasted of ginger.' },
+    bb_shelf: { look: 'The visitors’ book. “LOVELY STAY.” “LOVELY STAY.” “STILL HERE.” “STILL HERE.” “IS THERE ANY MORE TOAST?”' },
+    bb_pot: { look: 'An umbrella stand. It’s got a telephone bill in it, folded round some bolts. She’s been meaning to post it.', bolts: 24, again: 'Just the bill. It’s addressed to PLEASE HOLD.' },
+    bb_table: { look: 'Four breakfasts, going cold since Tuesday. He has the toast off the one that’s nobody’s.', bag: { orange: 1 }, again: 'Three breakfasts, and a boiled egg with its hat on.' },
+    bb_trunk: { look: 'LOST PROPERTY. A glove, a bandstand programme, a tuba mouthpiece. Everything in it’s out of something that isn’t there now.', bag: { mint: 2 }, again: 'CULL looks at the programme for a good while, and puts it back the right way up.' },
+    lo_barrel: { look: 'SALT’s barrel of apples. They’re oranges. He’s never been told.', bag: { orange: 2 }, again: 'Two short. He’ll blame the sea.' },
+    lo_crate: { look: 'Jam jars, with a bit of sea in each. MONDAY. HIGH TIDE. LOW TIDE. THE NICE ONE.' },
+    lo_trunk: { look: 'Oilskins, and a flare, and a flask that’s seen some weather.', bag: { flask: 1 }, again: 'The oilskins stand up by themselves.' },
+    lo_hearth: { look: 'A fire of driftwood. One bit’s got HELTER-SK on it.' },
+    lo_sack: { look: 'Net. More net. A fuse, caught in the net.', bag: { fuse: 1 }, again: 'Net.' },
+    lo_table: { look: 'A chart. The harbour, the pier, the cliff. After that somebody’s written: SEA GOES HERE. BLUE.' },
+    lo_jar: { look: 'BAIT, it says. It’s bolts. You can catch some very odd fish with bolts.', bolts: 30, again: 'Empty. It still smells of fish, somehow.' },
+    ch_counter: { look: 'NOW SERVING, on a little stand. You pull it and it goes up one. He doesn’t pull it. He’s off tickets.' },
+    ch_stove: { look: 'The fat’s stopped, mid-spit. There’s a chip in the air.' },
+    ch_press: { look: 'The cold cupboard. PEAS. FISH. SOMETHING OF NORM’S.', bag: { crisps: 2 }, again: 'He leaves whatever it is of NORM’s.' },
+    ch_sack: { look: 'Spuds. There’s one shaped like the MAYOR.', bolts: 18, again: 'It really is very like him.' },
+    ch_jar: { look: 'Pickled eggs. Nobody’s ever bought one. They’ve been there so long they’ve got names.' },
+    ch_table: { look: 'Somebody’s been doing a jigsaw of the harbour. It’s got a hole in it, the shape of a bandstand. The piece is drawn in, in pencil.', again: 'CULL HAS COUNTED THE PIECES. THERE ARE STILL FORTY TO DO.' },
+    mj_shelf: { look: 'The MAJOR’s diaries. “RANG HIM. ENGAGED.” “RANG HIM. ENGAGED.” “WENT TO POST A LEAFLET INSTEAD.”' },
+    mj_desk: { look: 'A photograph: two children, one tuba. They’ve both got hold of it. Neither of them’s letting go.', bolts: 35, again: 'On the back: “HALF EACH.”' },
+    mj_clock: { look: 'Four minutes past five. There’s a lot of it about.' },
+    mj_tuba: { look: 'Half a tuba. It’s been cut very neatly down the middle. So that’s how they sorted it out.' },
+    mj_table: { look: 'Tea for two. She lays it every day, in case he rings to say he’s coming.', bag: { urn: 1 }, again: 'She’d have wanted somebody to have it.' },
+    mj_cupboard: { look: 'Medals. BEST SISTER, nineteen years running. Under it, very small: ONLY SISTER.' },
+    mj_pot: { look: 'A pot, with a spare battery in it, for the torch, for looking out to sea with.', bag: { battery: 1 }, again: 'He has a look out to sea. It’s where it was.' },
+    cv_crate: { look: 'TARRY’s stores. TEA. TEA. ROPE. TEA.', bag: { urn: 1 }, again: 'He’s left him two of the teas, and the rope.' },
+    rl_press: { look: 'Little drawers, one for everybody in HOLDING-ON-SEA. They’re all full of what they’d have said.' },
+    rl_press2: { look: 'The drawer at the bottom’s got no name on. There’s one card in it. NEXT: PLEASE HOLD.' },
+    rl_phone: { look: 'It’s warm. It’s been picked up and put down a lot.' },
+    rl_crate: { look: 'Spare wire, spare fuses, and somebody’s emergency crisps. RIVET says she’s no idea how they got there.', bag: { crisps: 1, fuse: 1 }, again: 'Wire.' },
+    rl_desk: { look: 'A chart of who’s holding for who. It starts at the edges, and it all goes in to the middle, and in the middle there’s a ring from a mug of tea.', bolts: 28, again: 'It’s the sort of ring you’d leave if you were only popping out.' },
+  },
   goals: [
     [(f) => !!f.ch2 && !f.harbour, 'Back to HALFWAY, over the bridge, and into the HAULER. HOLDING-ON-SEA.'],
     [(f) => !!f.harbour && !f.cull, 'Everybody’s on the telephone. There’s somebody on the end of the pier who isn’t.'],
-    [(f) => !!f.cull && !f.operator, 'Up the cliff road, east of the harbour, to the EXCHANGE.'],
+    [(f) => !!f.cull && !f.cliffin, 'Up the cliff road, east of the harbour, to the EXCHANGE.'],
+    [(f) => !!f.cliffin && !f.sluice, 'The cliff road’s gated off. There’s a cave, on the left on the way up, and the sluices for the gates are in it. The sign says what order.'],
+    [(f) => !!f.sluice && !f.answered, 'The way up’s open. There’s a RELAY hut, by the fire at the top, and it’s got hold of everybody’s line. Light all five at once.'],
+    [(f) => !!f.answered && !f.operator, 'Right up to the top of the cliff. THE OPERATOR.'],
   ],
 };

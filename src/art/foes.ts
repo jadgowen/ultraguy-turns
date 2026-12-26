@@ -257,6 +257,30 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     // A bit of flour on it
     p.px(10 + x, 11 + y, '#fff8e8', 5, 1).px(9 + x, 12 + y, '#fff8e8', 3, 1).px(26 + x, 11 + y, '#fff8e8', 3, 1);
   }),
+  limpet: foe(38, 30, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, up = pose === 'attack' ? -3 : 0, SHELL: Ramp = ['#f4ecd8', '#b8a890', '#7c7068', '#4a4450'];
+    p.part(ell(18 + x, 26, 13, 3.4), ['#ffc8a0', '#e08a68', '#a85848', '#6a3438']);
+    p.part(poly([4 + x, 27 + up + y], [16 + x, 3 + up + y], [21 + x, 3 + up + y], [33 + x, 27 + up + y]), SHELL);
+    for (let i = 0; i < 5; i++) p.line(18 + x, 4 + up + y, 7 + i * 6 + x, 26 + up + y, '#5a5258');
+    p.part(ell(9 + x, 21 + up + y, 2.6, 2), MOSS).part(box(12 + x, 22 + up + y, 32 + x, 26 + up + y, 1), DARK);
+    if (pose === 'hurt') p.px(17 + x, 24 + up + y, '#ffd060', 4, 1, true).px(25 + x, 24 + up + y, '#ffd060', 4, 1, true); else p.px(17 + x, 23 + up + y, '#ffd060', 3, 2, true).px(25 + x, 23 + up + y, '#ffd060', 3, 2, true);
+  }),
+  answerphone: foe(88, 70, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, CASE: Ramp = ['#f4e8d0', '#cbb890', '#8e7a64', '#54464a'], a0 = pose === 'idle1' ? 0.5 : 0;
+    p.part(box(8, 60, 80, 69, 3), CASE).part(box(4 + x, 14 + y, 82 + x, 62 + y, 6), CASE).part(box(10 + x, 19 + y, 76 + x, 45 + y, 4), DARK);
+    // Two reels. They go round while it's looking at you
+    for (const [cx, k] of [[28, 1], [58, 1.4]] as const) {
+      p.part(ell(cx + x, 32 + y, 11), BRASS).part(ell(cx + x, 32 + y, 8), DARK);
+      for (let i = 0; i < 3; i++) { const a = a0 * k + i * 2.094; p.line(cx + x, 32 + y, cx + x + Math.cos(a) * 9, 32 + y + Math.sin(a) * 9, '#c89a50'); }
+      if (pose === 'hurt') p.px(cx - 4 + x, 32 + y, '#ff6a4a', 8, 1, true); else p.part(ell(cx + 1 + x, 32 + y, 4), pose === 'attack' ? REDS : EYE, { glow: true, line: false });
+    }
+    p.px(32 + x, 44 + y, '#6a4a3a', 24, 1);
+    // One light, going on and off
+    p.part(box(14 + x, 49 + y, 26 + x, 57 + y, 1.5), REDS, { glow: pose === 'idle1' || pose === 'attack' });
+    for (let i = 0; i < 4; i++) p.part(box(31 + i * 11 + x, 49 + y, 39 + i * 11 + x, 57 + y, 1.5), i === 3 ? BRASS : IRON);
+    // And the receiver, up on top, off the hook
+    p.part(cap(20 + x, 9 + y, 66 + x, pose === 'attack' ? 2 : 9 + y, 4), DARK).part(ell(18 + x, 11 + y, 7, 5), DARK).part(ell(68 + x, (pose === 'attack' ? 4 : 11) + y, 7, 5), DARK);
+  }),
   gnome: foe(34, 50, (p, pose, y) => {
     const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, BLUE: Ramp = ['#a8c8ff', '#4a78c8', '#2c4a88', '#1a2c58'];
     p.part(box(8 + x, 42, 14 + x, 49, 1.6), BARK).part(box(17 + x, 42, 23 + x, 49, 1.6), BARK);

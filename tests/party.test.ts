@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GEAR, GEAR_IDS, HEROES, ITEM_IDS, SLOTS } from '../src/game/data';
-import { getMap, hasMap } from '../src/game/maps';
+import { getMap, hasMap, placeIds } from '../src/game/maps';
+import { puzzleOf } from '../src/game/puzzles';
 import { bestow, join, mend, newGame, stats, wear, worn, type Game } from '../src/game/party';
-import { CHESTS, FINDS, THINGS, TALK, goal } from '../src/story';
+import { CHESTS, FINDS, NOTES, THINGS, TALK, goal } from '../src/story';
 
 // The story talks to the screen, and there isn't one
 vi.hoisted(() => { const no = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, any: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : any), apply: () => any }); for (const [k, v] of Object.entries({ localStorage: no, document: any, matchMedia: () => ({ matches: false }), addEventListener: () => undefined })) vi.stubGlobal(k, v); });
@@ -56,13 +57,14 @@ describe('a save from before Chapter One got longer', () => {
   it('leaves a new one alone', () => { const g = newGame(); g.flags.wood = true; g.map = 'wood'; g.x = 5; expect(mend(g).x).toBe(5); });
 });
 
-describe('everything you can walk up to in Chapter One', () => {
-  const maps = ['halfway', 'wood', 'nearly', 'deep', 'gate', 'plots', 'inn', 'mayors', 'workshop', 'studio', 'mill', 'cellar', 'nans'];
+describe('everything you can walk up to', () => {
+  const maps = placeIds();
   it.each(maps)('has something to say, in %s', (id) => {
     const m = getMap(id);
-    for (const t of m.things) if (t.id && !['stall', 'fire', 'door'].includes(t.kind)) expect(!!(CHESTS[t.id] ?? FINDS[t.id] ?? THINGS[t.id]) || ['inn_bed2', 'n_bed'].includes(t.id), t.id).toBe(true);
-    for (const n of m.npcs) if (n.id !== 'resident') expect(!!TALK[n.id], n.id).toBe(true);
+    for (const t of m.things) if (t.id && !['stall', 'fire', 'door', 'hauler', 'clock', 'bars', 'plate', 'block'].includes(t.kind)) expect(!!(CHESTS[t.id] ?? FINDS[t.id] ?? THINGS[t.id] ?? puzzleOf(t.id)) || ['inn_bed2', 'n_bed', 'bb_bed'].includes(t.id), t.id).toBe(true);
+    for (const n of m.npcs) if (n.id !== 'resident' && !n.id.startsWith('wait')) expect(!!TALK[n.id], n.id).toBe(true);
     for (const h of m.houses) if (h.to) expect(hasMap(h.to)).toBe(true);
   });
-  it('and nothing’s been written for a pot that isn’t there', () => { const ids = new Set(maps.flatMap((m) => getMap(m).things.map((t) => t.id))); for (const k of Object.keys(FINDS)) expect(ids.has(k), k).toBe(true); });
+  it('and nothing’s been written for something that isn’t there', () => { const ids = new Set(maps.flatMap((m) => getMap(m).things.map((t) => t.id))); for (const k of [...Object.keys(FINDS), ...Object.keys(CHESTS)]) expect(ids.has(k), k).toBe(true); });
+  it('has every note', () => { for (const c of Object.values(CHESTS)) if (c.note) expect(NOTES[c.note]).toBeTruthy(); });
 });

@@ -259,6 +259,7 @@ export const FOLK = {
   salt: folk({ skin: '#a86c4a', coat: '#38405a', legs: '#282c44', hat: { kind: 'rain', colour: '#3a6a5a' }, beard: '#d8dce8' }),
   bea: folk({ skin: '#8a5a3c', coat: '#e07a4a', legs: '#4a3a5a', hair: '#2a1a1c', glasses: true }),
   joy: folk({ skin: '#a87050', coat: '#7a5ab0', legs: '#3a2a5a', hair: '#4a3a6a', hat: { kind: 'bun', colour: '#4a3a6a' }, glasses: true }),
+  tarry: folk({ skin: '#8a5a40', coat: '#2a3050', legs: '#c8bca8', hat: { kind: 'flat', colour: '#f0ece0' }, beard: '#c8ccd8' }),
   // SOMEWHERE JUNCTION
   hetty: folk({ skin: '#7a4c34', coat: '#a02a38', legs: '#2a2038', hair: '#1c1420', hat: { kind: 'flat', colour: '#a02a38' } }),
   ollie: folk({ skin: '#f0c4a0', coat: '#4a90d0', legs: '#5a4a48', hair: '#b85a28', hat: { kind: 'goggles', colour: '#3a4058' } }),

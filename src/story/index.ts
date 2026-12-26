@@ -10,6 +10,7 @@ import { TWO } from './two';
 export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE];
 export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk));
 export const THINGS: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.things ?? {}));
+export const SOLVED: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.solved ?? {}));
 export const SPOTS: readonly Spot[] = CHAPTERS.flatMap((c) => c.spots ?? []);
 export const CHESTS: Chapter['chests'] = Object.assign({}, ...CHAPTERS.map((c) => c.chests));
 export const FINDS: NonNullable<Chapter['finds']> = Object.assign({}, ...CHAPTERS.map((c) => c.finds ?? {}));

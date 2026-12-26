@@ -10,12 +10,13 @@ import { Field } from './field';
 import { type GearId, FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { getMap, hasMap } from './game/maps';
 import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
+import { PUZZLES, padded, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
 import { GRADES, Stage } from './render/stage';
 import { load, save as write } from './save';
 import { hush, noise, play, type Tune } from './sound';
-import { CHESTS, ENTER, FINDS, KEYS, NOTES, SPOTS, TALK, THINGS, goal } from './story';
+import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { CRAWL, opening } from './story/one';
 import { openMenu } from './ui/menu';
@@ -35,7 +36,7 @@ const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id](
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
-  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
+  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
@@ -47,7 +48,7 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   field?.dispose();
   Object.assign(g, { map, x, z });
   const m = getMap(map);
-  field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], m.arena ?? 'wood').then((how) => { if (how !== 'lost') void light(300); free(); }), exit: (to, ex, ez, f) => void go(to, ex, ez, f) }, way);
+  field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], m.arena ?? 'wood').then((how) => { if (how !== 'lost') void light(300); free(); }), exit: (to, ex, ez, f) => void go(to, ex, ez, f), moved: pushed }, way);
   field.free = false;
   field.snap();
   stage.grade(GRADES[m.mood]);
@@ -170,6 +171,7 @@ async function use(): Promise<void> {
     await scene(TALK[n.npc.id] ?? (async () => undefined));
     if (SHOPS.has(n.npc.id)) await shop();
   } else if (CHESTS[n.id]) await chest(n.id);
+  else if (n.what === 'switch' && puzzleOf(n.id)) await lever(n.id);
   else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
   else if (n.what === 'hauler') await (g.flags.ch2 ? drive() : scene(THINGS.hauler));
   else if (BEDS.has(n.id)) { const was = g.map; if (THINGS[n.id]) await scene(THINGS[n.id]); if (g.map === was) await camp('Had a lie down. Everybody’s mended.'); }
@@ -180,10 +182,39 @@ async function use(): Promise<void> {
   keep();
   free();
 }
-const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed']);
+const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed']);
 /** Doors that don't open. */
 const NOBODY = ['It’s locked. There’s a light on, but it’s been on a while.', 'Knock knock. Nobody.', 'It’s locked. Somebody’s left their boots out, so somebody’s in, or somebody’s cold.'];
 let knocks = 0;
+/** One of a set, and what it opens. */
+async function lever(id: string): Promise<void> {
+  const p = puzzleOf(id)!, r = pull(g, id), f = field!;
+  if (r.how === 'already') { noise('deflect', 0.7, 0.4); await scene((c) => c.say(['', g.flags[p.id] ? 'It’s done what it’s for.' : 'That one’s down already.'])); return; }
+  for (const s of r.moved) f.world.flip(s, !!g.flags[`on:${s}`]);
+  noise('door', 1.5, 0.7); if (r.how !== 'wrong') noise('select', 1 + p.of.indexOf(id) * 0.12, 0.6);
+  await sleep(260);
+  if (r.how === 'wrong') { noise('powerDown', 1.2, 0.6); f.shake = 0.3; await scene((c) => c.say(['', p.wrong ?? 'Clunk. They’ve all gone back.'])); }
+  if (r.how === 'done') await opened(p.id);
+}
+/** Whatever was in the way isn't. */
+async function opened(id: string): Promise<void> {
+  await scene(async (c) => {
+    noise('perfect'); await sleep(350);
+    for (const t of field!.map.things.filter((t) => t.until === id)) { c.look(t.x + (t.h ?? 1) / 2, t.z, 0.85); await sleep(650); noise('crumble', 0.8, 0.7); c.shake(0.4); await field!.world.sink(t.id!); await sleep(300); }
+    c.look();
+    await SOLVED[id]?.(c);
+  });
+}
+/** Something's been pushed. Is that all of them? */
+function pushed(): void {
+  const f = field!, p = PUZZLES.find((x) => x.how === 'pads' && x.map === f.map.id && !g.flags[x.id]), at = [...f.blocks.values()];
+  if (!p) return;
+  const plates = p.of.map((id) => f.map.things.find((t) => t.id === id)!);
+  if (plates.some((t) => at.some((b) => b.x === t.x && b.z === t.z))) noise('select', 1.2, 0.5);
+  if (!padded(plates, at) || busy) return;
+  g.flags[p.id] = true;
+  void opened(p.id).then(free);
+}
 /** Puts it all in the bag, and says what it came to. */
 function pocket(c: { bag?: Partial<Game['bag']>; bolts?: number; gear?: GearId }): string {
   const what: string[] = [];

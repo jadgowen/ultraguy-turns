@@ -52,8 +52,12 @@ why he can move when nobody else can: he hasn't got a number. He was never in th
   got number 001. Nobody ever told them what happens to whoever's second. *"After you."*
 
 **Two: PLEASE HOLD.** HOLDING-ON-SEA, a harbour where everybody's on the phone and nobody's been put through. The sea's on hold as well.
-CULL deleted half this pier once, and they've not forgotten. Somebody's been putting it back, a plank a night. Up on the cliff, the EXCHANGE,
-and the OPERATOR, who was told "hold the line, please", and has. On the last line, when it's all quiet, there's a small voice:
+CULL deleted half this pier once, and they've not forgotten. Somebody's been putting it back, a plank a night. Four of the houses are open.
+In the B AND B there's APRIL, on the telephone to say she'll be late: her sister JUNE's been stopped in the INN since Chapter One, letting her
+go first. The cliff road's gated, so it's *UNDER THE CLIFF*: black water, CAPTAIN TARRY (who was told to wait for the tide), and four sluices
+that want doing in the right order. At the top, a RELAY hut that's got hold of everybody's line, and the ANSWERPHONE, which keeps all the
+messages because nobody's ever asked it for one. The oldest is the Creator: *"I've just got to finish the one thing, and then I'll be
+straight back."* Then the EXCHANGE, and the OPERATOR, who was told "hold the line, please", and has. On the last line, when it's all quiet, there's a small voice:
 *"is it my turn?"*
 
 **Three: THE 5:04.** SOMEWHERE JUNCTION, in the snow. The 5:04 is due. It's always due. TOCK comes out of the clock, late. Up through the

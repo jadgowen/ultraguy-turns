@@ -16,7 +16,7 @@ const ROUTE: readonly Step[] = [
   // Home, and the allotments
   { rest: true }, { shop: 1 }, { walk: 'plots', n: 3 }, { find: { mint: 1, crisps: 1 }, bolts: 40, gear: ['marrow'] }, { rest: true }, { foes: ['firstcome', 'firstserved'] },
   // Two
-  { rest: true }, { shop: 2 }, { join: 'cull' }, { find: { orange: 3, crisps: 1 }, bolts: 40 }, { walk: 'shore', n: 3 }, { find: { flask: 1, fuse: 1, crisps: 2 }, bolts: 50 }, { walk: 'line', n: 2 }, { rest: true }, { walk: 'line', n: 2 }, { find: { flask: 2, battery: 1 } }, { rest: true }, { foes: ['operator'] },
+  { rest: true }, { shop: 2 }, { join: 'cull' }, { find: { orange: 3, crisps: 1, urn: 1 }, bolts: 80, gear: ['cord'] }, { walk: 'shore', n: 2 }, { walk: 'caves', n: 4 }, { find: { flask: 2, fuse: 1, crisps: 2 }, bolts: 80, gear: ['sou'] }, { rest: true }, { walk: 'line', n: 2 }, { rest: true }, { foes: ['answerphone'] }, { rest: true }, { walk: 'line', n: 2 }, { find: { flask: 2, battery: 1 } }, { rest: true }, { foes: ['operator'] },
   // Three
   { rest: true }, { shop: 3 }, { join: 'tock' }, { find: { flask: 2 }, bolts: 80 }, { walk: 'works', n: 3 }, { find: { flask: 1, battery: 1, fuse: 2 } }, { walk: 'works', n: 1 }, { walk: 'high', n: 2 }, { rest: true }, { walk: 'high', n: 2 }, { find: { battery: 2, flask: 1 }, bolts: 120 }, { rest: true }, { foes: ['tick'] },
   // Four
