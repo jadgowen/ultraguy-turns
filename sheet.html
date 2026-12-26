@@ -1,0 +1,17 @@
+<!doctype html><title>Contact sheet</title><body style="margin:0;background:#4a5a6a"><div id="o"></div>
+<script type="module">
+import { ultraguy, rivet, pip, cull, FOLK } from '/src/art/cast.ts';
+import { FOE_ART } from '/src/art/foes.ts';
+import { tree, props, bits, wall } from '/src/art/scenery.ts';
+const o = document.getElementById('o');
+const add = (c, k) => { c.style.cssText = `width:${c.width * k}px;image-rendering:pixelated;margin:4px;vertical-align:bottom`; o.append(c); };
+const br = () => o.append(document.createElement('br'));
+add((await ultraguy('/assets/hero.png')).canvas, 2); br();
+for (const f of [rivet, pip, cull]) { add(f().canvas, 2); br(); }
+for (const k in FOLK) add(FOLK[k]().canvas, 1.5); br();
+for (const k in FOE_ART) add(FOE_ART[k]().canvas, 2.4); br();
+for (const s of ['gold', 'deep']) for (let i = 0; i < 4; i++) { const p = tree(s, i), c = document.createElement('canvas'); c.width = p.w; c.height = p.h; p.to(c.getContext('2d'), 0, 0); add(c, 2); } br();
+add(props('gold').canvas, 2); add(props('deep').canvas, 2); add(bits().canvas, 2);
+add(wall(5, 3, { wall: 'timber', colour: '#e8d8b8', roof: '#a04030', sign: 'MART' }, 2.5).map, 3);
+document.title = 'ready';
+</script>

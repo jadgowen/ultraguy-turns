@@ -1,0 +1,286 @@
+// A battle, a turn at a time. Pure: no drawing in here. Doing something hands back what happened, as a list of events, and
+// src/battleScene.ts acts them out.
+//
+// THE QUEUE. Everybody has a time they're next up (`at`), and whoever's soonest goes. Hit a foe with something it's weak to
+// and it's shoved back a bit. Do that as many times as it's got GRIP, and it LOSES ITS PLACE: back of the queue, whatever it
+// was winding up to forgotten, and it takes half as much again until its turn comes round.
+//
+// GOES. WAIT and you take half, and save up a GO (three at most). Spend them on whatever you do next: a FIGHT hits once
+// more for each, and anything else is that much stronger.
+import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
+import { level, skillsOf, stats, type Game } from './party';
+
+export interface Unit {
+  id: string;
+  side: 'us' | 'them';
+  key: HeroId | FoeId;
+  name: string;
+  hp: number; maxHp: number; en: number; maxEn: number;
+  atk: number; mag: number; def: number; spd: number;
+  /** When it's next up. */
+  at: number;
+  goes: number;
+  waiting: boolean;
+  barrier: number;
+  exposed: number;
+  turrets: number;
+  weak: readonly El[];
+  /** Weaknesses you've found out. */
+  known: El[];
+  grip: number; maxGrip: number;
+  /** Lost its place. */
+  lost: boolean;
+  /** Winding up to something. */
+  winding: SkillId | null;
+  skills: SkillId[];
+  fight: SkillId;
+  turns: number;
+}
+
+export type Event =
+  | { t: 'act'; who: string; skill: SkillId; at: string[]; goes: number }
+  | { t: 'item'; who: string; item: ItemId; at: string[] }
+  | { t: 'wait'; who: string }
+  | { t: 'hit'; who: string; n: number; weak: boolean; crit: boolean; el?: El; halved: boolean }
+  | { t: 'heal'; who: string; n: number }
+  | { t: 'en'; who: string; n: number }
+  | { t: 'shove'; who: string }
+  | { t: 'lost'; who: string }
+  | { t: 'back'; who: string }
+  | { t: 'down'; who: string }
+  | { t: 'up'; who: string }
+  | { t: 'status'; who: string; what: 'barrier' | 'exposed' | 'hurry' | 'turret' | 'scan' }
+  | { t: 'turret'; who: string; at: string }
+  | { t: 'rage'; who: string }
+  | { t: 'fled'; ok: boolean };
+
+export type Command = { do: 'skill'; skill: SkillId; at: string; goes: number } | { do: 'item'; item: ItemId; at: string } | { do: 'wait' } | { do: 'run' };
+
+export const MAX_GOES = 3;
+const SHOVE = 0.35;
+export const delay = (u: Unit, weight = 1): number => (1000 / u.spd) * weight;
+
+export class Battle {
+  units: Unit[];
+  now = 0;
+  fled = false;
+  private runs = 0;
+
+  constructor(readonly g: Game, readonly foes: readonly FoeId[], readonly bag = g.bag, private rnd: () => number = Math.random) {
+    const lv = level(g);
+    const blank = { goes: 0, waiting: false, barrier: 0, exposed: 0, turrets: 0, known: [] as El[], lost: false, winding: null, turns: 0 };
+    const us = g.party.map((m): Unit => {
+      const s = stats(m.id, lv, g.gear);
+      return { ...blank, known: [], id: m.id, side: 'us', key: m.id, name: HEROES[m.id].name, hp: m.hp, maxHp: s.hp, en: m.en, maxEn: s.en, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, at: 0, weak: [], grip: 0, maxGrip: 0, skills: skillsOf(m.id, lv), fight: HEROES[m.id].fight };
+    });
+    const them = foes.map((k, i): Unit => {
+      const d = FOES[k], same = foes.filter((x) => x === k).length > 1;
+      return { ...blank, known: [], id: `foe${i}`, side: 'them', key: k, name: d.name + (same ? ` ${'ABC'[foes.slice(0, i).filter((x) => x === k).length]}` : ''), hp: d.stats.hp, maxHp: d.stats.hp, en: 0, maxEn: 0, atk: d.stats.atk, mag: d.stats.mag, def: d.stats.def, spd: d.stats.spd, at: 0, weak: d.weak, grip: d.grip, maxGrip: d.grip, skills: d.moves.map(([s]) => s), fight: d.moves[0][0] };
+    });
+    this.units = [...us, ...them];
+    // What you found out about a kind of foe last time, you still know
+    for (const u of them) u.known = u.weak.filter((w) => g.flags[`weak:${u.key}:${w}`]);
+    for (const u of this.units) u.at = delay(u) * (0.5 + this.rnd() * 0.35) * (u.side === 'us' ? 0.85 : 1);
+  }
+
+  unit(id: string): Unit { return this.units.find((u) => u.id === id)!; }
+  alive(side: 'us' | 'them'): Unit[] { return this.units.filter((u) => u.side === side && u.hp > 0); }
+  get over(): 'won' | 'lost' | 'fled' | null {
+    return this.fled ? 'fled' : !this.alive('us').length ? 'lost' : !this.alive('them').length ? 'won' : null;
+  }
+
+  /** Whoever's up. */
+  next(): { unit: Unit; events: Event[] } {
+    const unit = this.first(this.units.filter((u) => u.hp > 0));
+    this.now = unit.at;
+    const events: Event[] = [];
+    unit.waiting = false;
+    if (unit.lost) {
+      unit.lost = false;
+      // Somebody big won't fall for it as easily next time
+      if (unit.side === 'them' && FOES[unit.key as FoeId].boss) unit.maxGrip = Math.min(9, unit.maxGrip + 1);
+      unit.grip = unit.maxGrip;
+      events.push({ t: 'back', who: unit.id });
+    }
+    return { unit, events };
+  }
+  private first(of: Unit[]): Unit { return of.reduce((a, b) => (b.at < a.at ? b : a)); }
+
+  /** Who's coming up, soonest first. `as` says what you're thinking of doing, to see what it'd do to the queue. */
+  order(n: number, as?: { who: string; weight: number; shoved?: { id: string; by: number }[]; hurried?: string }): string[] {
+    const line = this.units.filter((u) => u.hp > 0).map((u) => ({ id: u.id, at: u.at, d: delay(u) })), out: string[] = [];
+    if (as) {
+      const me = line.find((l) => l.id === as.who)!;
+      out.push(me.id);
+      me.at += me.d * as.weight;
+      for (const s of as.shoved ?? []) { const l = line.find((x) => x.id === s.id); if (l) l.at += l.d * s.by; }
+      if (as.hurried) { const l = line.find((x) => x.id === as.hurried); if (l) l.at = this.now + 0.01; }
+    }
+    while (out.length < n) {
+      const u = line.reduce((a, b) => (b.at < a.at ? b : a));
+      out.push(u.id);
+      u.at += u.d;
+    }
+    return out;
+  }
+  /** What a skill would do to the queue, for `order`. Only counts weaknesses you know about. */
+  plan(u: Unit, id: SkillId, at: string, goes: number): Parameters<Battle['order']>[1] {
+    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1;
+    const shoved = s.aim === 'foe' || s.aim === 'foes' ? this.targets(u, s.aim, at).map((t) => {
+      const weak = s.el && t.known.includes(s.el) && !t.lost ? Math.min(hits, t.grip) : 0;
+      return { id: t.id, by: weak * SHOVE + (s.shove ?? 0) * SHOVE + (weak && weak >= t.grip ? 0.8 : 0) };
+    }) : [];
+    return { who: u.id, weight: s.weight ?? 1, shoved, hurried: s.hurry ? at : undefined };
+  }
+
+  targets(u: Unit, aim: string, at: string): Unit[] {
+    const them = u.side === 'us' ? 'them' : 'us';
+    if (aim === 'foes') return this.alive(them);
+    if (aim === 'allies') return this.alive(u.side);
+    if (aim === 'self') return [u];
+    const t = this.unit(at);
+    if (aim === 'fallen') return t.hp > 0 ? [] : [t];
+    return t.hp > 0 ? [t] : [];
+  }
+
+  act(u: Unit, c: Command): Event[] {
+    const ev: Event[] = [];
+    let weight = 1;
+    u.turns++;
+    if (c.do === 'wait') {
+      u.waiting = true;
+      u.goes = Math.min(MAX_GOES, u.goes + 1);
+      weight = 0.8;
+      ev.push({ t: 'wait', who: u.id });
+    } else if (c.do === 'run') {
+      const ok = !this.units.some((x) => x.side === 'them' && FOES[x.key as FoeId].boss) && this.rnd() < 0.55 + 0.25 * this.runs++;
+      this.fled = ok;
+      ev.push({ t: 'fled', ok });
+    } else if (c.do === 'item') {
+      const it = ITEMS[c.item], t = this.unit(c.at);
+      this.bag[c.item]--;
+      weight = 0.8;
+      ev.push({ t: 'item', who: u.id, item: c.item, at: [t.id] });
+      if ('revive' in it) this.raise(t, Math.round(t.maxHp * it.revive), ev);
+      if ('heal' in it) this.mend(t, it.heal, ev);
+      if ('en' in it) { const n = Math.min(it.en, t.maxEn - t.en); t.en += n; ev.push({ t: 'en', who: t.id, n }); }
+    } else {
+      const s = SKILLS[c.skill], goes = Math.min(c.goes, u.goes), at = this.targets(u, s.aim, c.at);
+      u.en -= u.side === 'us' ? s.cost : 0;
+      u.goes -= goes;
+      weight = s.weight ?? 1;
+      ev.push({ t: 'act', who: u.id, skill: c.skill, at: at.map((t) => t.id), goes });
+      this.use(u, c.skill, at, goes, ev);
+      u.winding = s.winds ? (s.winds as SkillId) : null;
+    }
+    u.at = this.now + delay(u, weight);
+    if (c.do === 'skill' && SKILLS[c.skill].hurry) {
+      // Whoever's been hurried goes next, ahead of everybody
+      const t = this.unit(SKILLS[c.skill].aim === 'self' ? u.id : c.at);
+      t.at = t === u ? u.at : Math.min(...this.units.filter((x) => x.hp > 0).map((x) => x.at)) - 0.01;
+      this.now = Math.min(this.now, t.at);
+    }
+    if (u.exposed > 0) u.exposed--;
+    if (u.turrets > 0) for (let i = 0; i < u.turrets; i++) {
+      const at = this.pick(this.alive(u.side === 'us' ? 'them' : 'us'));
+      if (!at) break;
+      ev.push({ t: 'turret', who: u.id, at: at.id });
+      this.hurt(u, at, u.mag, 0.45, 'shot', ev);
+    }
+    return ev;
+  }
+
+  private use(u: Unit, id: SkillId, at: Unit[], goes: number, ev: Event[]): void {
+    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6;
+    if (s.turret) {
+      u.turrets = Math.min(3, u.turrets + s.turret + goes);
+      ev.push({ t: 'status', who: u.id, what: 'turret' });
+    }
+    for (const t of at) {
+      if (s.scan) for (const w of t.weak) this.learn(t, w);
+      if (s.scan) ev.push({ t: 'status', who: t.id, what: 'scan' });
+      for (let i = 0; i < hits && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more, s.el, ev);
+      if (s.shove && t.hp > 0 && !t.lost) { t.at += delay(t) * SHOVE * s.shove; ev.push({ t: 'shove', who: t.id }); }
+      if (s.revive) this.raise(t, Math.round(u.mag * (s.heal ?? 2) * more), ev);
+      else if (s.heal) this.mend(t, Math.round(u.mag * s.heal * more * (0.95 + this.rnd() * 0.1)), ev);
+      if (s.barrier) { t.barrier = Math.max(t.barrier, s.barrier + goes); ev.push({ t: 'status', who: t.id, what: 'barrier' }); }
+      if (s.expose) { t.exposed = Math.max(t.exposed, s.expose + goes); ev.push({ t: 'status', who: t.id, what: 'exposed' }); }
+      if (s.hurry) ev.push({ t: 'status', who: t.id, what: 'hurry' });
+    }
+  }
+
+  private learn(t: Unit, el: El): void {
+    if (!t.known.includes(el)) t.known.push(el);
+    if (t.side === 'them') {
+      this.g.flags[`weak:${t.key}:${el}`] = true;
+      for (const o of this.units) if (o.key === t.key && !o.known.includes(el)) o.known.push(el);
+    }
+  }
+
+  private hurt(u: Unit, t: Unit, stat: number, power: number, el: El | undefined, ev: Event[]): void {
+    const weak = !!el && t.weak.includes(el), crit = u.side === 'us' && this.rnd() < 0.07, halved = t.waiting || t.barrier > 0;
+    let n = ((stat * stat) / (stat + t.def)) * 1.25 * power * (0.92 + this.rnd() * 0.16);
+    if (weak) n *= 1.4;
+    if (crit) n *= 1.6;
+    if (t.lost || t.exposed > 0) n *= 1.5;
+    if (t.waiting) n *= 0.5;
+    if (t.barrier > 0) { n *= 0.5; t.barrier--; }
+    const dmg = Math.max(1, Math.round(n)), was = t.hp;
+    t.hp = Math.max(0, t.hp - dmg);
+    ev.push({ t: 'hit', who: t.id, n: dmg, weak, crit, el, halved });
+    if (weak) this.learn(t, el!);
+    if (t.hp <= 0) {
+      Object.assign(t, { goes: 0, waiting: false, barrier: 0, exposed: 0, turrets: 0, winding: null, lost: false });
+      ev.push({ t: 'down', who: t.id });
+      return;
+    }
+    if (weak && t.side === 'them' && !t.lost) {
+      t.grip--;
+      t.at += delay(t) * SHOVE;
+      if (t.grip <= 0) {
+        t.lost = true;
+        t.winding = null;
+        t.at += delay(t) * 0.8;
+        ev.push({ t: 'lost', who: t.id });
+      } else ev.push({ t: 'shove', who: t.id });
+    }
+    if (t.side === 'them' && FOES[t.key as FoeId].boss && was > t.maxHp / 2 && t.hp <= t.maxHp / 2) {
+      t.spd = Math.round(t.spd * 1.2);
+      t.atk = Math.round(t.atk * 1.1);
+      ev.push({ t: 'rage', who: t.id });
+    }
+  }
+  private mend(t: Unit, n: number, ev: Event[]): void {
+    if (t.hp <= 0) return;
+    const got = Math.min(n, t.maxHp - t.hp);
+    t.hp += got;
+    ev.push({ t: 'heal', who: t.id, n: got });
+  }
+  private raise(t: Unit, hp: number, ev: Event[]): void {
+    if (t.hp > 0) return;
+    t.hp = Math.min(t.maxHp, hp);
+    t.at = this.now + delay(t) * 0.7;
+    ev.push({ t: 'up', who: t.id }, { t: 'heal', who: t.id, n: t.hp });
+  }
+  private pick<T>(of: T[]): T | undefined { return of[Math.floor(this.rnd() * of.length)]; }
+
+  /** What a foe does with its turn. */
+  think(u: Unit): Command {
+    const us = this.alive('us'), d = FOES[u.key as FoeId];
+    // It'll go for whoever's looking worst, some of the time
+    const at = this.rnd() < 0.25 ? us.reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a)) : this.pick(us)!;
+    if (u.winding) return { do: 'skill', skill: u.winding, at: at.id, goes: 0 };
+    const moves = d.moves.filter(([s]) => !(s === 'tuck' && u.barrier > 0) && !(s === 'root' && u.hp > u.maxHp * 0.7) && !(s === 'hold' && u.turns < 2));
+    let r = this.rnd() * moves.reduce((n, [, w]) => n + w, 0);
+    const skill = moves.find(([, w]) => (r -= w) <= 0)?.[0] ?? u.fight;
+    return { do: 'skill', skill, at: SKILLS[skill].aim === 'self' ? u.id : at.id, goes: 0 };
+  }
+
+  /** Once it's over: puts everybody's life back in the game, and what you've won. */
+  finish(): { xp: number; bolts: number; found: ItemId[] } {
+    for (const m of this.g.party) { const u = this.unit(m.id); m.hp = Math.max(1, u.hp); m.en = u.en; }
+    if (this.over !== 'won') return { xp: 0, bolts: 0, found: [] };
+    const ds = this.foes.map((k) => FOES[k]);
+    return { xp: ds.reduce((n, d) => n + d.xp, 0), bolts: ds.reduce((n, d) => n + d.bolts, 0), found: ds.flatMap((d) => (d.drop && this.rnd() < d.drop[1] ? [d.drop[0]] : [])) };
+  }
+}

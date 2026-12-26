@@ -1,0 +1,159 @@
+// The places: trees, houses, the ground. All painted here, sixteen pixels to a square, the same as the people.
+import { K, Pix, box, canvas, cap, ell, noise, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
+
+export type Season = 'gold' | 'deep';
+const LEAVES: Record<Season, Ramp[]> = {
+  gold: [['#ffe890', '#f0b040', '#c87028', '#80381e'], ['#f8f0a0', '#c8c048', '#8a8a30', '#4a5028'], ['#ffc080', '#e87838', '#b0442a', '#6a2426'], ['#d8f0a0', '#90b850', '#527e3c', '#2c4e34']],
+  deep: [['#a8f0c0', '#4aa888', '#23685e', '#123c42'], ['#c0f0a0', '#5aa05a', '#2a6444', '#143a34'], ['#90d8e8', '#3a88a0', '#20566e', '#122f48']],
+};
+const TRUNK: Record<Season, Ramp> = { gold: ['#d8a878', '#a07048', '#6e4632', '#422822'], deep: ['#90a0a8', '#5e6a78', '#3e4658', '#24283c'] };
+
+/** A tree, 72 by 88, standing on the bottom middle. */
+export function tree(season: Season, seed: number): Pix {
+  const p = new Pix(72, 88), r = seeded(seed * 31 + 7), leaf = LEAVES[season][seed % LEAVES[season].length], bark = TRUNK[season], lean = (r() - 0.5) * 8;
+  p.part(poly([28, 88], [32, 78], [33 + lean * 0.5, 48], [41 + lean * 0.5, 48], [42, 78], [47, 88], [39, 84], [36, 88], [33, 84]), bark);
+  p.part(cap(37 + lean * 0.4, 60, 22 + lean, 42, 2.4, 1.6), bark).part(cap(38 + lean * 0.4, 56, 52 + lean, 40, 2.4, 1.6), bark);
+  for (let i = 0; i < 9; i++) p.px(34 + r() * 6, 54 + r() * 28, bark[3], 1, 3);
+  // Leaves in clumps, the back ones first and darker
+  const clumps: [number, number, number][] = [];
+  for (let i = 0; i < 17; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); clumps.push([36 + lean + Math.cos(a) * d * 21, 28 + Math.sin(a) * d * 19, 8 + r() * 5]); }
+  clumps.sort((a, b) => a[1] - b[1]);
+  const shade: Ramp = [leaf[2], leaf[2], leaf[3], leaf[3]];
+  for (const [x, y, s] of clumps) p.part(rag(x + 1, y + 5, s + 2, s * 0.85 + 2, seed), shade, { line: false });
+  for (const [x, y, s] of clumps) p.part(rag(x, y, s, s * 0.82, seed), leaf, { line: false, shade: (y - 28) / 90 });
+  for (let i = 0; i < 90; i++) { const x = Math.round(r() * 71), y = Math.round(r() * 58), c = p.c[y * 72 + x]; if (c === leaf[1] || c === leaf[2]) p.px(x, y, c === leaf[1] ? leaf[0] : leaf[1], 2, 1); }
+  return p.outline(season === 'gold' ? '#3a1c24' : '#0c1c2c');
+}
+/** A bush: the same leaves, with no trunk to speak of. 48 by 32. */
+export function bush(season: Season, seed: number): Pix {
+  const p = new Pix(48, 32), r = seeded(seed * 17 + 3), leaf = LEAVES[season][seed % LEAVES[season].length], at: [number, number, number][] = [];
+  for (let i = 0; i < 9; i++) at.push([11 + r() * 26, 13 + r() * 11, 6 + r() * 4]);
+  at.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, s] of at) p.part(rag(x + 1, y + 4, s + 1, s * 0.8 + 2, seed), [leaf[2], leaf[3], leaf[3], leaf[3]], { line: false });
+  for (const [x, y, s] of at) p.part(rag(x, y, s, s * 0.8, seed), leaf, { line: false, shade: (y - 16) / 50 });
+  for (let i = 0; i < 30; i++) { const x = Math.round(r() * 47), y = Math.round(r() * 28), c = p.c[y * 48 + x]; if (c === leaf[1] || c === leaf[2]) p.px(x, y, c === leaf[1] ? leaf[0] : leaf[1], 2, 1); }
+  return p.outline(season === 'gold' ? '#3a1c24' : '#0c1c2c');
+}
+const rag = (cx: number, cy: number, rx: number, ry: number, seed: number) => (x: number, y: number): boolean => {
+  const a = Math.atan2((y - cy) / ry, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (y - cy) / ry);
+  return d <= 0.84 + noise(Math.cos(a) * 3 + cx, Math.sin(a) * 3 + cy, seed) * 0.34;
+};
+
+/** Things that stand about: tufts, ferns, flowers, mushrooms... */
+export const props = (season: Season): Sheet => {
+  const G: Ramp = season === 'gold' ? ['#e0e880', '#a0b048', '#687c38', '#3c5030'] : ['#a0e8b0', '#4a9a78', '#286258', '#163c40'];
+  const blade = (p: Pix, x: number, h: number, lean: number, c: string) => { for (let i = 0; i < h; i++) p.px(x + lean * (i / h) ** 2, 23 - i, i > h * 0.7 ? G[0] : c); };
+  const tuft = (seed: number, n: number) => (p: Pix) => { const r = seeded(seed); for (let i = 0; i < n; i++) blade(p, 8 + r() * 16, 5 + r() * 9, (r() - 0.5) * 9, r() > 0.5 ? G[1] : G[2]); };
+  const flower = (c: Ramp, seed: number) => (p: Pix) => { tuft(seed, 9)(p); const r = seeded(seed); for (let i = 0; i < 5; i++) { const x = 8 + r() * 15, y = 9 + r() * 8; p.px(x, y, c[1], 3, 3).px(x + 1, y, c[0], 1, 3).px(x + 1, y + 1, '#ffe14a').px(x + 1, y + 3, G[2], 1, 24 - y - 4); } };
+  return sheet(32, 24, {
+    tuft0: tuft(1, 14), tuft1: tuft(2, 20), tuft2: tuft(3, 9),
+    flower0: flower(['#ffffff', '#ffd8e8', '#f0a0c0', '#c06090'], 4), flower1: flower(['#d8e8ff', '#8ab0ff', '#5a78d8', '#3a4a98'], 5),
+    fern: (p) => { const r = seeded(8); for (let k = 0; k < 7; k++) { const a = -Math.PI * (0.12 + 0.76 * (k / 6)), l = 14 + r() * 5; for (let i = 2; i < l; i++) { const x = 16 + Math.cos(a) * i, y = 22 + Math.sin(a) * i + (i / l) ** 2 * 9; p.px(x, y, G[2]); if (i % 2) p.px(x - 1, y + 1, G[1], 1, 2).px(x + 1, y - 1, i > l * 0.6 ? G[0] : G[1], 1, 2); } } },
+    shroom: (p) => { for (const [x, h, s] of [[10, 9, 1], [18, 14, 1.5], [25, 7, 0.9]]) p.part(box(x - 1, 23 - h, x + 1, 24, 0.5), ['#ffffff', '#e8f8ff', '#b0d0e0', '#7090b0']).part((xx, yy) => ell(x, 24 - h, 3.6 * s, 3.2 * s)(xx, yy) && yy < 24.6 - h, ['#e0ffff', '#70f0f0', '#38b8d8', '#2070b0'], { glow: true }); p.outline('#0c1c2c'); },
+    rock: (p) => { p.part(poly([4, 24], [6, 14], [13, 8], [22, 10], [28, 17], [29, 24]), ['#d0d4d8', '#9aa0a8', '#6a7080', '#454a5e']).px(8, 13, G[1], 6, 2).px(15, 10, G[1], 4, 1).outline(); },
+  });
+};
+
+export const bits = (): Sheet => sheet(32, 48, {
+  chest0: (p) => { p.part(box(5, 30, 27, 47, 2), ['#ffd8a0', '#c88848', '#8e5528', '#5a3018']).part(box(4, 25, 28, 35, 4), ['#ffd8a0', '#c88848', '#8e5528', '#5a3018']); for (const x of [7, 23]) p.px(x, 26, '#f0c050', 2, 21); p.px(5, 34, K, 22, 1).part(box(13, 32, 19, 39, 1), ['#fff0b0', '#f0c050', '#b88028', '#74481c']).px(15, 35, K, 2, 2).outline(); },
+  chest1: (p) => { p.part(box(4, 16, 28, 28, 4), ['#c88848', '#8e5528', '#5a3018', '#3a1c10']).part(box(5, 27, 27, 34, 1), ['#241018', '#241018', '#180a10', '#180a10']).part(box(5, 32, 27, 47, 2), ['#ffd8a0', '#c88848', '#8e5528', '#5a3018']); for (const x of [7, 23]) p.px(x, 33, '#f0c050', 2, 14); p.outline(); },
+  lamp: (p) => { p.part(box(14.5, 18, 17.5, 47, 1), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).part(box(12, 44, 20, 48, 1), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).part(box(11, 6, 21, 18, 2), ['#ffffff', '#fff1a0', '#ffd060', '#ffb040'], { glow: true }).part(poly([9, 7], [16, 0], [23, 7]), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).px(15, 7, '#55607a', 1, 11).outline(); },
+  sign: (p) => { p.part(box(14, 26, 18, 48, 1), ['#d8a878', '#a07048', '#6e4632', '#422822']).part(poly([3, 18], [24, 18], [29, 23], [24, 29], [3, 29]), ['#ffe0b0', '#d8a060', '#a8743a', '#7a4a22']).px(7, 21, '#5a3018', 13, 1).px(7, 24, '#5a3018', 10, 1).outline(); },
+  barrel: (p) => { p.part(box(7, 28, 25, 48, 4), ['#e8b888', '#b07848', '#7e4e30', '#4a2c20']).px(8, 33, '#55607a', 17, 2).px(8, 42, '#55607a', 17, 2).part(ell(16, 30, 8, 2.4), ['#c89060', '#a87048', '#7e4e30', '#4a2c20']).outline(); },
+  crate: (p) => { p.part(box(5, 28, 27, 48, 0.5), ['#f0c890', '#c89058', '#98643a', '#5e3a24']).line(6, 47, 26, 29, '#5e3a24').line(6, 29, 26, 47, '#5e3a24').px(5, 28, '#f0c890', 22, 1).outline(); },
+  fire0: (p) => fire(p, 0), fire1: (p) => fire(p, 1), fire2: (p) => fire(p, 2),
+  ticket: (p) => { p.part(box(6, 30, 26, 44, 1), ['#ffffff', '#fff1d0', '#f0d8a0', '#c8a060'], { glow: true }).px(9, 33, '#b02838', 14, 2).px(12, 37, '#1a1428', 2, 5).px(16, 37, '#1a1428', 2, 5).px(20, 37, '#1a1428', 1, 5).outline(); },
+});
+function fire(p: Pix, k: number): void {
+  p.part(cap(6, 46, 25, 41, 2.2), TRUNK.gold).part(cap(26, 46, 7, 41, 2.2), TRUNK.gold);
+  const w = [0, 1.5, -1.5][k], h = [0, -3, 2][k];
+  p.part(poly([7, 42], [9 + w, 30 + h], [13, 34], [16 - w, 20 + h], [20, 32], [24 - w, 28 - h], [25, 42]), ['#ffd060', '#ff9a30', '#f86a20', '#d83a20'], { glow: true, line: false });
+  p.part(poly([11, 43], [13 + w, 35 + h], [16 - w, 29 + h], [20, 36], [21, 43]), ['#ffffff', '#fff1a0', '#ffd24a', '#ffb040'], { glow: true, line: false });
+}
+
+// The ground ------------------------------------------------------------------------------------------------------------------
+export type Kind = 'grass' | 'path' | 'water' | 'plank' | 'stone' | 'stairs';
+const GROUND: Record<Season, Record<'grass' | 'path' | 'plank' | 'stone' | 'cliff', readonly string[]>> = {
+  gold: { grass: ['#4c6234', '#5a743a', '#6c8640', '#8a9c4c', '#b0b45c'], path: ['#8a6448', '#a87c56', '#c09468', '#d4ac7c', '#e6c898'], plank: ['#4a2c20', '#7a4e34', '#986644', '#b48058', '#d0a074'], stone: ['#5e5a6c', '#7c7888', '#96929e', '#aeaab2', '#c8c4c8'], cliff: ['#54382e', '#74503c', '#92684a', '#b0845e', '#c8a078'] },
+  deep: { grass: ['#1a4038', '#225042', '#2c6450', '#3a7c5c', '#5aa070'], path: ['#4c4844', '#62584e', '#786a5a', '#8e7e6a', '#a8987e'], plank: ['#38302e', '#544640', '#6c5a4e', '#88725e', '#a48c74'], stone: ['#3e4a5a', '#52606e', '#687884', '#80909a', '#a0b0b4'], cliff: ['#2a3040', '#3c4454', '#525c6a', '#6a7680', '#88949a'] },
+};
+/** The whole floor of a map as one picture: no tiles to see, and edges that wander. */
+export function ground(w: number, h: number, season: Season, at: (x: number, z: number) => { kind: Kind; h: number; solid?: boolean } | undefined): HTMLCanvasElement {
+  const S = 16, [c, g] = canvas(w * S, h * S), img = g.createImageData(w * S, h * S), pal = GROUND[season];
+  const rgb = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, v.map((x) => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; })]));
+  for (let y = 0; y < h * S; y++) for (let x = 0; x < w * S; x++) {
+    const cx = Math.floor(x / S), cy = Math.floor(y / S), here = at(cx, cy)!;
+    const wx = Math.floor((x + (noise(x / 5, y / 5, 1) - 0.5) * 11) / S), wy = Math.floor((y + (noise(x / 5, y / 5, 2) - 0.5) * 11) / S), near = at(wx, wy);
+    // Edges wander, but only onto the same level
+    const cell = near && near.h === here.h && near.kind !== 'water' && here.kind !== 'water' && ![near.kind, here.kind].some((k) => k === 'plank' || k === 'stairs') ? near : here;
+    const n = noise(x / 9, y / 9, 3) * 0.55 + noise(x / 2.2, y / 2.2, 4) * 0.45;
+    let k = Math.floor(n * 3.4 + 0.5), key: 'grass' | 'path' | 'plank' | 'stone' | 'cliff' = 'grass';
+    if (cell.kind === 'grass') { if (noise(x / 1.3, y / 2.6, 5) > 0.8) k++; if (noise(x / 40, y / 40, 6) < 0.4) k--; }
+    else if (cell.kind === 'path') { key = 'path'; if (noise(x / 2, y / 2, 7) > 0.86) k = 4; if (noise(x / 3, y / 3, 8) > 0.88) k = 0; }
+    else if (cell.kind === 'water') { key = 'cliff'; k = 1; }
+    else if (cell.kind === 'plank') { key = 'plank'; const u = x % 6; k = u === 0 ? 0 : u === 1 ? 3 : 2 - (noise(x / 6, y / 1.5, Math.floor(x / 6)) > 0.7 ? 1 : 0); if ((y % 16 === 2 || y % 16 === 13) && u === 3) k = 0; }
+    else {
+      key = 'stone';
+      const row = Math.floor(y / 8), sx = x + (row % 2) * 6, edge = y % 8 === 0 || sx % 12 === 0;
+      k = edge ? 0 : (y % 8 === 1 || sx % 12 === 1 ? 4 : 2) + (noise(Math.floor(sx / 12) * 3, row * 3, 9) > 0.6 ? -1 : 0);
+      if (cell.kind === 'stone' && noise(x / 6, y / 6, 10) > 0.68) { key = 'grass'; k = Math.floor(n * 4); }
+    }
+    let m = 1;
+    // Darker in under a bank, and a lip along the top of one
+    const S1 = S - 1, ux = x % S, uy = y % S, up = (dx: number, dy: number) => (at(cx + dx, cy + dy)?.h ?? here.h) - here.h;
+    if (here.kind !== 'water' && here.kind !== 'stairs') {
+      if (up(0, -1) > 0.6) m *= 0.62 + 0.38 * Math.min(1, uy / 9);
+      if (up(-1, 0) > 0.6) m *= 0.7 + 0.3 * Math.min(1, ux / 7);
+      if (up(1, 0) > 0.6) m *= 0.7 + 0.3 * Math.min(1, (S1 - ux) / 7);
+      if (up(0, 1) < -0.3 && uy > S1 - 2 - noise(x / 2, 0, 11) * 2) m *= 1.25;
+    }
+    if (here.solid && here.kind === 'grass') m *= 0.8;
+    const col = rgb[key][Math.max(0, Math.min(4, k))], i = (y * w * S + x) * 4;
+    img.data[i] = Math.min(255, col[0] * m); img.data[i + 1] = Math.min(255, col[1] * m); img.data[i + 2] = Math.min(255, col[2] * m); img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+/** The side of a bank: grass hanging over the top, then earth and stones. 64 wide, repeats. */
+export function cliff(season: Season): HTMLCanvasElement {
+  const [c, g] = canvas(64, 32), pal = GROUND[season], wrap = (x: number, y: number, s: number, f: number) => { const t = x / 64; return noise(x / f, y / f, s) * (1 - t) + noise((x - 64) / f, y / f, s) * t; };
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
+    const over = y < 2 + wrap(x, 0, 21, 2) * 5, n = wrap(x, y, 22, 6) * 0.6 + wrap(x, y, 23, 2) * 0.4, seam = Math.abs(wrap(x, y * 1.6, 24, 9) - 0.5) < 0.03;
+    g.fillStyle = over ? pal.grass[y < 1 ? 4 : 2] : pal.cliff[Math.max(0, Math.min(4, seam ? 0 : Math.floor(n * 5) - (y > 24 ? 1 : 0)))];
+    g.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
+
+// Houses ----------------------------------------------------------------------------------------------------------------------
+export interface HouseLook { wall: 'timber' | 'stone'; colour: string; roof: string; sign?: string }
+const shift = (hex: string, k: number): string => { const n = parseInt(hex.slice(1), 16); return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * k)))).join()})`; };
+/** One wall, w by h squares, and its lit windows. `door`: where the door goes (in squares along), if there is one. */
+export function wall(w: number, h: number, o: HouseLook, door?: number): { map: HTMLCanvasElement; glow: HTMLCanvasElement } {
+  const W = w * 16, H = h * 16, [map, g] = canvas(W, H), [glow, gg] = canvas(W, H);
+  const r = (c: string, x: number, y: number, ww: number, hh: number, on = g) => { on.fillStyle = c; on.fillRect(Math.round(x), Math.round(y), ww, hh); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) r(shift(o.colour, 0.88 + noise(x / 3, y / 3, 31) * 0.2 - (y > H - 6 ? 0.12 : 0) - (y < 6 ? 0.18 : 0)), x, y, 1, 1);
+  // Stones along the bottom, and all over if that's what it's made of
+  for (let y = o.wall === 'stone' ? 0 : H - 10; y < H; y += 5) for (let x = -((y / 5) % 2) * 4; x < W; x += 9) { const k = 0.7 + noise(x, y, 32) * 0.4; r(shift('#8a8898', k * 0.6), x, y, 9, 5); r(shift('#9a98a6', k), x, y, 8, 4); r(shift('#c0bec8', k), x, y, 8, 1); }
+  if (o.wall === 'timber') { const T = '#6a4230', D = '#42281e', L = '#94644a'; for (let x = 0; x < W; x += Math.max(24, Math.floor(W / Math.round(W / 32)))) { r(D, x, 0, 5, H); r(T, x, 0, 4, H); r(L, x, 0, 1, H); } r(D, W - 5, 0, 5, H); r(T, W - 4, 0, 4, H); for (const y of [0, Math.floor(H * 0.42)]) { r(T, 0, y, W, 4); r(L, 0, y, W, 1); r(D, 0, y + 4, W, 1); } }
+  const window = (x: number, y: number) => {
+    r('#3a221a', x - 2, y - 2, 16, 18); r('#a87850', x - 1, y - 1, 14, 16); r('#4a2c20', x, y, 12, 14);
+    for (const [px, py] of [[1, 1], [7, 1], [1, 8], [7, 8]]) { r('#ffcf70', x + px, y + py, 4, 5); r('#fff0b0', x + px, y + py, 2, 2); r('#ffcf70', x + px, y + py, 4, 5, gg); r('#fff0b0', x + px, y + py, 2, 2, gg); }
+    r('#c89068', x - 3, y + 15, 18, 2); for (let i = 0; i < 5; i++) r(['#e8505a', '#ffd24a', '#5a8a40'][i % 3], x - 2 + i * 3.4, y + 12 + (i % 2), 3, 3);
+  };
+  const dx = door === undefined ? -99 : door * 16;
+  for (let x = 14; x < W - 18; x += 32) if (Math.abs(x + 6 - dx) > 17) window(x, H - 32);
+  if (h > 3) for (let x = 14; x < W - 18; x += 32) window(x, 10);
+  if (door !== undefined) { r('#2a1610', dx - 10, H - 29, 20, 29); r('#a87850', dx - 9, H - 28, 18, 28); r('#5a3424', dx - 7, H - 26, 14, 26); for (let i = 0; i < 4; i++) r('#74482e', dx - 6 + i * 3.5, H - 25, 2, 24); r('#f0c050', dx + 3, H - 13, 2, 2); r('#ffcf70', dx - 3, H - 23, 6, 4); r('#ffcf70', dx - 3, H - 23, 6, 4, gg); }
+  if (o.sign) { g.font = 'bold 10px monospace'; const tw = Math.ceil(g.measureText(o.sign).width) + 8, sx = Math.round(W / 2 - tw / 2), sy = h > 3 ? H - 47 : 4; r('#2a1610', sx - 1, sy - 1, tw + 2, 14); r('#f4ead0', sx, sy, tw, 12); g.fillStyle = '#8a2430'; g.fillText(o.sign, sx + 4, sy + 9); }
+  return { map, glow };
+}
+export function shingles(colour: string): HTMLCanvasElement {
+  const [c, g] = canvas(64, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const row = Math.floor(y / 8), u = (x + (row % 2) * 4) % 8, v = y % 8, id = noise(Math.floor(((x + (row % 2) * 4) % 64) / 8) * 7, row * 7, 41);
+    g.fillStyle = shift(colour, (v === 0 ? 1.35 : v === 7 || (v === 6 && (u < 2 || u > 5)) ? 0.5 : u === 0 ? 0.62 : 1) * (0.82 + id * 0.36));
+    g.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
