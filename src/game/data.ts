@@ -16,7 +16,7 @@ export const EL_INFO: Record<El, { name: string; colour: string }> = {
 export type Aim = 'foe' | 'foes' | 'ally' | 'allies' | 'party' | 'self' | 'fallen';
 /** How a skill's acted out (src/battleScene.ts). */
 export type Look = 'shot' | 'charge' | 'flame' | 'frost' | 'quake' | 'spanner' | 'turret' | 'oil' | 'heal' | 'zap' | 'storm' | 'barrier' | 'hurry' | 'snip' | 'crop' | 'delete' | 'look'
-  | 'bump' | 'spores' | 'dust' | 'ticket' | 'axe' | 'arm' | 'revolve' | 'hold' | 'stamp' | 'toll' | 'rewind' | 'peck' | 'wave' | 'cord' | 'ring' | 'cold' | 'case' | 'scribble' | 'rub' | 'ink' | 'copy';
+  | 'bump' | 'spores' | 'dust' | 'ticket' | 'axe' | 'arm' | 'revolve' | 'hold' | 'stamp' | 'toll' | 'rewind' | 'peck' | 'wave' | 'cord' | 'ring' | 'cold' | 'case' | 'scribble' | 'rub' | 'ink' | 'copy' | 'parcel';
 
 export interface Skill {
   name: string;
@@ -94,6 +94,19 @@ const S = {
   again: { name: 'FROM THE TOP', text: 'Winds everybody back to a bit ago. Gets up anybody down.', aim: 'party', look: 'rewind', cost: 14, by: 'mag', heal: 2.2, revive: true, weight: 1.3 },
   strike: { name: 'STRIKE TWELVE', text: 'Bong. Bong. Bong. Bong. (And so on.)', aim: 'foe', look: 'toll', cost: 12, by: 'atk', el: 'clang', power: 3, weight: 1.5 },
 
+  // DASH
+  parcel: { name: 'FIGHT', text: 'A parcel. It says FRAGILE. It is, now.', aim: 'foe', look: 'parcel', cost: 0, by: 'atk', el: 'clang', power: 1, weight: 0.9 },
+  rounds: { name: 'DOES THE ROUND', text: 'Something for everybody. Through the letterbox, hard.', aim: 'foes', look: 'parcel', cost: 7, by: 'atk', el: 'clang', power: 1.1 },
+  returns: { name: 'RETURN TO SENDER', text: 'Back where it came from: two places down the queue.', aim: 'foe', look: 'stamp', cost: 7, by: 'atk', el: 'clang', power: 1.3, shove: 2 },
+  elevenses: { name: 'ELEVENSES', text: 'At half past nine. Mends everybody a good bit.', aim: 'allies', look: 'heal', cost: 10, by: 'mag', heal: 2.6 },
+  special: { name: 'SPECIAL DELIVERY', text: 'Before nine. Signed for. Barely takes her any time at all.', aim: 'foe', look: 'parcel', cost: 12, by: 'atk', el: 'clang', power: 2.5, weight: 0.6 },
+  firstclass: { name: 'FIRST CLASS', text: 'Somebody goes next, with a GO in hand.', aim: 'ally', look: 'hurry', cost: 9, hurry: true, gives: 1, weight: 0.5 },
+  xmas: { name: 'THE CHRISTMAS POST', text: 'All of it. To all of them. At once.', aim: 'foes', look: 'parcel', cost: 20, by: 'atk', el: 'clang', power: 2.1, weight: 1.3 },
+  // And what the others have thought of since
+  volley: { name: 'EVERYBODY DUCK', text: 'He doesn’t say it. You can tell, though.', aim: 'foes', look: 'charge', cost: 20, by: 'atk', el: 'shot', power: 2.2, weight: 1.4 },
+  chorus: { name: 'BIG BWEE', text: 'The next 3 hits on everybody are halved. It’s ever so loud.', aim: 'allies', look: 'barrier', cost: 13, barrier: 3 },
+  straighten: { name: 'STRAIGHTEN UP', text: 'I HAVE GONE ROUND ALL YOUR EDGES. YOU LOOK VERY SMART.', aim: 'allies', look: 'rewind', cost: 14, by: 'mag', heal: 2.6 },
+
   // What foes do
   bump: { name: 'BUMP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1, back: 650 },
   spores: { name: 'SHAKES OFF SOME SPORES', text: '', aim: 'foes', look: 'spores', cost: 0, by: 'mag', power: 0.7, back: 850 },
@@ -170,6 +183,17 @@ const S = {
   seeme: { name: '“SEE ME.”', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1.35, shove: 1, weight: 1.15, back: 1250 },
   marks: { name: 'SUCKS ITS TEETH', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'startagain', weight: 0.9 },
   startagain: { name: '“START AGAIN.”', text: '', aim: 'foes', look: 'rub', cost: 0, by: 'mag', power: 0.62, weight: 1.2, back: 1050, beats: [520, 520] },
+  // SIX: the post
+  leaflets: { name: 'HAVE YOU EVER THOUGHT ABOUT DOUBLE GLAZING?', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.8, back: 900 },
+  papercuts: { name: 'PAPER CUT, PAPER CUT', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', el: 'cut', power: 0.56, back: 520, beats: [360] },
+  wayup: { name: 'THIS WAY UP. NO, THIS WAY', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.5, weight: 1.15, back: 900, beats: [560, 340] },
+  sitson: { name: 'IS HEAVIER THAN IT LOOKS', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.45, weight: 1.25, back: 1200 },
+  licks: { name: 'LICKS YOU, AND STICKS', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1, back: 640 },
+  franks: { name: 'THUMP. THUMP', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 0.64, back: 780, beats: [500] },
+  insufficient: { name: 'INSUFFICIENT POSTAGE', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1.3, shove: 1.5, weight: 1.15, back: 1300 },
+  thanks: { name: 'THANK YOU. THANK YOU. THANK YOU', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.4, back: 800, beats: [420, 420] },
+  loads: { name: 'IS LOADING UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'fourhundred', weight: 0.9 },
+  fourhundred: { name: 'FOUR HUNDRED ITEMS', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.42, weight: 1.2, back: 1050, beats: [400, 400, 600, 340] },
   // FIVE
   staples: { name: 'STAPLES YOU TO THE DESK', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 0.45, back: 760, beats: [360, 360] },
   chomp: { name: 'KER-CHUNK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15, back: 1150 },
@@ -186,16 +210,17 @@ const S = {
 export type SkillId = keyof typeof S;
 export const SKILLS: Record<SkillId, Skill> = S;
 
-export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock'] as const;
+export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash'] as const;
 export type HeroId = (typeof HERO_IDS)[number];
 export interface Stats { hp: number; en: number; atk: number; mag: number; def: number; spd: number }
 export interface HeroDef { name: string; about: string; job: string; base: Stats; grow: Stats; fight: SkillId; learns: readonly (readonly [number, SkillId])[]; colour: string }
 export const HEROES: Record<HeroId, HeroDef> = {
-  ultraguy: { about: 'Doesn’t say much. Turns up, though. Nobody can remember him not being there, and he can’t remember being anywhere else.', name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [2, 'flame'], [4, 'frost'], [6, 'quake'], [10, 'ring'], [14, 'saw'], [19, 'ultra']] },
+  ultraguy: { about: 'Doesn’t say much. Turns up, though. Nobody can remember him not being there, and he can’t remember being anywhere else.', name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [2, 'flame'], [4, 'frost'], [6, 'quake'], [10, 'ring'], [14, 'saw'], [19, 'ultra'], [27, 'volley']] },
   rivet: { about: 'Mends things, mostly things you’d have thrown away. Taught herself on a pier. Always has a flask, and never has the time.', name: 'RIVET', job: 'Fixes things', colour: '#4ab8a8', base: { hp: 74, en: 16, atk: 12, mag: 9, def: 9, spd: 8 }, grow: { hp: 10, en: 3, atk: 1.7, mag: 1.3, def: 1.4, spd: 0.3 }, fight: 'spanner', learns: [[1, 'look'], [1, 'patch'], [5, 'turret'], [7, 'oil'], [11, 'torch'], [15, 'boiler'], [18, 'wallop']] },
-  pip: { about: 'Says bwee, and means it. RIVET found it in a box marked SPARES. It has never been spare since.', name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [3, 'bwee'], [5, 'barrier'], [6, 'jump'], [8, 'storm'], [16, 'mend']] },
-  cull: { about: 'Used to take things out. Is putting them back. Would rather you didn’t mention it.', name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw']] },
+  pip: { about: 'Says bwee, and means it. RIVET found it in a box marked SPARES. It has never been spare since.', name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [3, 'bwee'], [5, 'barrier'], [6, 'jump'], [8, 'storm'], [16, 'mend'], [26, 'chorus']] },
+  cull: { about: 'Used to take things out. Is putting them back. Would rather you didn’t mention it.', name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw'], [25, 'straighten']] },
   tock: { about: 'Half of a station clock. The half that’s late. He’d explain, but it’d take him a minute.', name: 'TOCK', job: 'Nearly there', colour: '#f0c050', base: { hp: 56, en: 24, atk: 11, mag: 12, def: 7, spd: 11 }, grow: { hp: 7.5, en: 3.6, atk: 1.7, mag: 1.7, def: 1, spd: 0.45 }, fight: 'toll', learns: [[1, 'hangon'], [1, 'frostbite'], [12, 'catchup'], [15, 'again'], [18, 'strike']] },
+  dash: { about: 'Has never once been late. Has never once seen anybody open anything, either.', name: 'DASH', job: 'Early', colour: '#f0605a', base: { hp: 58, en: 22, atk: 12, mag: 10, def: 6, spd: 14 }, grow: { hp: 8.4, en: 3.2, atk: 1.8, mag: 1.5, def: 1, spd: 0.52 }, fight: 'parcel', learns: [[1, 'rounds'], [1, 'returns'], [1, 'elevenses'], [27, 'special'], [29, 'firstclass'], [32, 'xmas']] },
 };
 
 export const ITEMS = {
@@ -256,6 +281,14 @@ const G = {
   star: { name: 'GOLD STAR', text: 'I HAVE STUCK IT WHERE I CAN SEE IT.', price: 400, who: 'cull', slot: 'extra', gives: { hp: 40, mag: 8 }, ch: 4, found: true },
   setsquare: { name: 'SET SQUARE', text: 'For getting things straight with people.', price: 400, who: 'rivet', slot: 'hands', gives: { atk: 13 }, ch: 4, found: true },
   staple: { name: 'BIG STAPLE', text: 'It holds you together. It said it would.', price: 400, who: 'any', slot: 'extra', gives: { def: 9, hp: 20 }, ch: 4, found: true },
+  // SIX
+  satchel: { name: 'POST BAG', text: 'It’s the strap you want to watch.', price: 500, who: 'dash', slot: 'hands', gives: { atk: 16 }, ch: 6, found: true },
+  rubberband: { name: 'RED RUBBER BAND', text: 'There’s always one on the path. There’s never anybody there.', price: 500, who: 'any', slot: 'extra', gives: { spd: 3, atk: 8 }, ch: 6, found: true },
+  bolt: { name: 'POLISHED BARREL', text: 'You can see your face in it. He can see his visor.', price: 620, who: 'ultraguy', slot: 'hands', gives: { atk: 22 }, ch: 6 },
+  aerial: { name: 'PROPER AERIAL', text: 'It can get the wrestling.', price: 600, who: 'pip', slot: 'hands', gives: { mag: 15 }, ch: 6 },
+  cloth: { name: 'LENS CLOTH', text: 'EVERYTHING WAS NOT, IN FACT, FOGGY.', price: 580, who: 'cull', slot: 'body', gives: { def: 15, hp: 20 }, ch: 6 },
+  shorts: { name: 'ALL-WEATHER SHORTS', text: 'It’s minus four— it’s fine— it’s FRESH—', price: 560, who: 'dash', slot: 'body', gives: { def: 12, hp: 20 }, ch: 6 },
+  hiviz: { name: 'HIGH-VIS', text: 'He’s orange already. Now he’s orange TWICE.', price: 640, who: 'ultraguy', slot: 'body', gives: { def: 20, hp: 30 }, ch: 6 },
 } satisfies Record<string, GearDef>;
 export type GearId = keyof typeof G;
 export const GEAR: Record<GearId, GearDef> = G;
@@ -328,6 +361,11 @@ const F = {
   backlog: { name: 'THE BACKLOG', timed: true, stats: { hp: 5200, atk: 86, mag: 80, def: 36, spd: 15 }, weak: ['fire', 'clang', 'spark'], grip: 7, moves: [['file', 5], ['papers', 4], ['heap', 2]], later: [['file', 4], ['papers', 4], ['heap', 4]], xp: 900, bolts: 500, boss: true, cry: 'THE BACKLOG has got rather a lot on.', size: 0.9, helpAt: 0.96 },
   // FIVE
   next: { name: 'NEXT', timed: true, stats: { hp: 9600, atk: 108, mag: 106, def: 34, spd: 19 }, weak: ['cut', 'frost', 'shot'], grip: 7, moves: [['isit', 5], ['likethis', 4], ['smudge', 4], ['stands', 2], ['ready', 2]], later: [['isit', 5], ['likethis', 4], ['smudge', 3], ['ready', 3]], xp: 0, bolts: 0, boss: true, size: 1.05, yields: true },
+  // SIX: the post
+  circular: { name: 'JUNK MAIL', timed: true, stats: { hp: 520, atk: 106, mag: 104, def: 34, spd: 18 }, weak: ['fire', 'cut'], grip: 2, moves: [['papercuts', 5], ['leaflets', 3]], xp: 118, bolts: 70, flies: true, drop: ['mint', 0.2] },
+  donotbend: { name: 'DO NOT BEND', timed: true, stats: { hp: 760, atk: 116, mag: 80, def: 46, spd: 12 }, weak: ['cut', 'clang'], grip: 3, moves: [['wayup', 5], ['sitson', 3], ['tuck', 2]], xp: 140, bolts: 90, drop: ['flask', 0.25] },
+  second: { name: 'SECOND CLASS', timed: true, stats: { hp: 620, atk: 110, mag: 92, def: 38, spd: 14 }, weak: ['frost', 'fire', 'shot'], grip: 3, moves: [['licks', 5], ['bump', 3], ['pushin', 1]], xp: 126, bolts: 76, drop: ['battery', 0.12] },
+  franker: { name: 'THE FRANKER', timed: true, stats: { hp: 3300, atk: 110, mag: 106, def: 42, spd: 17 }, weak: ['fire', 'clang', 'frost'], grip: 7, moves: [['franks', 5], ['thanks', 4], ['insufficient', 3]], later: [['franks', 4], ['thanks', 3], ['insufficient', 2], ['loads', 4]], xp: 1300, bolts: 700, boss: true, cry: 'THE FRANKER: “EVERYTHING. MUST GO. OUT.”', size: 0.95, helpAt: 0.6 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;
@@ -347,5 +385,6 @@ export const PACKS = {
   high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],
   white: [['idea', 'idea'], ['scribble', 'idea'], ['rubber'], ['inkblot', 'idea'], ['scribble', 'scribble']],
   whiter: [['rubber', 'inkblot'], ['idea', 'idea', 'scribble'], ['inkblot', 'scribble'], ['rubber', 'scribble', 'idea'], ['inkblot', 'inkblot']],
+  post: [['circular', 'circular'], ['donotbend'], ['second', 'circular'], ['second', 'second'], ['donotbend', 'circular']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
 export type PackId = keyof typeof PACKS;

@@ -43,10 +43,14 @@ export const lined = (t: number, k = 1): number => { const d = Math.min(...PASSE
 /** TOCK: the ring's late. It comes so far, hangs on for one of these, and then it comes the rest of the way. */
 export const HANGS = [380, 620, 900] as const, COMES = 420, REST = 520;
 
+/** DASH: as much as you can get through the letterbox before the flap comes down. How many for one, two and three; and how long you've got. */
+export const FLAP = 1500, POSTED = [3, 5, 8] as const;
+export const posted = (n: number, k = 1): number => POSTED.filter((want) => n >= Math.max(1, Math.round(want / k))).length;
+
 /** Whose attacks have a knack to them. */
-export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock'];
+export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash'];
 /** How much harder it hits. RIVET's is mostly in the GRIP: all three, and one more of it goes. */
 export const harder = (who: string, well = 0): number => 1 + well * (who === 'rivet' ? 0.08 : 0.15);
 
 /** From a foe setting off to it landing, by how it's acted out (src/battleScene.ts). */
-export const LEAD: Partial<Record<Look, number>> = { spores: 500, dust: 500, ticket: 180, revolve: 600, cord: 110, ring: 110, cold: 780, wave: 300, scribble: 150, ink: 80, copy: 460, quake: 440 };
+export const LEAD: Partial<Record<Look, number>> = { spores: 500, dust: 500, ticket: 180, parcel: 240, revolve: 600, cord: 110, ring: 110, cold: 780, wave: 300, scribble: 150, ink: 80, copy: 460, quake: 440 };

@@ -1,14 +1,14 @@
 // ULTRAGUY: TAKING TURNS. Starts it all up, and says what comes after what.
 import '@fontsource/jersey-15/400.css';
 import './style.css';
-import { FOLK, cull, pip, rivet, tock, ultraguy } from './art/cast';
+import { FOLK, cull, dash, pip, rivet, tock, ultraguy } from './art/cast';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
 import { type GearId, FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
-import { getMap, hasMap } from './game/maps';
+import { HAD, getMap, hasMap } from './game/maps';
 import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
 import { PUZZLES, padded, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
@@ -30,13 +30,13 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, ...FOLK, ...FOE_ART,
+const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, dash, ...FOLK, ...FOE_ART,
   next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
 const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
-  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
+  dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
@@ -173,7 +173,7 @@ async function use(): Promise<void> {
   } else if (CHESTS[n.id]) await chest(n.id);
   else if (n.what === 'switch' && puzzleOf(n.id)) await lever(n.id);
   else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
-  else if (n.what === 'hauler') await (g.flags.ch2 ? drive() : scene(THINGS.hauler));
+  else if (n.what === 'hauler') await (HAD(g.flags) ? scene(THINGS.hauler6) : g.flags.ch2 ? drive() : scene(THINGS.hauler));
   else if (BEDS.has(n.id)) { const was = g.map; if (THINGS[n.id]) await scene(THINGS[n.id]); if (g.map === was) await camp('Had a lie down. Everybody’s mended.'); }
   else if (FINDS[n.id]) await search(n.id);
   else if (n.what === 'door' && !THINGS[n.id]) { noise('deflect', 0.6, 0.4); await scene((c) => c.say(['', NOBODY[knocks++ % NOBODY.length]])); }
@@ -182,7 +182,7 @@ async function use(): Promise<void> {
   keep();
   free();
 }
-const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2']);
+const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty', 'counter6']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2']);
 /** Doors that don't open. */
 const NOBODY = ['It’s locked. There’s a light on, but it’s been on a while.', 'Knock knock. Nobody.', 'It’s locked. Somebody’s left their boots out, so somebody’s in, or somebody’s cold.'];
 let knocks = 0;

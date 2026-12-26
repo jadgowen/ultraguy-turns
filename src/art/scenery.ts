@@ -102,6 +102,7 @@ export const bits = (): Sheet => sheet(32, 48, {
   post: (p) => { p.part(box(13, 20, 19, 48, 1), TRUNK.deep).part(ell(16, 21, 4.4, 2.4), TRUNK.deep).part(cap(11, 30, 21, 32, 1.5), ['#fff0d0', '#d8c098', '#a08860', '#6a5438']).outline(); },
   pencil: (p) => { p.part(box(12, 8, 20, 48, 0), ['#fff1a0', '#ffd24a', '#f0a830', '#b87820']).part(poly([12, 9], [16, 0], [20, 9]), ['#fff0d8', '#f0d0a0', '#d0a878', '#a87c54']).part(poly([14.6, 4], [16, 0], [17.4, 4]), [K, K, K, K]).px(14, 10, '#fff8d0', 1, 38).outline(); },
   papers: (p) => { const r = seeded(4); for (let i = 0; i < 12; i++) { const y = 46 - i * 1.9, x = 16 + (r() - 0.5) * 5; p.part(poly([x - 12, y - 2], [x + 11, y - 3], [x + 12, y + 1], [x - 11, y + 2]), i % 3 ? ['#ffffff', '#f6f4fc', '#dcdcec', '#a8acc8'] : ['#fff8d8', '#f4e8b0', '#d8c488', '#a08c58']); } p.outline('#5a6490'); },
+  postbox: (p) => { const R: Ramp = ['#ffa090', '#e0383c', '#a82030', '#641420']; p.part(box(8, 12, 24, 45, 1), R).part(box(6, 8, 26, 14, 3), R).part(box(7, 43, 25, 48, 1), ['#4a4a5e', '#33334a', '#24243a', '#181828']).px(10, 17, K, 12, 2).px(11, 22, '#fff4e0', 10, 7).px(13, 24, '#a82030', 6, 1).px(13, 26, '#a82030', 4, 1).px(9, 33, '#ffa090', 1, 8).outline(); },
   ticket: (p) => { p.part(box(6, 30, 26, 44, 1), ['#ffffff', '#fff1d0', '#f0d8a0', '#c8a060'], { glow: true }).px(9, 33, '#b02838', 14, 2).px(12, 37, '#1a1428', 2, 5).px(16, 37, '#1a1428', 2, 5).px(20, 37, '#1a1428', 1, 5).outline(); },
 });
 function fire(p: Pix, k: number): void {

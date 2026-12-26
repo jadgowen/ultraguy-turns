@@ -28,6 +28,7 @@ why he can move when nobody else can: he hasn't got a number. He was never in th
 | **RIVET** | Fixes things. Went to look at a gate. | One, halfway through the fight with TURNSTILE |
 | **CULL** | A RULE. RULES DO NOT QUEUE. Has been mending what it deleted, at night, and hasn't told anybody. | Two, on the pier |
 | **TOCK** | One of the two little figures off a station clock. Always a bit late, so when everything stopped, he hadn't yet. | Three, out of the clock |
+| **DASH** | Delivers the post, always before you’re in. Has never once seen anybody open a letter. | Six, halfway through the fight with THE FRANKER |
 | **TICK** | The other one. Always early. Comes out when he goes in: they've never met. Hands out NEXT's tickets, because NEXT promised that when it's had its turn, everybody can come out *together*. | Never. Nearly. |
 
 ## The chapters
@@ -78,7 +79,22 @@ what the second half's about.) Then THE BACKLOG, and they catch him up. All at o
 **Five: YOU'RE NEXT.** The desk. The lamp's still on. *THE BOTTOM DRAWER* first: a lock that wants the first five things they ever drew, in order,
 and THE STAPLER, who was told to keep it together. NEXT's folder's in there. All it says is *"NOT SURE YET. SOMETHING NICE."* Then NEXT.
 
-**After:** you pick what colour it is. The clock strikes, and two people come out.
+**After:** you pick what colour it is. The clock strikes, and two people come out. (You can wander about for as long as you like. The second half starts when
+he goes to bed at the INN.)
+
+### The second half
+**Six: HAD YOUR TURN.** The clock strikes thirteen. Everybody from HALFWAY to the JUNCTION has had a letter, *“THANK YOU. YOU’VE HAD YOUR TURN”*, and gone grey, and smiling, and
+finished. Last time they were stopped in the middle of something. This time they aren't. TICK's holding the minute hand back, and it wants two, so **TOCK stays**. At NEARLY the mill's
+coming down on top of HOB and NAN, and RIVET gets her shoulder under it, and can't let go. **RIVET stays.** *"It's my go. All right? You'll get another one."* The rest of them post
+themselves after the postie. *THE CHUTES*, and *THE SORTING OFFICE*: three parcels to weigh, six pigeonholes to light (there's none for ULTRAGUY, CULL looks twice), and THE FRANKER, who
+was told everything that comes in goes out. It prints one for DASH, who's been delivering them all along and never looked back, and she comes round to this side of the counter. She's
+got five letters left, for PIP, CULL, RIVET, TOCK, and NEXT, and she won't deliver them. NEXT's posted itself, and comes along. On the back of every one: *GUY. THE FAR END.*
+
+**Seven: LOST PROPERTY.** To come. Where they're all kept. CULL.
+
+**Eight.** To come. The city where you take a ticket. PIP.
+
+**Nine: THE FAR END.** To come. GUY, who was drawn first, on the back of an envelope, and had one go, and was never saved. He isn't bad. He thinks being finished is the kind thing.
 
 ## The rules of it
 - RIVET's kind, and doesn't make a thing of it. PIP bwees. CULL IS IN CAPITALS, and is trying. TOCK trails off, or comes in late. TICK

@@ -200,6 +200,46 @@ const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (): Sheet => person
 export const tock = figure(['#a8d0ff', '#4a80d0', '#2e5298', '#1c3060'], ['#7a8ab8', '#46548a', '#2c3660', '#1a2040'], false);
 export const tick = figure(['#ffb0a0', '#e0484c', '#a82838', '#661828'], ['#b86a70', '#7c3444', '#52202e', '#30121e'], true);
 
+// DASH: a postie. She's leaning forward, and she isn't even going anywhere yet ------------------------------------------------
+const POST: Ramp = ['#ffa898', '#e8484a', '#b02c40', '#701c34'], NAVY: Ramp = ['#7a8ac8', '#3c4a88', '#28305e', '#181c3c'], SKIN: Ramp = ['#ffd8b8', '#d89a70', '#a86848', '#6c3c30'], HAIR: Ramp = ['#8a5a3c', '#54301f', '#3a2018', '#281410'], CANVAS: Ramp = ['#fff0c8', '#d8b878', '#a08048', '#685030'];
+export const dash = (): Sheet => person(30, 36, (p, { dir, step, pose, blink }) => {
+  const side = dir === 'e', l = step === 1 ? 3 : 0, r = step === 3 ? 3 : 0;
+  if (pose === 'down') { p.part(box(2, 27, 18, 34, 3), POST).part(box(1, 28, 5, 34, 1), NAVY).part(ell(22, 28, 5.6), SKIN).part(box(23, 22, 28, 32, 2), NAVY).px(21, 27, K, 3, 1).px(21, 30, K, 3, 1).outline(); return; }
+  const y = (pose === 'idle1' || step % 2 ? 1 : 0) + (pose === 'wait' ? 3 : 0), x = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : side ? 1 : 0;
+  const arm = (ax: number, ay: number, bx: number, by: number) => p.part(cap(ax + x, ay + y, bx + x, by + y, 2), POST).part(ell(bx + x, by + y, 1.9), SKIN);
+  // Bare knees, whatever the weather, and big trainers
+  const leg = (cx: number, up: number, on: number) => { p.part(box(cx - 1.4 + on, 25, cx + 1.6 + on, 32 - up, 0.6), SKIN).part(box(cx - 2 + on, 31 - up, cx + (side ? 4 : 2.4) + on, 34.6 - up, 1.2), ['#ffffff', '#f4f0ff', '#c0bcd8', '#8480a0']); };
+  if (side) { const run = pose === 'attack' ? 3 : step === 1 ? 3 : step === 3 ? -3 : 0; leg(11, l ? 1.5 : 0, -run); leg(15, r ? 1.5 : 0, run); } else { leg(11, l, 0); leg(18, r, 0); }
+  if (!side) { arm(8, 17, 6.4, 23 - r); arm(22, 17, 23.6, 23 - l); }
+  p.part(box(8.4, 22 + y * 0.5, 21.4, 28, 1), NAVY).part(box(8 + x, 14 + y, 22 + x, 24 + y, 3), POST);
+  // The strap, and the bag on the end of it
+  if (dir === 's') p.line(10, 14 + y, 21, 23 + y, '#fff0c8').line(10, 15 + y, 20, 23 + y, '#a08048').part(box(18, 20 + y, 26, 28 + y, 1.5), CANVAS).px(20, 19 + y, '#ffffff', 2, 2).px(23, 18 + y, '#ffffff', 2, 3);
+  else if (dir === 'n') p.line(20, 14 + y, 9, 23 + y, '#a08048').part(box(5, 19 + y, 15, 28 + y, 1.5), CANVAS).px(7, 17 + y, '#ffffff', 2, 3).px(11, 18 + y, '#ffffff', 2, 2);
+  else p.line(18 + x, 14 + y, 8 + x, 21 + y, '#fff0c8').part(box(2 + x, 19 + y, 11 + x, 28 + y, 1.5), CANVAS).px(4 + x, 17 + y, '#ffffff', 2, 3).px(8 + x, 17 + y, '#ffffff', 2, 3);
+  // Her head, and a ponytail that's always just behind
+  if (side) p.part(cap(9 + x, 8 + y, (pose === 'attack' ? 1 : 3) + x, (step % 2 ? 7 : 10) + y, 2.6, 1.2), HAIR); else if (dir === 'n') p.part(cap(15, 9 + y, 15 + (step === 1 ? 2 : step === 3 ? -2 : 0), 18 + y, 2.6, 1.3), HAIR);
+  p.part(ell(15 + x, 8.6 + y, 6.4, 6), dir === 'n' ? HAIR : SKIN);
+  if (dir !== 'n') {
+    p.part(and(ell(15 + x, 8 + y, 6.8, 6.2), (xx, yy) => yy < 5 + y || (side && xx < 11 + x)), HAIR);
+    const [a, b] = side ? [16.4, 19.4] : [12, 17];
+    if (blink || pose === 'hurt') p.px(a + x, 9 + y, K, 2, 1).px(b + x, 9 + y, K, 2, 1); else p.px(a + x, 7.6 + y, K, 1.6, 3).px(b + x, 7.6 + y, K, 1.6, 3);
+    p.px(a - 1 + x, 11 + y, '#f08a78', 2, 1).px(b + 1 + x, 11 + y, '#f08a78', 1, 1).px((a + b) / 2 + x, 12 + y, '#8a3a40', 2, 1);
+  }
+  // A cap, with a badge on. The peak goes first
+  p.part(and(ell(15 + x, 5.4 + y, 7.2, 5.4), (_, yy) => yy < 5 + y), NAVY);
+  if (dir !== 'n') p.part(box(side ? 15 + x : 9, 4 + y, side ? 25 + x : 21, 6 + y, 0.8), [K, K, K, K], { flat: true }).px((side ? 17 : 14) + x, 1.6 + y, '#ffe48a', 2, 2);
+  if (side) {
+    const letter = (hx: number, hy: number) => p.part(poly([hx + x - 1, hy + y - 4], [hx + x + 6, hy + y - 3], [hx + x + 5, hy + y + 2], [hx + x - 2, hy + y + 1]), ['#ffffff', '#fff6e4', '#e8d8b8', '#b09878']).px(hx + x + 3, hy + y - 2, '#e8484a', 1, 1);
+    if (pose === 'attack') { letter(21, 14); arm(13, 17, 20, 15); }
+    else if (pose === 'cast') { letter(18, 8); arm(13, 17, 18, 10); }
+    else if (pose === 'win') { letter(18, 1); arm(13, 17, 18, 5); }
+    else if (pose === 'wait') arm(13, 17, 19, 15);
+    else if (pose) { letter(18, 22); arm(13, 17, 17, 22); }
+    else arm(13, 17, 13 + (l - r) * 1.4, 22);
+  }
+  p.outline();
+});
+
 // THE PEOPLE OF HALFWAY ------------------------------------------------------------------------------------------------------
 const ramp = (hex: string): Ramp => {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], mix = (to: readonly number[], t: number) => '#' + c.map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');

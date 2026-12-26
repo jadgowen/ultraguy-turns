@@ -4,11 +4,14 @@ import type { Chapter, Scene, Spot } from './cue';
 import { FIVE } from './five';
 import { FOUR } from './four';
 import { ONE } from './one';
+import { SIX, grey } from './six';
 import { THREE } from './three';
 import { TWO } from './two';
 
-export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE];
-export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk));
+export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE, SIX];
+export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk),
+  // And then they've all had their turn, everywhere from HALFWAY to the JUNCTION
+  ...[ONE, TWO, THREE].map((ch) => Object.fromEntries(Object.entries(ch.talk).map(([id, f]): [string, Scene] => [id, (c) => (c.is('six') && !c.is('again') ? grey(id)(c) : f(c))]))));
 export const THINGS: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.things ?? {}));
 export const SOLVED: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.solved ?? {}));
 export const SPOTS: readonly Spot[] = CHAPTERS.flatMap((c) => c.spots ?? []);
@@ -25,5 +28,6 @@ export const NOTES: Record<number, { name: string; text: string }> = {
   3: { name: 'THE 5:04', text: 'Trains are hard. Did it in pencil. I’ll ink it in once I know where it goes. -C' },
   4: { name: 'THE LOOKING', text: 'You can’t see all of it from up here. You’d have to be IN it. Need somebody who’d go and have a look, and not make a fuss. -C' },
   6: { name: 'FIRST GO', text: 'Drew a fella on the back of an envelope. Just to see. He’ll do till I’ve got the time to do him properly. -C' },
+  7: { name: 'THANK YOU LETTERS', text: 'Aunt sent a fiver. Must write and say thank you. Mum says if you leave it too long it’s worse than not writing. What do you even PUT? “Thank you for the fiver. I have had it.” -C (Not sent.)' },
   5: { name: 'THE WHOLE IDEA', text: 'Everybody gets a go. That was the whole idea. Back in a minute. -C' },
 };

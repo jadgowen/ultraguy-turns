@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
-import { middle, type GameMap, type Npc } from './game/maps';
+import { HAD, middle, type GameMap, type Npc } from './game/maps';
 import type { Game } from './game/party';
 import { PUZZLES, isOn } from './game/puzzles';
 import { held, stick } from './input';
@@ -13,7 +13,7 @@ import { World } from './render/world';
 import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
-const BIG = { redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
+const BIG = { franker: 1, redpen: 1, stapler: 1, cuckoo: 1, turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
 export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
@@ -81,7 +81,7 @@ export class Field {
     return { n, s, x: n.x, z: n.z, tx: n.x, tz: n.z, wait: 2, busy: false };
   }
   /** Whether they're still going, when nothing else is. */
-  private up(n: Npc): boolean { return typeof n.awake === 'function' ? n.awake(this.g.flags) : !!n.awake; }
+  private up(n: Npc): boolean { if (HAD(this.g.flags) && !n.id.endsWith('6') && this.map.npcs.includes(n)) return false; return typeof n.awake === 'function' ? n.awake(this.g.flags) : !!n.awake; }
   /** (Foes only face one way) */
   private stood(s: Sprite, w: Way): string { return 's0' in s.sheet.names ? `${w === 'w' ? 'e' : w}0` : 'idle0'; }
 

@@ -41,7 +41,7 @@ export const newGame = (): Game => {
 
 /** All of it, to be at a level. */
 export const xpFor = (lv: number): number => Math.round(16 * (lv - 1) ** 1.85);
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 60;
 /** Everybody's the same level: nobody gets left behind for having been dead. */
 export const level = (g: Game): number => {
   let lv = 1;

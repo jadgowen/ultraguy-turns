@@ -1,6 +1,6 @@
 // The bits of a fight you do with your hands. It's always the same picture: a ring closes on another ring, and that's when.
 // How close is close enough is in src/game/timing.ts; this is the rings, and the listening.
-import { BLOWS, COMES, HANGS, HOLD, PASSES, REST, TUNES, answer, echoed, grace, held, lined, struck, swing, type Guard } from '../game/timing';
+import { BLOWS, COMES, FLAP, HANGS, HOLD, PASSES, REST, TUNES, answer, echoed, grace, held, lined, posted, struck, swing, type Guard } from '../game/timing';
 import { tapped, touch } from '../input';
 import { el, sleep } from './ui';
 
@@ -40,7 +40,7 @@ class Rings {
   part(at: number, ms: number, from: number, to: number, word: string): void { this.run(at, ms, word); for (const r of this.all) { r.from = from; r.to = to; } }
   end(how: 'great' | 'good' | 'bad'): void { for (const r of this.all) { r.still = true; r.e.classList.remove('now'); r.e.classList.add(how); r.e.querySelector('span')?.remove(); setTimeout(() => { rings.delete(r); r.e.remove(); }, 320); } }
 }
-export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune').forEach((e) => e.remove()); }
+export function clearRings(): void { for (const r of rings) r.e.remove(); rings.clear(); document.querySelectorAll('.tune, .flap').forEach((e) => e.remove()); }
 const till = (t: number): Promise<void> => sleep(Math.max(0, t - performance.now()));
 
 /** Something's coming, and lands at each of `lands`: a ring for every one, and a press for every ring. `on` hears how a press went, straight
@@ -137,6 +137,19 @@ export function frame(spots: readonly Spot[], slack: number, tick: (i: number) =
       }
     })();
   });
+}
+/** DASH's: as many as she can get through before the flap comes down. `on` hears each one. */
+export async function post(spot: Spot, slack: number, on: (n: number) => void): Promise<number> {
+  const k = ease() * slack, e = el('flap', '<div><i></i></div><b>0</b><span>AS MANY AS YOU CAN</span>'), bar = e.querySelector<HTMLElement>('i')!, num = e.querySelector('b')!;
+  let n = 0, t0 = 0;
+  const [x, y] = spot(), off = tapped((up) => { if (up) return; if (!t0) t0 = performance.now(); n++; num.textContent = `${n}`; e.className = `flap p${posted(n, k)}`; on(n); }), wait = performance.now() + 1700;
+  e.style.left = `${x}px`; e.style.top = `${y}px`;
+  // (It doesn't start coming down till you've posted one)
+  while (t0 ? performance.now() - t0 < FLAP : performance.now() < wait) { bar.style.transform = `scaleX(${t0 ? 1 - (performance.now() - t0) / FLAP : 1})`; await sleep(8); }
+  off();
+  const well = posted(n, k);
+  e.classList.add(well > 2 ? 'great' : 'done'); setTimeout(() => e.remove(), 280);
+  return well;
 }
 /** TOCK's: it comes, and hangs on a minute, and then it comes. */
 export async function late(spots: readonly Spot[], slack: number, bong: () => void): Promise<number> {

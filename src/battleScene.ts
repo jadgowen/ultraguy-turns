@@ -12,7 +12,7 @@ import { hush, noise, play } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
-import { blows, clearRings, drawRings, frame, guard, helped, hold, late, tune } from './ui/knack';
+import { blows, clearRings, drawRings, frame, guard, helped, hold, late, post, tune } from './ui/knack';
 import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
@@ -30,6 +30,7 @@ const teach = (what: string): readonly Line[] => {
     rivet: [['rivet', 'Three good ones with the hammer, love. Each a bit sooner than the last.'], ['', `${press} each time the ring shuts. Get all three, and it knocks off one more bit of GRIP.`]],
     cull: [['cull', 'I LINE THEM UP. THEY WILL NOT KEEP STILL. IT MAY BE ME THAT WILL NOT KEEP STILL.'], ['', `The frame swings across them, and back, and across. ${press} when it’s dead on. In the middle, everybody can see what it’s doing: it takes half as much again for a turn.`]],
     tock: [['tock', 'I’m a bit... it’ll be along. Only it’s a bit...'], ['', `His ring stops half way. It’s late. Wait for it. ${press} when it does get there, and whoever it hits is as late as he is.`]],
+    dash: [['dash', 'Right— flap’s up— anything you’ve got— go go go—'], ['', `${thumb ? 'Tap' : `Press ${KEY.ok}`}, over and over, as fast as you like. Every one’s a letter through the box, and it comes down after a second and a half.`]],
   } as Record<string, readonly Line[]>)[what];
 };
 
@@ -224,6 +225,12 @@ export class BattleScene {
       me.pose = 'cast'; noise('door', 1.5, 0.4);
       well = await late(spots, slack, () => { noise('bell', 1.8, 0.35); });
       if (well) noise('bell', 1 + well * 0.12, 0.7);
+    } else if (u.key === 'dash') {
+      me.pose = 'cast';
+      well = await post(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.1, 0))), slack, (n) => {
+        me.pose = n % 2 ? 'attack' : 'cast'; noise('move', 1 + Math.min(n, 9) * 0.08, 0.7);
+        const p = this.mid(at[n % at.length]), m = this.mid(me); this.fx.bit(m, p.clone().sub(m).multiplyScalar(2.4).add(V(0, 1.4 + Math.random(), 0)), n % 3 ? '#ffffff' : '#ffd0a0', { life: 0.42, size: 0.24, drag: 0.1 });
+      });
     } else {
       well = await tune(() => this.screen(me.s.pos.clone().add(V(0, me.s.height * 1.15 + me.s.mesh.position.y, 0))), slack, (i, mine, ok) => {
         me.pose = 'attack'; setTimeout(() => { me.pose = null; }, 110);
@@ -501,6 +508,7 @@ export class BattleScene {
       case 'look': a.pose = 'cast'; noise('perfect', 0.8, 0.5); await each((x, p) => { fx.frame(p, '#90ffe0', x.s.mesh.scale.x * 0.7, x.s.height * 0.9, 0.7); fx.flash(p, '#90ffe0', 40); }); await sleep(420); break;
       case 'spores': case 'dust': { a.pose = 'attack'; const c = look === 'spores' ? ['#b0f060', '#e8ff90'] : ['#fff0c0', '#e0c890']; noise('whoosh', 0.7); for (let i = 0; i < 12; i++) { for (let k = 0; k < 6; k++) fx.bit(this.mid(a), V(dir * (5 + Math.random() * 6), 1 + Math.random() * 2.4 - 0.8, (Math.random() - 0.5) * 5), c[k % 2], { life: 1, size: 0.13, g: 1.4, drag: 0.9, glow: 1.4 }); await sleep(36); } await sleep(160); break; }
       case 'ticket': a.pose = 'attack'; noise('whoosh', 1.4); for (let i = 0; i < 5; i++) { const p = this.mid(a); fx.beam(p, to.clone().add(V(0, (i - 2) * 0.2, 0)), '#ffe0a0', 0.1, 0.2); fx.burst(to, ['#fff0c0', '#ffc860'], { n: 6 }); await sleep(45); } break;
+      case 'parcel': { a.pose = 'attack'; const big = this.now === 'xmas' || this.now === 'special', n = big ? 3 : 1; for (let k = 0; k < n; k++) { noise('whoosh', 1.2 + k * 0.1, 0.6); for (let i = 0; i < 8; i++) { const f = (i + 1) / 8; for (const x of at) { const p = this.mid(a).lerp(this.mid(x), f); p.y += Math.sin(f * Math.PI) * 1.5; fx.bit(p, V(0, 0, 0), i % 2 ? '#d8a868' : '#f0c890', { life: 0.16, size: 0.42, drag: 0 }); } await sleep(22 * rest); } await each((_x, p) => { fx.burst(p, ['#f0c890', '#ffffff', '#ff8a7a'], { n: big ? 20 : 14, speed: 6, g: 7 }); fx.ring(p, '#ffe0a0', 1.4, 0.3, false); }, 12); noise('punch', 0.85 + k * 0.1, 0.8); fx.shake = big ? 0.7 : 0.4; } break; }
       case 'hold': a.pose = 'attack'; noise('powerDown', 0.8); fx.flash(this.mid(a), '#ff4030', 110); fx.ring(a.home, '#ff5040', 5, 0.9); this.banner(`${a.u.name} is winding up to something big`, 1700); for (let i = 0; i < 10; i++) { fx.burst(this.mid(a), ['#ff6040', '#ffc060'], { n: 6, speed: 3, spread: 1.4, g: -3 }); await sleep(100); } break;
       case 'toll': { await rush(1.1); const big = !again && at.length === 1 && SKILLS.strike.look === look && this.now === 'strike'; for (let i = 0; i < (big ? 5 : 1); i++) { noise('bell', big ? 0.7 + i * 0.05 : 1.5, big ? 1 : 0.7); fx.ring(to, '#ffe080', 1.6 + i * 0.6, 0.45, false); fx.burst(to, ['#ffe080', '#ffffff'], { n: 14, speed: 6 }); fx.shake = big ? 0.8 : 0.25; await sleep(big ? 170 : 60); } break; }
       case 'rewind': await cast('#c0d8ff', 420); noise('whoosh', 0.6); await each((x, p) => { for (let i = 0; i < 24; i++) { const w = (i / 24) * 6.3, o = V(Math.cos(w) * 1.5, Math.sin(w) * 1.5, 0.2); fx.bit(p.clone().add(o), V(-o.y * 4, o.x * 4, 0), i % 2 ? '#c0d8ff' : '#ffffff', { life: 0.6, drag: 0.4 }); } fx.ring(p, '#c0d8ff', 1.5, 0.6, false); x.s.flash('#c0d8ff', 0.8); }, 90); noise('checkpoint', 0.8); await sleep(200); break;

@@ -31,6 +31,7 @@ const MUSIC = {
   tender: ['Tender story scene theme. Bittersweet and kind, solo piano with warm strings and a little music box, friends talking quietly by a fire, slow', 80],
   nearly: ['Tiny mill hamlet in the woods theme. Warm, sleepy and sweet, a lullaby waltz for clarinet, soft accordion, plucked mandolin and hammered dulcimer, slow turning like a water wheel', 70],
   ruin: ['Ancient overgrown stone gate theme. Solemn, patient and grand, slow steady march of low strings and timpani, a lone oboe melody, distant choir-like synth pads, nine hundred years of waiting, minor key', 70],
+  post: ['Enormous old-fashioned post office sorting room theme. Brisk, busy and slightly out of breath, xylophone and typewriter percussion, scurrying clarinet and pizzicato strings, bicycle bell, jaunty brass, quick tempo', 70],
   ending: ['Ending credits theme. Joyful, warm and tearful, the whole journey remembered, acoustic guitar and flute growing into full orchestra with a big singing melody, medium tempo', 100],
   won: ['Victory theme after a battle. Begins at once with a short bright triumphant brass fanfare, then settles into a bouncy, cheerful, swaggering little groove with trumpet and strings', 24],
 };

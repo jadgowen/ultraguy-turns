@@ -1,4 +1,5 @@
 // The top of the hill: TURNSTILE, and who's in it. And after that, home, and the night, and who's had the handle.
+import { thirteen } from './six';
 import { chat, type Cue, type Scene } from './cue';
 
 const gate: Scene = async (c) => {
@@ -306,7 +307,7 @@ export const TOP = {
     scarecrow: (c: Cue) => c.say(['', 'It’s a scarecrow. It’s the only one here that’s MEANT to stand still, and it looks a bit put out about everybody else.']),
     door_shed: (c: Cue) => c.say(['', 'BERYL’s shed. There’s a padlock on it the size of a marrow. It’s where the marrow is.']),
     hauler: async (c: Cue) => (c.is('morning') ? c.say(['rivet', 'She’ll not start without the handle, love. THE ALLOTMENTS. West, past the INN.']) : c.is('home') ? c.say(['rivet', 'In the morning. I’ve had a long week. I’ve had the same day of it seven times.']) : c.say(['', 'The HAULER. RIVET’s got the keys. The seat’s still warm.'])),
-    inn_bed: async (c: Cue) => { if (c.is('do') && !c.is('morning')) await night(c); },
+    inn_bed: async (c: Cue) => { if (c.is('do') && !c.is('morning')) await night(c); else if (c.is('done') && !c.is('six')) await thirteen(c); },
   } as Record<string, Scene>,
   spots: [
     { map: 'gate', x0: 9, z0: 6, x1: 26, z1: 13.4, when: (f: Record<string, boolean>) => !f.gate, run: gate },

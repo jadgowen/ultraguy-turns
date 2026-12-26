@@ -4,7 +4,7 @@ import { FOES, GEAR, GEAR_IDS, ITEMS, PACKS, SLOT_IDS, type FoeId, type GearId, 
 import { bestow, fits, join, level, stats, wear, type Game } from '../src/game/party';
 import { newGame, play, rest, rng, type Hands } from './bot';
 
-type Step = { walk: PackId; n: number } | { foes: readonly FoeId[]; rescue?: readonly HeroId[] } | { join: HeroId } | { rest: true } | { shop: number } | { alone: true } | { find: Partial<Game['bag']>; bolts?: number; gear?: readonly GearId[] };
+type Step = { leave: readonly HeroId[] } | { walk: PackId; n: number } | { foes: readonly FoeId[]; rescue?: readonly HeroId[] } | { join: HeroId } | { rest: true } | { shop: number } | { alone: true } | { find: Partial<Game['bag']>; bolts?: number; gear?: readonly GearId[] };
 const ROUTE: readonly Step[] = [
   // Alone, and it's a good while. (About half of what there is to find, for somebody who looks in some of the pots)
   { find: { orange: 2, bun: 2, mint: 1, urn: 1 }, bolts: 45, gear: ['sight'] }, { shop: 1 }, { foes: ['moth'] }, { walk: 'edge', n: 2 }, { find: { orange: 1, bun: 1 } }, { foes: ['tout', 'moth'] },
@@ -23,6 +23,8 @@ const ROUTE: readonly Step[] = [
   { rest: true }, { shop: 4 }, { find: { flask: 1 }, gear: ['setsquare'] }, { walk: 'white', n: 3 }, { find: { flask: 2, battery: 2, fuse: 2 }, bolts: 200 }, { rest: true }, { foes: ['redpen'] }, { find: {}, gear: ['star'] }, { rest: true }, { walk: 'whiter', n: 2 }, { rest: true }, { shop: 4 }, { find: { flask: 3, fuse: 1 } }, { alone: true }, { foes: ['backlog'], rescue: ['pip', 'rivet', 'cull', 'tock'] },
   // Five
   { rest: true }, { shop: 4 }, { foes: ['stapler'] }, { find: { flask: 1 }, gear: ['staple'] }, { rest: true }, { shop: 4 }, { foes: ['next'] },
+  // Six: RIVET and TOCK have stopped behind
+  { leave: ['rivet', 'tock'] }, { rest: true }, { find: { flask: 5, battery: 3, fuse: 2 }, bolts: 560, gear: ['rubberband'] }, { shop: 4 }, { walk: 'post', n: 5 }, { rest: true }, { find: { flask: 2, battery: 1 }, bolts: 200 }, { shop: 6 }, { foes: ['franker'], rescue: ['dash'] }, { find: {}, gear: ['satchel'] },
 ];
 /** Everybody in the best there is. */
 function dress(g: Game): void {
@@ -41,7 +43,7 @@ function go(route: readonly Step[], h: Hands, runs = process.env.BALANCE ? 400 :
   for (let i = 0; i < runs; i++) {
     const r = rng(i * 77 + 5), g = newGame(), pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
     route.forEach((s, at) => {
-      if ('join' in s) join(g, s.join); else if ('rest' in s) rest(g); else if ('shop' in s) shop(g, s.shop); else if ('alone' in s) g.party = g.party.filter((m) => m.id === 'ultraguy'); else if ('find' in s) { for (const [k, n] of Object.entries(s.find)) g.bag[k as 'orange'] += n!; g.bolts += s.bolts ?? 0; for (const x of s.gear ?? []) bestow(g, x); dress(g); }
+      if ('join' in s) join(g, s.join); else if ('rest' in s) rest(g); else if ('shop' in s) shop(g, s.shop); else if ('leave' in s) g.party = g.party.filter((m) => !s.leave.includes(m.id)); else if ('alone' in s) g.party = g.party.filter((m) => m.id === 'ultraguy'); else if ('find' in s) { for (const [k, n] of Object.entries(s.find)) g.bag[k as 'orange'] += n!; g.bolts += s.bolts ?? 0; for (const x of s.gear ?? []) bestow(g, x); dress(g); }
       else for (let k = 0; k < ('walk' in s ? s.n : 1); k++) {
         const foes = 'walk' in s ? pick<readonly FoeId[]>(PACKS[s.walk]) : s.foes, name = `${String(at).padStart(2)} ${'walk' in s ? s.walk : foes.join('+')}`, t = tries.get(name) ?? { n: 0, won: 0, turns: 0, theirs: 0, left: 0, lv: 0 }, lv = level(g);
         let p = play(g, foes, r, 'foes' in s ? s.rescue ?? [] : [], h);

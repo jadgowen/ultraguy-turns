@@ -13,7 +13,7 @@ const WIDE: Partial<Record<Thing['kind'], number>> = { shelf: 2, dresser: 2, hea
 const span = (t: Thing): number => (t.kind === 'gate' || t.kind === 'ropes' || t.kind === 'bars' ? t.h! : WIDE[t.kind] ?? 1);
 /** The middle of it. */
 export const middle = (t: Thing): [number, number] => [t.x + span(t) / 2, t.z + 0.5];
-export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block'; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
+export interface Thing { kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox'; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
 type Flags = Record<string, boolean>;
 /** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
 export interface Npc { who: FolkId | 'cull' | 'tock' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
@@ -136,7 +136,9 @@ function room(id: string, name: string, r: Room): GameMap {
 }
 
 // ONE -------------------------------------------------------------------------------------------------------------------------
-const STILL = (f: Flags) => !f.gate;
+/** They've had their turn, all of them, till GUY's had another go. */
+export const HAD = (f: Flags) => !!f.six && !f.again;
+const STILL = (f: Flags) => !f.gate || HAD(f);
 const here = (f: Flags) => !!f.gate;
 const ROOMS: Record<string, () => Room> = {
   // TWO
@@ -255,7 +257,7 @@ function halfway(): GameMap {
     ],
     things: [
       { kind: 'hauler', x: 14, z: 27, id: 'hauler' }, { kind: 'well', x: 23, z: 17 }, { kind: 'stall', x: 28, z: 18, id: 'shop' },
-      { kind: 'lamp', x: 16, z: 26 }, { kind: 'lamp', x: 21, z: 18 }, { kind: 'lamp', x: 15, z: 14 }, { kind: 'lamp', x: 25, z: 15 }, { kind: 'lamp', x: 22, z: 9 }, { kind: 'lamp', x: 15, z: 4 },
+      { kind: 'lamp', x: 16, z: 26 }, { kind: 'lamp', x: 21, z: 18 }, { kind: 'lamp', x: 15, z: 14 }, { kind: 'lamp', x: 25, z: 15 }, { kind: 'postbox', x: 23, z: 14, id: 'box_halfway' }, { kind: 'lamp', x: 22, z: 9 }, { kind: 'lamp', x: 15, z: 4 },
       { kind: 'barrel', x: 11, z: 14, id: 'h_barrel' }, { kind: 'barrel', x: 12, z: 14 }, { kind: 'crate', x: 30, z: 18, id: 'h_crate' }, { kind: 'crate', x: 25, z: 13 }, { kind: 'barrel', x: 23, z: 6, id: 'h_barrel2' }, { kind: 'pot', x: 14, z: 5, id: 'h_pot' }, { kind: 'pot', x: 31, z: 29, id: 'h_pot2' },
       { kind: 'gate', x: 16, z: 2, h: 6, id: 'gate_wood', when: (f) => !f.woodgate && !f.wood }, { kind: 'sign', x: 22, z: 4, id: 'sign_wood' }, { kind: 'chest', x: 29, z: 7, id: 'c_town' }, { kind: 'sign', x: 5, z: 19, id: 'sign_plots' },
     ],
@@ -263,7 +265,8 @@ function halfway(): GameMap {
       { who: 'mayor', x: 17.4, z: 15.2, id: 'mayor', face: 's' }, { who: 'dot', x: 26.3, z: 18.7, id: 'dot', face: 's' },
       { who: 'percy', x: 11.5, z: 18.5, id: 'percy', face: 'n' }, { who: 'plum', x: 24.5, z: 19.4, id: 'plum', wander: true }, { who: 'wick', x: 22.6, z: 26, id: 'wick', face: 's' },
       { who: 'miles', x: 10.4, z: 15.8, id: 'miles', face: 'e' }, { who: 'agnes', x: 14.6, z: 18.6, id: 'agnes', wander: true, when: evening }, { who: 'pike', x: 21.6, z: 8.4, id: 'pike', face: 's', when: evening },
-      ...(['orange', 'blue', 'green', 'pink'] as const).map((k): Npc => ({ who: `next_${k}`, x: 14, z: 17.6, id: 'resident', when: (f) => !!f.done && !!f[`next_${k}`] })),
+      ...(['orange', 'blue', 'green', 'pink'] as const).map((k): Npc => ({ who: `next_${k}`, x: 14, z: 17.6, id: 'resident', awake: true, when: (f) => !!f.done && !!f[`next_${k}`] && !f.nextcomes })),
+      { who: 'tick', x: 18, z: 10, id: 'tick6', face: 's', awake: true, when: (f) => !!f.tockstays && !f.again }, { who: 'tock', x: 19.6, z: 10, id: 'tock6', face: 's', awake: true, when: (f) => !!f.tockstays && !f.again },
     ],
     exits: [{ x0: 16, z0: 0, x1: 22, z1: 1, to: 'wood', x: 16, z: 65.5, face: 'n' }, { x0: 0, z0: 14, x1: 1, z1: 20, to: 'plots', x: 39.5, z: 17, face: 's' }],
     shut: (_x, z, f) => z >= 2 && z < 3 && !f.woodgate && !f.wood,
@@ -319,12 +322,12 @@ function nearly(): GameMap {
     ],
     things: [
       { kind: 'wheel', x: 17, z: 12, h: 2.3 }, { kind: 'drawbridge', x: 21, z: 13, id: 'drawbridge', when: (f) => !f.bridge }, { kind: 'deck', x: 21, z: 9, h: 5, when: (f) => !!f.bridge }, { kind: 'windlass', x: 24, z: 14, id: 'windlass' },
-      { kind: 'honesty', x: 24, z: 22, id: 'honesty' }, { kind: 'lamp', x: 18, z: 18 }, { kind: 'lamp', x: 25, z: 24 }, { kind: 'lamp', x: 18, z: 29 }, { kind: 'lamp', x: 24, z: 5 }, { kind: 'horn', x: 19, z: 7, id: 'horn_nearly' }, { kind: 'horn', x: 17, z: 24, id: 'horn_square' },
+      { kind: 'honesty', x: 24, z: 22, id: 'honesty' }, { kind: 'lamp', x: 18, z: 18 }, { kind: 'lamp', x: 25, z: 24 }, { kind: 'postbox', x: 29, z: 22, id: 'box_nearly' }, { kind: 'lamp', x: 18, z: 29 }, { kind: 'lamp', x: 24, z: 5 }, { kind: 'horn', x: 19, z: 7, id: 'horn_nearly' }, { kind: 'horn', x: 17, z: 24, id: 'horn_square' },
       { kind: 'sack', x: 15, z: 17, id: 'y_sack' }, { kind: 'barrel', x: 7, z: 17, id: 'y_barrel' }, { kind: 'pot', x: 33, z: 19, id: 'y_pot' }, { kind: 'bench', x: 32, z: 21 }, { kind: 'chest', x: 35, z: 20, id: 'c_nearly' }, { kind: 'crate', x: 27, z: 19 }, { kind: 'fire', x: 26, z: 27, id: 'fire' }, { kind: 'bench', x: 28, z: 28 },
     ],
     npcs: [
       { who: 'hob', x: 25, z: 15.2, id: 'hob', face: 'w', awake: (f) => !!f.lent && !f.bridge2, when: (f) => !f.gate }, { who: 'hob', x: 32.5, z: 22.75, id: 'hob', face: 'e', when: (f) => !!f.gate }, { who: 'nan', x: 33.5, z: 22.75, id: 'nan', face: 's' },
-      { who: 'pip', x: 26, z: 15.8, id: 'pipn', face: 'w', up: 0.9, when: (f) => !!f.lent && !f.bridge2 },
+      { who: 'pip', x: 26, z: 15.8, id: 'pipn', face: 'w', up: 0.9, when: (f) => !!f.lent && !f.bridge2 }, { who: 'rivet', x: 15.4, z: 18.3, id: 'rivet6', face: 'n', awake: true, when: (f) => !!f.rivetstays && !f.rivetback },
       { who: 'mo', x: 13.6, z: 23.6, id: 'mo', face: 'e', size: 0.74 }, { who: 'flo', x: 15.8, z: 22.8, id: 'flo', face: 'w', size: 0.7 },
     ],
     exits: [{ x0: 15, z0: 35.6, x1: 25, z1: 37, to: 'wood', x: 17, z: 2.4, face: 's' }, { x0: 16, z0: 0, x1: 26, z1: 1.2, to: 'deep', x: 16, z: 57.4, face: 'n' }],
@@ -397,7 +400,7 @@ function plots(): GameMap {
 }
 
 // TWO -------------------------------------------------------------------------------------------------------------------------
-const TWO = (f: Flags) => !f.operator;
+const TWO = (f: Flags) => !f.operator || HAD(f);
 function harbour(): GameMap {
   const l = new Land(48, 38, 21);
   l.rect(0, 0, 47, 9, (c) => { c.kind = 'water'; c.h = -1; c.solid = true; c.tree = false; });
@@ -413,7 +416,7 @@ function harbour(): GameMap {
       { x: 37, z: 14, w: 6, d: 3, h: 4, door: 2, wall: 'stone', colour: '#c8ccd0', roof: '#5a5a8a', to: 'majors' },
     ],
     things: [
-      { kind: 'hauler', x: 18, z: 30, id: 'hauler' }, { kind: 'boat', x: 12, z: 5 }, { kind: 'boat', x: 34, z: 4 }, { kind: 'stall', x: 32, z: 21, id: 'shop' },
+      { kind: 'hauler', x: 18, z: 30, id: 'hauler' }, { kind: 'postbox', x: 26, z: 29, id: 'box_harbour' }, { kind: 'boat', x: 12, z: 5 }, { kind: 'boat', x: 34, z: 4 }, { kind: 'stall', x: 32, z: 21, id: 'shop' },
       { kind: 'phone', x: 27, z: 12, id: 'phone_a' }, { kind: 'phone', x: 19, z: 12, id: 'phone_b' }, { kind: 'phone', x: 12, z: 19, id: 'phone_c' }, { kind: 'phone', x: 38, z: 19, id: 'phone_d' },
       { kind: 'lamp', x: 21, z: 13 }, { kind: 'lamp', x: 25, z: 13 }, { kind: 'lamp', x: 9, z: 13 }, { kind: 'lamp', x: 40, z: 13 }, { kind: 'lamp', x: 20, z: 24 }, { kind: 'lamp', x: 28, z: 24 },
       { kind: 'bench', x: 15, z: 13, id: 'bench_sea' }, { kind: 'bench', x: 31, z: 13 }, { kind: 'barrel', x: 35, z: 18 }, { kind: 'crate', x: 28, z: 17 }, { kind: 'crate', x: 6, z: 20 }, { kind: 'chest', x: 4, z: 21, id: 'c_sea' },
@@ -496,7 +499,7 @@ function caves(): GameMap {
 }
 
 // THREE -----------------------------------------------------------------------------------------------------------------------
-const THREE_ = (f: Flags) => !f.tick;
+const THREE_ = (f: Flags) => !f.tick || HAD(f);
 function junction(): GameMap {
   const l = new Land(46, 38, 33);
   l.clear(23, 22, 19, 9).clear(23, 31, 9, 4).rect(1, 9, 44, 12, (c) => { c.tree = c.solid = false; c.kind = 'stone'; c.h = 1; });
@@ -510,7 +513,7 @@ function junction(): GameMap {
       { x: 4, z: 18, w: 6, d: 3, h: 3, door: 2, wall: 'stone', colour: '#a8acc0', roof: '#4a5a8a', sign: 'WAITING', to: 'waiting' },
     ],
     things: [
-      { kind: 'hauler', x: 17, z: 31, id: 'hauler' }, { kind: 'clock', x: 23, z: 17, id: 'clock' }, { kind: 'rail', x: 0, z: 6, h: 46 }, { kind: 'train', x: 14, z: 6, when: (f) => f.tick },
+      { kind: 'hauler', x: 17, z: 31, id: 'hauler' }, { kind: 'postbox', x: 20, z: 24, id: 'box_junction' }, { kind: 'clock', x: 23, z: 17, id: 'clock' }, { kind: 'rail', x: 0, z: 6, h: 46 }, { kind: 'train', x: 14, z: 6, when: (f) => f.tick },
       { kind: 'lamp', x: 8, z: 10 }, { kind: 'lamp', x: 17, z: 10 }, { kind: 'lamp', x: 30, z: 10 }, { kind: 'lamp', x: 39, z: 10 }, { kind: 'lamp', x: 18, z: 23 }, { kind: 'lamp', x: 28, z: 23 }, { kind: 'lamp', x: 26, z: 31 },
       { kind: 'bench', x: 20, z: 10, id: 'bench_a' }, { kind: 'bench', x: 26, z: 10 }, { kind: 'bench', x: 34, z: 10 }, { kind: 'crate', x: 40, z: 19 }, { kind: 'crate', x: 5, z: 11 }, { kind: 'barrel', x: 31, z: 19 }, { kind: 'stall', x: 36, z: 21, id: 'shop' },
       { kind: 'chest', x: 42, z: 11, id: 'c_junction' }, { kind: 'sign', x: 15, z: 12, id: 'sign_train' }, { kind: 'post', x: 14, z: 9, id: 'train' },
@@ -732,9 +735,89 @@ function drawer(): GameMap {
     exits: [{ x0: 11, z0: 21.8, x1: 16, z1: 23, to: 'desk', x: 6.5, z: 19.6, face: 's' }], danger: () => null });
 }
 
+// SIX -------------------------------------------------------------------------------------------------------------------------
+/** Down the hole. It's all planks, and a long way to the bottom. */
+function chutes(): GameMap {
+  const { l, things, npcs } = drawn([
+    '                   ____                   ',
+    '                   ____                   ',
+    '         _______________________          ',
+    '         _______________________          ',
+    '         ___        ___      ___          ',
+    '         ___        ___      ___          ',
+    '         ___      _______    ___          ',
+    '         _b_      __2____    _l_          ',
+    '         ___      _______    ___          ',
+    '         ___                 ___          ',
+    '         ________    ___________          ',
+    '         _______1    _____k_____          ',
+    '         ________    ____    _____        ',
+    '            ___      ___     __3__        ',
+    '            ___      ___     _____        ',
+    '            ___      ___                  ',
+    '         ___l_____________                ',
+    '         _________________                ',
+    '         _________________                ',
+    '                 ___                      ',
+    '       _______   ___                      ',
+    '       _n_f_k_____l_                      ',
+    '       ___________                        ',
+    '       _______                            ',
+  ], 'floor', {
+    b: (x, z) => ({ kind: 'sack', x, z, id: 'ch_sack2' }), k: (x, z) => ({ kind: 'crate', x, z, id: z > 15 ? 'ch_crate2' : undefined }), l: (x, z) => ({ kind: 'lamp', x, z }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }), n: (x, z) => ({ kind: 'sign', x, z, id: 'sign_chutes' }),
+    1: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes1' }), 2: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes2' }), 3: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes3' }),
+  });
+  return make('chutes', 'THE CHUTES', l, { season: 'works', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs, exits: [{ x0: 18.6, z0: 0, x1: 23.4, z1: 0.9, to: 'sorting', x: 17.5, z: 30.6, face: 'n' }], danger: (_x, z) => (z > 19 ? null : 'post') });
+}
+/** Everything that comes in goes out. */
+function sorting(): GameMap {
+  const block = (id: string) => (x: number, z: number): Thing => ({ kind: 'block', x, z, id, colour: '#c08a50' }), plate = (id: string) => (x: number, z: number): Thing => ({ kind: 'plate', x, z, id, colour: '#f0706a' }), hole = (id: string) => (x: number, z: number): Thing => ({ kind: 'switch', x, z, id, colour: '#e0605a' });
+  const { l, things, npcs } = drawn([
+    '                                    ',
+    '   WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW  ',
+    '   W_______________________h_____W  ',
+    '   W_v_________________________v_W  ',
+    '   W_____________________________W  ',
+    '   W_____________________________W  ',
+    '   W_____________________________W  ',
+    '   W_____________________________W  ',
+    '   W_____________________________W  ',
+    '   W_____________________________W  ',
+    '   wwwwwwwwwwww______wwwwwwwwwwwww  ',
+    '   w_____________________________w  ',
+    '   w_l______1_____2_____3______r_w  ',
+    '   w_____________________________w  ',
+    '   w________4_____5_____6______g_w  ',
+    '   w_____________________________w  ',
+    '   wwwwwwwwwwww______wwwwwwwwwwwww  ',
+    '   w_____________________________w  ',
+    '   w___A________B____________C___w  ',
+    '   w_____________________________w  ',
+    '   w__x___xx____x_____xx______x__w  ',
+    '   w__a__________b__________c____w  ',
+    '   w_____________________________w  ',
+    '   w______x____________x_________w  ',
+    '   w__________m__________________w  ',
+    '   wwwwwwwwwwww______wwwwwwwwwwwww  ',
+    '   w_____________________________w  ',
+    '   w_s_j_t______p______o____f__k_w  ',
+    '   w_____________________________w  ',
+    '   w_____________________________w  ',
+    '   wwwwwwwwwwwww____wwwwwwwwwwwwww  ',
+    '                ____                ',
+    '                ____                ',
+  ], 'floor', {
+    h: (x, z) => ({ kind: 'hatch', x, z, id: 'hatch' }), v: (x, z) => ({ kind: 'lamp', x, z }), l: (x, z) => ({ kind: 'lamp', x, z }), r: (x, z) => ({ kind: 'press', x, z, id: 'so_press' }), g: (x, z) => ({ kind: 'sign', x, z, id: 'sign_pigeon' }), m: (x, z) => ({ kind: 'sign', x, z, id: 'sign_scales' }), x: (x, z) => ({ kind: 'crate', x, z }),
+    s: (x, z) => ({ kind: 'sack', x, z, id: 'so_sack' }), t: (x, z) => ({ kind: 'table', x, z, id: 'so_table' }), p: (x, z) => ({ kind: 'postbox', x, z, id: 'box_sorting' }), o: (x, z) => ({ kind: 'honesty', x, z, id: 'counter6' }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_sorting' }), j: (x, z) => ({ kind: 'jar', x, z, id: 'so_jar' }),
+    A: plate('pc_a'), B: plate('pc_b'), C: plate('pc_c'), a: block('pb_a'), b: block('pb_b'), c: block('pb_c'), 1: hole('ph_a'), 2: hole('ph_b'), 3: hole('ph_c'), 4: hole('ph_d'), 5: hole('ph_e'), 6: hole('ph_f'),
+  });
+  things.push({ kind: 'bars', x: 15, z: 16, h: 6, id: 'so_bars1', until: 'parcels', colour: '#b8484a' }, { kind: 'bars', x: 15, z: 10, h: 6, id: 'so_bars2', until: 'pigeon', colour: '#b8484a' });
+  return make('sorting', 'THE SORTING OFFICE', l, { season: 'home', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs: [...npcs, { who: 'franker', x: 17, z: 5, id: 'franker', face: 's' }], exits: [{ x0: 15.6, z0: 32, x1: 20.4, z1: 33, to: 'chutes', x: 21, z: 1.9, face: 's' }], danger: () => null });
+}
+
 /** Where a fight happens: not somewhere you walk, just somewhere to stand. */
-type Arena = 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk';
-const ARENAS: Record<Arena, [Season, Mood, 'road' | 'stone' | 'bare', number]> = { wood: ['deep', 'wood', 'road', 12], ruin: ['deep', 'ruin', 'stone', 14], mill: ['home', 'home', 'bare', 15], plots: ['gold', 'dusk', 'road', 17], cliff: ['coast', 'storm', 'road', 16], exchange: ['coast', 'storm', 'stone', 18], caves: ['coast', 'ruin', 'stone', 27], hut: ['home', 'home', 'bare', 29], works: ['works', 'works', 'stone', 20], blank: ['blank', 'blank', 'bare', 22], desk: ['blank', 'desk', 'bare', 24] };
+type Arena = 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk' | 'office';
+const ARENAS: Record<Arena, [Season, Mood, 'road' | 'stone' | 'bare', number]> = { wood: ['deep', 'wood', 'road', 12], ruin: ['deep', 'ruin', 'stone', 14], mill: ['home', 'home', 'bare', 15], plots: ['gold', 'dusk', 'road', 17], cliff: ['coast', 'storm', 'road', 16], exchange: ['coast', 'storm', 'stone', 18], caves: ['coast', 'ruin', 'stone', 27], hut: ['home', 'home', 'bare', 29], office: ['home', 'works', 'bare', 31], works: ['works', 'works', 'stone', 20], blank: ['blank', 'blank', 'bare', 22], desk: ['blank', 'desk', 'bare', 24] };
 function arena(kind: Arena): GameMap {
   const [season, mood, floor, seed] = ARENAS[kind], l = new Land(44, 22, seed);
   l.each((c, x, z) => { c.tree = kind !== 'desk' && z < 7.4 + noise(x / 3, 0, 4) * 1.6; c.solid = false; if (z < 4 && kind !== 'desk') c.h = 1; });
@@ -753,6 +836,10 @@ function arena(kind: Arena): GameMap {
     l.each((c, _x, z) => { c.tree = false; c.h = 0; c.kind = z < 7 ? 'void' : 'tile'; c.bare = true; });
     th.push({ kind: 'press', x: 11, z: 7 }, { kind: 'press', x: 12, z: 7 }, { kind: 'phone', x: 14, z: 8 }, { kind: 'press', x: 17, z: 7 }, { kind: 'press', x: 18, z: 7 }, { kind: 'phone', x: 21, z: 8 }, { kind: 'desk', x: 24, z: 7 }, { kind: 'press', x: 27, z: 7 }, { kind: 'phone', x: 29, z: 8 }, { kind: 'press', x: 32, z: 7 }, { kind: 'press', x: 33, z: 7 });
   }
+  if (kind === 'office') {
+    l.each((c, _x, z) => { c.tree = false; c.h = 0; c.kind = z < 7 ? 'void' : 'floor'; c.bare = true; });
+    th.push({ kind: 'sack', x: 10, z: 8 }, { kind: 'crate', x: 12, z: 8 }, { kind: 'shelf', x: 14, z: 7 }, { kind: 'shelf', x: 16, z: 7 }, { kind: 'postbox', x: 19, z: 8 }, { kind: 'shelf', x: 21, z: 7 }, { kind: 'shelf', x: 23, z: 7 }, { kind: 'sack', x: 26, z: 8 }, { kind: 'sack', x: 27, z: 8 }, { kind: 'crate', x: 29, z: 8 }, { kind: 'shelf', x: 31, z: 7 }, { kind: 'lamp', x: 34, z: 8 });
+  }
   if (kind === 'plots') { l.rect(0, 8, 43, 10, (c) => { if (!c.tree) c.kind = 'soil'; }); for (let x = 9; x < 36; x++) if (r() < 0.55) th.push({ kind: r() < 0.6 ? 'canes' : 'marrow', x, z: 8 }); th.push({ kind: 'scarecrow', x: 23, z: 9 }); }
   if (season === 'deep') l.each((c, x, z) => { if (!c.tree && c.kind === 'grass' && z > 7 && z < 10 && r() < 0.12) th.push({ kind: 'shroom', x, z }); });
   if (kind === 'ruin') th.push({ kind: 'pillar', x: 13, z: 9, h: 4.4 }, { kind: 'pillar', x: 17, z: 8, h: 2.4 }, { kind: 'arch', x: 22, z: 8 }, { kind: 'pillar', x: 27, z: 8, h: 3.4 }, { kind: 'pillar', x: 31, z: 9, h: 5 });
@@ -760,11 +847,11 @@ function arena(kind: Arena): GameMap {
   if (kind === 'works') th.push({ kind: 'lamp', x: 14, z: 8 }, { kind: 'lamp', x: 23, z: 8 }, { kind: 'lamp', x: 31, z: 8 });
   if (kind === 'blank' || kind === 'desk') th.push({ kind: 'pencil', x: 12, z: 8, h: 2.6 }, { kind: 'papers', x: 15, z: 8 }, { kind: 'pencil', x: 24, z: 7, h: 3 }, { kind: 'papers', x: 30, z: 8 }, { kind: 'pencil', x: 33, z: 9, h: 2.2 });
   if (kind === 'desk') th.push({ kind: 'lamp', x: 20, z: 7 }, { kind: 'lamp', x: 28, z: 7 });
-  return make(`arena_${kind}`, '', l, { season, mood, music: 'battle', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null, room: kind === 'mill' || kind === 'hut' ? { x0: 6, z0: 7, x1: 38, z1: 22, paper: kind === 'hut' ? '#4a5068' : '#5a5468', windows: [] } : undefined });
+  return make(`arena_${kind}`, '', l, { season, mood, music: 'battle', ch: 0, houses: [], things: th, npcs: [], exits: [], danger: () => null, room: kind === 'mill' || kind === 'hut' || kind === 'office' ? { x0: 6, z0: 7, x1: 38, z1: 22, paper: kind === 'hut' ? '#4a5068' : kind === 'office' ? '#8a4a44' : '#5a5468', windows: [] } : undefined });
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, gate, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => id in PLACES;

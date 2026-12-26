@@ -29,6 +29,9 @@ export const PUZZLES: readonly Puzzle[] = [
   { id: 'inks', map: 'drafts', how: 'pads', of: ['ink_a', 'ink_b'] },
   // FIVE
   { id: 'lock', map: 'drawer', how: 'order', of: ['lk_ground', 'lk_sky', 'lk_hill', 'lk_river', 'lk_hat'], wrong: 'It all pings back out. That isn’t what they drew next.' },
+  // SIX
+  { id: 'parcels', map: 'sorting', how: 'pads', of: ['pc_a', 'pc_b', 'pc_c'] },
+  { id: 'pigeon', map: 'sorting', how: 'lights', of: ['ph_a', 'ph_b', 'ph_c', 'ph_d', 'ph_e', 'ph_f'], also: { ph_a: ['ph_b', 'ph_d'], ph_b: ['ph_a', 'ph_c', 'ph_e'], ph_c: ['ph_b', 'ph_f'], ph_d: ['ph_a', 'ph_e'], ph_e: ['ph_d', 'ph_b', 'ph_f'], ph_f: ['ph_e', 'ph_c'] } },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));

@@ -1,6 +1,6 @@
 # What's built, and what's next
 
-**Built:** the whole story, all five chapters, NEW GAME to the credits, and you can wander about afterwards.
+**Built:** the whole first half, five chapters, NEW GAME to the credits. Then the second half: Chapter Six starts when you sleep at the INN afterwards. Seven to Nine are written down in `story.md`, and not built.
 
 | | Where | Joins | Boss |
 |---|---|---|---|
@@ -9,6 +9,7 @@
 | 3 | SOMEWHERE JUNCTION, THE WORKS, THE WEIGHTS, TICK'S AND TOCK'S | TOCK | the CUCKOO, TICK |
 | 4 | THE BACK OF THE QUEUE, JOIN THE DOTS, THE MARK BOOK, EARLIER GOES | nobody. Then everybody | THE RED PEN, THE BACKLOG |
 | 5 | THE DESK, THE BOTTOM DRAWER | | THE STAPLER, NEXT (don't hit it: everybody WAITs, one after another) |
+| 6 | HALFWAY and NEARLY again, gone grey, THE CHUTES, THE SORTING OFFICE | DASH. (TOCK and RIVET stay behind) | THE FRANKER |
 
 **Timing** is in every fight: dodging, PUSHING IN, and a knack for each hero. Bosses get goes oftener the more of you there are (`pace` in `battle.ts`), each a bit softer, and can only be shoved so far between goes, so there's always something coming to dodge. A foe has it if it says `timed` in `data.ts`, and a
 fight has it if everybody in it does. They all do. An attack can be several blows: give it `beats` (the gaps between them) and each gets its own ring and its own press. The weevils have one, and
