@@ -1,5 +1,8 @@
 // CHAPTER ONE: THE LONG WAY ROUND. Four minutes past five, on a Tuesday, and everything's stopped but him.
-import { Lost, chat, type Chapter, type Cue, type Scene } from './cue';
+import { Lost, chat, type Chapter, type Scene } from './cue';
+import { FINDS } from './finds';
+import { TOP } from './gate';
+import { NEAR } from './nearly';
 
 export const CRAWL = ['THE WORLD UNFOLDED.', 'MOST OF IT, ANYWAY.', 'IN A PLACE CALLED HALFWAY, IT GOT AS FAR AS THE GROUND.', 'THE GROUND WENT DEEP. THE PEOPLE STAYED FLAT.', 'NOBODY MINDED VERY MUCH.', 'THEN, ONE TUESDAY, AT FOUR MINUTES PAST FIVE...'];
 
@@ -11,7 +14,7 @@ export const opening: Scene = async (c) => {
   await c.wait(900);
   await c.emote('ultraguy', '...', 1200);
   c.face('ultraguy', 'e'); await c.wait(450); c.face('ultraguy', 'w'); await c.wait(450); c.face('ultraguy', 's'); await c.wait(300);
-  await c.say(['', 'The Hauler’s parked. The engine’s warm. There’s nobody in it.'], ['', 'There’s a note on the windscreen.']);
+  await c.say(['', 'The HAULER’s parked. The engine’s warm. There’s nobody in it.'], ['', 'There’s a note on the windscreen.']);
   await c.walk('ultraguy', 17.6, 29.4, 2.6); c.face('ultraguy', 'w');
   await c.say(['rivet', '“Gone up the road to look at a gate. PIP’s come with me. You were asleep, you looked like you needed it.”'], ['rivet', '“Back in five minutes. Tea’s in the flask. R.”'], ['', 'It says 5 O’CLOCK, TUESDAY, at the top. The tea’s still hot.']);
   c.look(20, 24, 1);
@@ -22,7 +25,7 @@ export const opening: Scene = async (c) => {
 };
 
 const mayor: Scene = async (c) => {
-  if (c.is('gate')) return chat('mayor', [[['mayor', 'I blinked! Just now! Without asking ANYBODY!']], [['mayor', '“Holding-on-Sea” it said on that telephone? Lovely place. My sister’s there. She went to ring me up, in the spring.'], ['mayor', '...She’s not rung.']], [['mayor', 'I gave a speech, you know. All of it. In one go. People LEFT, ULTRAGUY! They were ABLE to!']]]);
+  if (c.is('gate')) return chat('mayor', [...(c.is('got:m_tomes') ? [[['mayor', 'Somebody’s been in my TOMES. And my TROUSERS. I don’t say it was anybody. I only say I NOTICED.']] as const] : []), [['mayor', 'I blinked! Just now! Without asking ANYBODY!']], [['mayor', '“Holding-on-Sea” it said on that telephone? Lovely place. My sister’s there. She went to ring me up, in the spring.'], ['mayor', '...She’s not rung.']], [['mayor', 'I gave a speech, you know. All of it. In one go. People LEFT, ULTRAGUY! They were ABLE to!']]]);
   if (!c.is('mayor')) return;
   await c.say(['', 'The MAYOR’s stopped half way through a word. It looks like it was going to be a long one.']);
 };
@@ -40,7 +43,7 @@ const square: Scene = async (c) => {
     ['mayor', 'my GO! It’s my go! Oh, thank goodness, ULTRAGUY, listen, I’ve only got a second.'],
     ['mayor', 'It’s TURNS! Everybody’s got to take TURNS! It came down out of the wood and it gave us all a TICKET and'],
     ['mayor', 'RIVET went up there, to the old gate, it’s at the top of the LONG WAY ROUND, and she never'],
-    ['mayor', 'How are YOU moving? What NUMBER are y'],
+    ['mayor', 'So I LOCKED it, the gate to the wood, so nobody else’d go, and I put the key somewhere safe, it’s in my house, it’s in the t'],
   );
   c.f.thaw('mayor', false); c.noise('powerDown', 1.4, 0.6);
   await c.wait(800);
@@ -49,7 +52,7 @@ const square: Scene = async (c) => {
   c.look(19, 11.5, 0.8);
   c.add('tick', 'tick', 19, 7.6, 's');
   await c.wait(700);
-  c.noise('select', 2, 0.7);
+  c.noise('move', 1.5);
   await c.walk('tick', 19, 10.4, 6);
   await c.emote('tick', '!', 600);
   await c.say(['tick', 'Oh! You’re up. You’re not supposed to be up. You’re not supposed to be ANYTHING, you’re not on here.'], ['tick', 'Nineteen, twenty, twenty-one... no. No orange. Dear, dear. I’m early for the next one as it is.']);
@@ -58,8 +61,9 @@ const square: Scene = async (c) => {
   c.gone('tick');
   c.look();
   await c.walk('ultraguy', 18.8, 13.4, 3.2); c.face('ultraguy', 'n');
-  await c.say(['', 'There’s a ticket on the step. It says ADMIT ONE. Where the number should be, there isn’t one.'], ['', 'North, then. Up the steps, and into the wood.']);
+  await c.say(['', 'There’s a ticket on the step. It says ADMIT ONE. Where the number should be, there isn’t one.'], ['', 'North, then. Up the steps, and into the wood. Only that’s locked, and the key’s in the t.'], ['', 'The MAYOR’s is the stone one, up on the left. It can’t have that many things in it that begin with a T.']);
   c.set('mayor');
+  c.noise('clear');
 };
 
 /** Dot's got her hand out, and there's a tin. */
@@ -69,12 +73,53 @@ const dot: Scene = async (c) => {
 };
 
 const TALK: Record<string, [before: string, after: readonly (readonly (readonly [string, string])[])[]]> = {
-  percy: ['PERCY’s painting the river. They’ve both stopped.', [[['percy', 'It all moves at ONCE now. I had forgotten. I shall need more blue.']], [['percy', 'I did one of you, while you were out. It is mostly orange. I had to guess the back.']]]],
+  percy: ['PERCY’s painting the river. They’ve both stopped.', [[['percy', 'It all moves at ONCE now. I had forgotten. I shall need more blue.']], [['percy', 'I did one of you, the day you came. I went to sketch you out, and you were already there. It never happens, that.']], [['percy', 'Did you see the one with the doorway? I keep painting it out. It keeps... no. Never mind. More blue.']]]],
   plum: ['PLUM’s half way through a nail. So’s the nail.', [[['plum', 'That’s forty nails before breakfast! Try and stop me! ...Don’t actually.']], [['plum', 'I’m putting in a second bridge. For going the other way.']]]],
   wick: ['WICK’s cast his line. The float’s about a foot off the water, thinking about it.', [[['wick', 'Caught one. It said it wasn’t ready. I let it go.']], [['wick', 'I do the lamps one at a time. Always did. Nobody MADE me, mind.']]]],
   miles: ['MILES has his mouth shut, and one finger up. You’d stop too, if you were on his bus.', [[['miles', 'Nineteen years on the night bus, I never saw a queue so well behaved. Didn’t care for it.']], [['miles', 'If you’re off to the coast, mind the cliff road. I left a bus on it once.']]]],
+  bram: ['BRAM’s polishing a glass. He’s got to the difficult bit, at the bottom. There’s a sign: BEDS FREE IF YOU’RE TIRED. TIRED IF THEY’RE FREE.', [[['bram', 'Bed’s there if you want it. No charge. You can pay me by being asleep, it makes the place look busy.']], [['bram', 'There’s a room upstairs I keep for somebody’s sister. Booked it in the spring. I’d not like to let it go. You never know, do you?']], [['bram', 'I polished that glass for a WEEK, I’m told. You could shave in it.']]]],
+  agnes: ['AGNES has the post. She’s got a letter in her hand: THE OCCUPIER, THE OLD GATE. It’s been stamped RETURN TO SENDER so many times there’s hardly any letter left.', [[['agnes', 'Nine hundred years that letter’s been going up and down. My mum had it before me. “Nobody in,” she’d say. Somebody WAS in, though, weren’t they?']], [['agnes', 'I opened it. I know, I know. It says: “Sorry, got held up. You can stop now. -C.” That’s all. That’s all it ever said.']]]],
+  pike: ['PIKE’s a walker. You can tell: he’s got a map in a plastic thing round his neck. He’s holding out his hand for a ticket.', [[['pike', 'I’d been stood there a week, I’m told. Best view I’ve ever had of the back of somebody’s head.']], [['pike', 'This map stops, you know. Just past the coast. The rest’s white. I wrote in to complain, and they said it was “coming”.']]]],
+  june: ['She’s got a badge on that says JUNE. She’s stopped half way through looking over her shoulder, for somebody who isn’t there.', [[['june', 'I’m waiting for my sister. APRIL. She always comes before me. Always has. I’d got here first, for once, and I thought: I’ll just let her go in front.']], [['june', 'Do you play dominoes? It’s my go. It’s ACTUALLY my go.']]]],
 };
 const neighbour = (id: string): Scene => async (c) => (c.is('gate') ? chat(id, TALK[id][1]) : c.say(['', TALK[id][0]]));
+
+/** The MAYOR said it's in the t. */
+const tuba: Scene = async (c) => {
+  if (c.is('woodkey')) return c.say(['', 'A TUBA. It’s got more room in it than it did.']);
+  await c.say(['', 'A TUBA. It’s got a cushion, and a little sign: DO NOT TOUCH. (THAT MEANS YOU, HENRY.)']);
+  if (!c.is('mayor')) return c.say(['', 'He doesn’t touch it.']);
+  await c.say(['', 'He gives it a shake. It rattles.'], ['', 'Well. There’s only one way to get something out of a tuba.']);
+  await c.emote('ultraguy', '...', 900);
+  c.noise('quake', 1.7, 0.7); c.shake(0.7);
+  await c.wait(700);
+  await c.say(['', 'PAAAAAARP.']);
+  c.noise('deflect', 1.6, 0.7);
+  c.set('woodkey');
+  await c.got('Out comes THE WOOD KEY. It goes twice round the room, and under the rug, and he gets it in the end.');
+};
+const woodGate: Scene = async (c) => {
+  if (!c.is('woodkey')) return c.say(['', 'It’s locked. There’s a notice, still wet: NOBODY IN. (OR OUT.) BY ORDER. There’s a drawing of the MAYOR on it, looking sorry.']);
+  await c.say(['', 'He tries the key. It’s stiff. It sounds a bit of a B flat.']);
+  c.noise('door', 0.8); c.f.world.drop('gate_wood'); c.set('woodgate');
+  await c.wait(400);
+  await c.say(['', 'The gate swings back. It’s dark in there, and there’s not a leaf moving.']);
+};
+/** RIVET's bench, and what she'd worked out. */
+const notebook: Scene = async (c) => {
+  await c.say(
+    ['', 'It’s RIVET’s notebook. It’s open. She’d have wanted him to look. She’d have said she didn’t.'],
+    ['rivet', '“SUNDAY. Kitchen clock’s a second behind my watch. Fixed the clock.”'],
+    ['rivet', '“MONDAY. Clock’s two seconds behind. Watch is wrong too. RIVER’s wrong. You can’t fix a river. Somebody’s letting the seconds through ONE AT A TIME.”'],
+    ['rivet', '“MONDAY NIGHT. Lay down in the road and put my ear on it. It’s ticking. It’s coming down from the old gate, past NEARLY.”'],
+    ['rivet', '“Gates don’t tick.”'],
+  );
+  if (c.is('notebook')) return;
+  c.set('notebook');
+  await c.wait(400);
+  await c.say(['', 'There’s one more bit, at the bottom, squeezed in.'], ['rivet', '“Didn’t wake U.G. He sleeps like somebody’s only just put him down.”']);
+  await c.emote('ultraguy', '...', 1100);
+};
 
 const reed: Scene = async (c) => {
   if (c.is('gate')) return chat('reed', [[['reed', 'Hear that? That’s the wood going all at once. It’s what it’s supposed to sound like.']]]);
@@ -94,7 +139,7 @@ const reed: Scene = async (c) => {
 /** Into the wood, on his own, and the first thing in it. */
 const woodIn: Scene = async (c) => {
   if (c.is('wood')) return;
-  c.set('wood'); c.g.fire = { map: 'wood', x: 16, z: 64 };
+  c.set('wood', 'woodgate'); c.g.fire = { map: 'wood', x: 16, z: 64 };
   await c.wait(500);
   await c.say(['', 'It’s darker in here. Things have stopped all the way up: moths, seeds, a squirrel with an opinion.']);
   await c.walk('ultraguy', 16, 62.6, 3);
@@ -106,11 +151,41 @@ const woodIn: Scene = async (c) => {
   await c.say(['', 'So that’s how it is. They have a go, and then he has a go.'], ['', 'You’d think somebody’d have said.']);
 };
 
-/** The clearing before the bridge: PIP's stuck in the air, and there's somebody selling its place. */
+/** Before the bridge: three people with their hands out, and somebody going along the line. */
+const queueing: Scene = async (c) => {
+  const first = !c.is('queued');
+  await c.walk('ultraguy', 19.6, 50, 3.2); c.face('ultraguy', 'n');
+  c.look(19.6, 48, 0.72);
+  if (first) {
+    c.set('queued');
+    await c.wait(500);
+    await c.say(['', 'There’s three people on the path, one behind the other. AGNES, with the post. Somebody with a map. Somebody with a badge on that says JUNE.'], ['', 'They’ve all got their hands out. They’ve all been given a ticket.']);
+    c.face('touter', 's');
+    await c.say(
+      ['touter', '...thirty-one, thank you, madam. Thirty-two. Thirty-three, and mind the step.'],
+      ['touter', 'And then I just TAKE them back again, look. Thank you. Thank you. And then I sell them to somebody else.'],
+      ['touter', 'They don’t mind! They haven’t said a word!'],
+    );
+    await c.emote('touter', '!', 700);
+    await c.say(['touter', '...You’re a fast one. Whose go is it? It’s not YOUR go. Let’s see your ticket.'], ['', 'He shows it. ADMIT ONE. It turns it over, and holds it up to the light.'], ['touter', 'There’s no NUMBER on it. You can’t have one with no NUMBER. I couldn’t give you anything for that.']);
+    await c.emote('ultraguy', '...', 900);
+  } else await c.say(['touter', 'You again! There’s a queue, you know! I should know, I sold it!']);
+  c.t.save();
+  await c.fight(['tout', 'moth'], 'wood', { tune: 'boss' });
+  c.f.leave('touter');
+  c.set('queue');
+  c.look(19, 48.4, 0.74);
+  await c.say(['', 'He picks up their tickets, and puts them back. Thirty-one. Thirty-two. Thirty-three. He folds their fingers over, so they’ll stay.']);
+  await c.wait(500);
+  await c.say(['', 'It doesn’t do anything. Not for ages, it won’t. But it’s theirs.'], ['', '(There’s one more in the leaves. It says 021. That’s PIP’s number. It’s only the stub.)']);
+  c.look();
+};
+
+/** The top of the wood: PIP's stuck in the air, and there's somebody selling its place. */
 const touting: Scene = async (c) => {
   const first = !c.is('touted');
-  await c.walk('ultraguy', 20, 50.2, 3.2); c.face('ultraguy', 'n');
-  c.look(21, 48, 0.7);
+  await c.walk('ultraguy', 17.4, 11.6, 3.2); c.face('ultraguy', 'n');
+  c.look(17.5, 9.2, 0.7);
   if (first) {
     c.set('touted');
     await c.wait(500);
@@ -120,9 +195,11 @@ const touting: Scene = async (c) => {
     await c.emote('headtout', '!', 700);
     await c.say(
       ['headtout', 'Evening, sir! Lovely night for it. Been the same lovely night all week.'],
+      ['headtout', 'My lad down the bottom said there was somebody going about giving tickets BACK. I said, don’t be daft. Where’s the money in that?'],
       ['headtout', 'After a place in the queue? I’ve got a beautiful one here. Number twenty-one. One careful owner.'],
       ['headtout', '(It points at PIP.)'],
-      ['headtout', 'It won’t be needing it. It’s not going anywhere, is it? On account of I’ve got its ticket.'],
+      ['headtout', 'She left it here to mind the path, the one with the spanner. “Wait there,” she says, “I’ll only be a minute.” And up she goes. And it WAITED. You’ve got to laugh.'],
+      ['headtout', 'It won’t be needing its place. It’s not going anywhere, is it? On account of I’ve got its ticket.'],
     );
     await c.emote('ultraguy', '...', 1000);
     await c.say(['headtout', '...You’re not after a place in the queue.']);
@@ -131,155 +208,84 @@ const touting: Scene = async (c) => {
   await c.fight(['headtout'], 'wood', { boss: true, tune: 'boss' });
   c.f.leave('headtout');
   await c.say(['', 'It’s gone, and it’s left its bag. Hundreds of tickets, all of them somebody’s. 021’s on the top.']);
-  await c.walk('ultraguy', 20.6, 48.6, 2.5); c.face('ultraguy', 'e');
+  await c.walk('ultraguy', 17.7, 9.4, 2.5); c.face('ultraguy', 'e');
   await c.wait(500);
   await c.say(['', 'He holds it up to PIP. Nothing happens. It’s not 021 yet. It won’t be 021 for ages.'], ['', 'He looks at the other one: ADMIT ONE. No number. He holds that up instead.']);
   c.noise('powerUp'); c.t.flash();
   await c.wait(500);
   c.set('pip'); c.f.leave('pipstill');
   const { join } = await import('../game/party');
-  join(c.g, 'pip'); c.f.gather(); c.f.loose = true; c.f.put('pip', 21.6, 47.6);
+  join(c.g, 'pip'); c.f.gather(); c.f.loose = true; c.f.put('pip', 18.8, 8.6);
   c.tune('wood');
   await c.say(['pip', 'WEE!']);
   await c.emote('pip', '!');
   c.noise('pip_trill');
-  await Promise.all([c.walk('pip', 19.4, 48.2, 7)]); await c.walk('pip', 20.6, 47.4, 7); await c.walk('pip', 21.6, 48.9, 7); await c.walk('pip', 20, 49.6, 7);
-  await c.say(['pip', 'bwee! bwee bwee, BWEE. bwee?'], ['', 'It says it was going to say something, and now it’s forgotten what.'], ['pip', 'bwee.'], ['', 'And that RIVET’s up at the gate. And that it isn’t only a gate.']);
+  await c.walk('pip', 16.4, 9.2, 7); await c.walk('pip', 17.6, 8.2, 7); await c.walk('pip', 18.8, 10.2, 7); await c.walk('pip', 17, 10.7, 7);
+  await c.say(['pip', 'bwee! bwee bwee, BWEE. bwee?'], ['', 'It says it was going to say something, and now it’s forgotten what.'], ['pip', 'bwee.'], ['', 'And that RIVET went on up, through NEARLY, to the gate. And that she said a minute.'], ['', 'And it’s been a lot of minutes.']);
+  await c.emote('pip', '...', 900);
+  await c.say(['', 'He goes to put the ticket back in his pocket. It won’t come. PIP’s got hold of the other end.'], ['', 'So that’s how it works. Whoever’s holding it gets a go. There’s only the one, and it’s PIP’s.'], ['', 'ULTRAGUY hasn’t got anything. He’s still moving. PIP looks at him for quite a long time.'], ['pip', 'bwee?']);
   c.f.loose = false;
   c.look();
   c.noise('clear');
   await c.got('PIP has joined the queue!');
-  await c.say(['', 'With more than one of you, hitting things where they’re WEAK fills the bar over your names. When it’s full, everybody goes AT ONCE.']);
+  await c.say(['', 'With more than one of you, hitting things where they’re WEAK fills the bar over your names. When it’s full, everybody goes AT ONCE.'], ['', '(There’s two of you in the menu, now, as well. If you’ve found anything that’d fit PIP, it’s got it on.)']);
 };
 
 /** Somebody's drawn the back of a tree. */
 const tree: Scene = (c) => c.say(['', 'Somebody’s been round the back of this tree, and drawn it. Every bit of the bark. It’s very neat.'], ['', 'There’s some grey rubbed out bits, where they had another go. There’s nobody here now.']);
 
-const gate: Scene = async (c) => {
-  const first = !c.is('gatemet');
-  c.f.face = 'n';
-  await c.walk('ultraguy', 17.5, 11.6, 3);
-  c.look(17.5, 9.4, 1.05);
-  await c.out('n');
-  if (first) {
-    c.set('gatemet');
-    await c.say(
-      ['turnstile', 'HALT. YOU ARE NOT NEXT.'],
-      ['pip', 'BWEE!'],
-      ['', 'There’s somebody in it. Half way round, one boot in the air, with a spanner.'],
-      ['', 'It’s RIVET.'],
-    );
-    await c.emote('ultraguy', '!');
-    await c.say(
-      ['turnstile', 'THAT ONE WISHED TO LOOK AT MY WORKINGS. THAT ONE IS NUMBER FOUR THOUSAND AND SIX.'],
-      ['turnstile', 'I HAVE BEEN HERE NINE HUNDRED YEARS. SOMEBODY SAID: COUNT THEM IN. NOBODY EVER CAME.'],
-      ['turnstile', 'THEN THE SMALL ONE CAME, IN THE HAT, AND GAVE ME A ROLL OF TICKETS. NOW EVERYBODY IS IN MY QUEUE.'],
-      ['turnstile', 'WHAT IS YOUR NUMBER?'],
-    );
-    await c.wait(700);
-    await c.say(['turnstile', 'EVERYBODY HAS A NUMBER.']);
-    await c.emote('ultraguy', '...', 900);
-  } else await c.say(['turnstile', 'YOU ARE STILL NOT NEXT.']);
-  c.t.save();
-  await c.fight(['turnstile'], 'ruin', {
-    boss: true, rescue: ['rivet'], tune: 'boss',
-    lines: {
-      half: [['', 'Something goes CLUNK, inside it. Something that sounds a lot like a spanner.']],
-      join: [['rivet', '...four thousand and SIX? I’ll give you four thousand and six!'], ['rivet', 'Hello, love. Hello, PIP. What day is it? Never mind. BUDGE UP.']],
-    },
-  });
-  await won(c);
-};
-async function won(c: Cue): Promise<void> {
-  c.tune('tender');
-  c.f.put('ultraguy', 17.5, 11.6);
-  await c.out('n');
-  await c.say(['turnstile', 'OH.'], ['turnstile', 'IT IS... MY TURN?'], ['turnstile', 'NOBODY EVER SAID IT WAS MY TURN.']);
-  await c.wait(400);
-  await c.say(['rivet', 'Nine hundred years, and nobody came back to tell you you could stop?'], ['turnstile', 'THEY SAID: COUNT THEM IN. THEY SAID: I WILL ONLY BE A MINUTE.'], ['rivet', 'Well. You’ve done it. That’s everybody. Go on, love. Through you go.']);
-  c.shake(0.5); c.noise('quake', 0.7, 0.6);
-  await c.say(['', '(It turns, all the way round, and goes through itself. It takes a while. Nobody rushes it.)']);
-  await c.f.fadeOut('turnstile');
-  c.set('gate');
-  // And everything starts
-  await c.wait(500);
-  c.noise('bell', 0.8);
-  await c.wait(900);
-  c.t.flash(); c.f.wake();
-  c.noise('wind', 1, 0.7);
-  c.look(17.5, 10, 1.15);
-  await c.wait(1500);
-  await c.say(['', 'A leaf comes down. Then all of them do.'], ['pip', 'bwee...']);
-  c.look(17.5, 11, 0.7);
-  c.face('rivet', 'w'); c.face('ultraguy', 'e');
-  await c.say(
-    ['rivet', 'You came up here on your own. All that way, with everything stopped.'],
-    ['rivet', 'I left you a flask and everything. ...Did you drink it?'],
-  );
-  await c.emote('ultraguy', '...', 900);
-  await c.say(['rivet', 'You daft thing. Come here.']);
-  await c.walk('rivet', 18.15, 11.7, 2);
-  await c.wait(1300);
-  // On the arch
-  c.add('tick', 'tick', 17.5, 4.6, 's');
-  c.noise('select', 2, 0.7);
-  await c.emote('tick', '!', 700);
-  for (const id of ['ultraguy', 'rivet', 'pip']) c.face(id, 'n');
-  c.look(17.5, 8.8, 1);
-  await c.say(
-    ['tick', 'No, no, no, no. It was all in ORDER! We’d got to twenty-four! That’s FURTHER THAN WE’VE EVER GOT!'],
-    ['rivet', 'Who are you when you’re at home?'],
-    ['tick', 'I’m never AT home, that’s rather the point, I’m always just about to'],
-    ['tick', 'It’ll have to start again from ONE. Do you know who’s got to be TOLD that? Do you know how long it’s been WAITING?'],
-    ['rivet', 'How long what’s been waiting?'],
-    ['tick', '...I’m late. I’m never late. You’ve made me LATE.'],
-  );
-  c.face('tick', 'n');
-  await c.f.fadeOut('tick');
-  await c.wait(700);
-  c.noise('bell', 1.7, 0.6); await c.wait(500); c.noise('bell', 1.7, 0.6);
-  await c.emote('rivet', '?');
-  await c.say(['', 'There’s a telephone ringing. There’s a telephone, on the gatepost. It wasn’t there before.'], ['rivet', 'Hello? Yes? ...This is she.']);
-  await c.wait(600);
-  await c.say(
-    ['voice', 'thank you for waiting. your call is important to us. you are number. four. thousand. and. six.'],
-    ['rivet', 'I’ve just BEEN four thousand and'],
-    ['voice', 'please hold.'],
-    ['', '(There’s some music. It isn’t good music.)'],
-    ['rivet', 'It’s a HOLDING number. ...Holding. HOLDING-ON-SEA. It’s on the dial, look.'],
-    ['rivet', 'Right. If somebody’s giving out tickets, somebody’s giving THEM the tickets. Back to the Hauler. I’ll drive.'],
-  );
-  await c.in();
-  c.look();
-  c.set('ch2');
-  c.noise('clear');
-  await c.got('RIVET’s with you. The HAULER can take you to HOLDING-ON-SEA.');
-  c.tune('wood');
-}
-
 export const ONE: Chapter = {
   talk: {
-    mayor, dot, reed, percy: neighbour('percy'), plum: neighbour('plum'), wick: neighbour('wick'), miles: neighbour('miles'),
-    pipstill: (c) => c.say(['pip', 'bw']), headtout: touting,
+    mayor, dot, reed, ...Object.fromEntries(Object.keys(TALK).map((k) => [k, neighbour(k)])),
+    pipstill: (c) => c.say(['pip', 'bw']), headtout: touting, touter: queueing, ...NEAR.talk, ...TOP.talk,
   },
   things: {
     sign_wood: (c) => c.say(['', 'THE LONG WAY ROUND. (Under it, somebody’s written: PLEASE WAIT HERE.)']),
     sign_back: (c) => c.say(['', 'HALFWAY: back the way you came. That’s what makes it halfway.']),
-    tree_back: tree,
+    sign_nearly: (c) => c.say(['', 'NEARLY: nearly there.']),
+    sign_plots: (c) => c.say(['', 'THE ALLOTMENTS, west. NO DOGS. NO FOOTBALL. NO HURRY.']),
+    tree_back: tree, m_tuba: tuba, gate_wood: woodGate, w_desk: notebook,
+    w_table: (c) => c.say(['', 'Two mugs, and a plate. The other mug’s got a U on it. She did it in nail varnish. She hasn’t got any nail varnish. She must have made some.']),
+    chalk1: (c) => c.say(['', 'There’s an arrow, in chalk, and RIVET’s writing.'], ['rivet', '“THIS WAY, if you’re following me, which you’d better not be. PIP wanted to go in the pond. I said no. PIP’s been in the pond.”']),
+    chalk2: (c) => c.say(['', 'More chalk.'], ['rivet', '“Ticking’s louder. It isn’t a clock. Clocks go tick TOCK. This one only goes tick.”']),
+    chalk3: (c) => c.say(['', 'More chalk. It’s smaller, this one. She must’ve been running out.'], ['rivet', '“Leaving PIP at the top to mind the path. If you ARE following me: bring a coat. You never bring a coat.”']),
+    door_dot: (c) => (c.is('gate') ? c.say(['', 'DOT’s. She’s out. She’s at the table. She’s always at the table.']) : c.say(['', 'It’s locked. There’s a card in the window: AT THE TABLE. BACK WHEN I’M BACK. D.'])),
+    door_wick: (c) => c.say(['', 'Knock knock.'], ['', 'It’s locked. WICK does the lamps for the whole of HALFWAY, and there’s never been one on in here.']),
+    ...NEAR.things, ...TOP.things,
   },
   spots: [
     { map: 'halfway', x0: 15, z0: 11, x1: 23, z1: 18.6, when: (f) => !f.mayor, run: square },
-    { map: 'wood', x0: 12, z0: 47, x1: 26, z1: 51.5, when: (f) => !f.pip, run: touting },
-    { map: 'wood', x0: 9, z0: 6, x1: 26, z1: 13.4, when: (f) => !f.gate, run: gate },
+    { map: 'wood', x0: 14, z0: 46.6, x1: 27, z1: 51.5, when: (f) => !f.queue, run: queueing },
+    { map: 'wood', x0: 9, z0: 6, x1: 26, z1: 13.4, when: (f) => !f.pip, run: touting },
+    ...NEAR.spots, ...TOP.spots,
   ],
-  enter: { wood: woodIn },
+  enter: { wood: woodIn, ...NEAR.enter, ...TOP.enter },
+  finds: FINDS,
   chests: {
-    c_town: { bag: { orange: 2 }, bolts: 20 }, c_wood1: { bag: { orange: 2, crisps: 1 } }, c_wood2: { bag: { fuse: 1 }, bolts: 40 }, c_wood3: { bag: { crisps: 2, orange: 1 }, note: 1 },
+    c_town: { bag: { orange: 2 }, bolts: 20 }, c_wood1: { bag: { orange: 1, bun: 1 } }, c_wood2: { bag: { fuse: 1 }, bolts: 30 }, c_wood3: { bag: { crisps: 1, orange: 1 }, note: 1 }, c_wood4: { gear: 'button', bag: { mint: 1 } },
+    c_nearly: { bag: { urn: 1 }, bolts: 25 }, c_cellar: { bag: { orange: 1, bun: 2 } }, c_cellar2: { bag: { mint: 2 }, bolts: 35 },
+    c_deep1: { gear: 'lights' }, c_deep2: { bag: { crisps: 1, orange: 1 }, bolts: 30 }, c_deep3: { bag: { fuse: 1, bun: 2 } }, c_gate: { bag: { urn: 1 } }, c_gate2: { bolts: 40, bag: { mint: 1 } },
+    c_plots1: { gear: 'marrow' }, c_plots2: { bag: { urn: 1, crisps: 1 }, bolts: 40 },
   },
+  keys: [
+    { when: (f) => !!f.mayor && !f.ch2, name: 'ADMIT ONE', text: 'A ticket with no number. Whoever’s holding it gets a go. (PIP’s looking after it, mostly.)' },
+    { when: (f) => !!f.woodkey && !f.woodgate && !f.wood, name: 'WOOD KEY', text: 'It’s been in a tuba. It still smells of tuba.' },
+    { when: (f) => !!f.lent && !f.grind, name: 'CELLAR KEY', text: 'HOB’s. It’s got flour on it. Everything of HOB’s has.' },
+    { when: (f) => !!f.handle, name: 'STARTING HANDLE', text: 'RIVET’s put it on a string, round his neck, so nobody can go first with it.' },
+  ],
   goals: [
     [(f) => !f.mayor, 'Everything’s stopped. See if there’s anybody about in HALFWAY, over the bridge.'],
-    [(f) => !f.pip, 'RIVET went to look at a gate, at the top of THE LONG WAY ROUND. North, up the steps, and into the wood.'],
-    [(f) => !f.gate, 'RIVET’s at the gate, at the top of the wood. Over the bridge, past the fire, and up.'],
+    [(f) => !f.woodkey && !f.wood, 'The way into the wood’s locked, and the MAYOR’s put the key in the t. His house is the stone one, up the steps on the left.'],
+    [(f) => !f.wood, 'He’s got the key. North, up the steps, and through the gate into the wood.'],
+    [(f) => !f.pip, 'RIVET and PIP went this way, to look at a gate. Follow THE LONG WAY ROUND, up to the top of the wood.'],
+    [(f) => !f.nearly, 'RIVET went on, up through NEARLY. North, out of the top of the wood.'],
+    [(f) => !f.lent, 'The bridge out of NEARLY’s up, and the miller’s stopped with his hands on the handle. If only somebody could give him a go.'],
+    [(f) => !f.grind, 'Something’s going round under the MILL, by itself. HOB’s given him the key to the cellar.'],
+    [(f) => !f.bridge2, 'The wheel’s turning. Tell HOB, by the bridge.'],
+    [(f) => !f.gate, 'Over the bridge, up THE REST OF THE WAY, to the old gate. RIVET’s up there.'],
+    [(f) => !f.home, 'RIVET’s back. HOB’s on the bench in NEARLY, with NAN, and he’s got a cart. He’s going down to HALFWAY.'],
+    [(f) => !f.morning, 'It’s been a long Tuesday. There’s a bed at the INN. HOLDING-ON-SEA in the morning.'],
+    [(f) => !f.handle, 'FIRST COME and FIRST SERVED have had the HAULER’s starting handle. They went off through THE ALLOTMENTS, west of the INN.'],
   ],
 };
 export { Lost };

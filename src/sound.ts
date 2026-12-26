@@ -1,6 +1,6 @@
 // Music that fades from one thing to the next, and noises. (scripts/audio.mjs made all of it.)
-export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'ending' | 'won';
-const NOISES = ['select', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost'] as const;
+export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'nearly' | 'ruin' | 'ending' | 'won';
+const NOISES = ['move', 'select', 'undo', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost'] as const;
 export type Noise = (typeof NOISES)[number];
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;
 let ctx: AudioContext | null = null, music: GainNode, noises: GainNode;
@@ -49,14 +49,14 @@ export function noise(n: Noise, rate = 1, vol = 1): void {
   load(`sfx_${n}`).then((b) => { const s = ctx!.createBufferSource(), g = ctx!.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(noises); s.start(); }).catch(() => undefined);
 }
 let last = 0;
-/** Somebody talking: a blip a letter or so, at their own pitch. */
+/** Somebody talking: a soft round note every few letters, at their own pitch. (It comes up over a few thousandths of a second. Started flat out, it clicks.) */
 export function blip(pitch: number): void {
-  if (!ctx || !on || ctx.currentTime - last < 0.05) return;
+  if (!ctx || !on || ctx.currentTime - last < 0.06) return;
   last = ctx.currentTime;
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
-  o.type = 'triangle'; o.frequency.value = pitch * (0.94 + Math.random() * 0.12);
-  g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  o.connect(g).connect(noises); o.start(); o.stop(t + 0.06);
+  o.type = 'sine'; o.frequency.value = Math.max(120, Math.min(430, 90 + pitch * 0.4)) * (0.95 + Math.random() * 0.1);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.008); g.gain.setTargetAtTime(0, t + 0.012, 0.018);
+  o.connect(g).connect(noises); o.start(); o.stop(t + 0.12);
 }
 export function toggleSound(): boolean {
   on = !on;

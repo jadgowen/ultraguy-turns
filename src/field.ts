@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
-import type { GameMap, Npc } from './game/maps';
+import { middle, type GameMap, type Npc } from './game/maps';
 import type { Game } from './game/party';
 import { held, stick } from './input';
 import { noise } from './sound';
@@ -11,6 +11,7 @@ import { Sprite } from './render/sprite';
 import { World } from './render/world';
 import { el, sleep } from './ui/ui';
 
+const BIG = { turnstile: 1, operator: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
 export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
@@ -55,7 +56,7 @@ export class Field {
     this.gather();
     this.still = !!map.still?.(g.flags);
     for (const n of map.npcs) if (!n.when || n.when(g.flags)) this.npcs.set(n.id, this.make(n));
-    for (const [id, s] of this.world.sprites) if (g.flags[id]) s.set('chest1');
+    for (const t of map.things) if (t.kind === 'chest' && g.flags[t.id!]) this.world.sprites.get(t.id!)?.set('chest1');
     this.look.copy(this.pos);
     this.reset();
   }
@@ -65,10 +66,13 @@ export class Field {
     s.set(this.stood(s, n.face ?? 's'), n.face === 'w');
     s.pos.set(n.x, this.map.height(n.x, n.z), n.z);
     s.mesh.position.y = n.up ?? 0;
-    if (this.still && !n.awake) s.fx.uFlash.value.copy(STOPPED);
+    if (n.size) s.size(n.size);
+    if (this.still && !this.up(n)) s.fx.uFlash.value.copy(STOPPED);
     this.world.scene.add(s.root);
     return { n, s, x: n.x, z: n.z, tx: n.x, tz: n.z, wait: 2, busy: false };
   }
+  /** Whether they're still going, when nothing else is. */
+  private up(n: Npc): boolean { return typeof n.awake === 'function' ? n.awake(this.g.flags) : !!n.awake; }
   /** (Foes only face one way) */
   private stood(s: Sprite, w: Way): string { return 's0' in s.sheet.names ? `${w === 'w' ? 'e' : w}0` : 'idle0'; }
 
@@ -128,8 +132,8 @@ export class Field {
 
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
-    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
-    for (const n of this.npcs.values()) { const wide = n.n.who in { turnstile: 1, operator: 1, backlog: 1 } ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
+    for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.shut?.(x + a, z + b, this.g.flags) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
+    for (const n of this.npcs.values()) { const wide = n.n.who in BIG ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
     return true;
   }
 
@@ -146,7 +150,7 @@ export class Field {
       this.stepT += d;
       const kind = this.map.danger(this.pos.x, this.pos.z, this.g.flags);
       if (kind && (this.toFight -= d) < 0) { this.reset(); this.on.fight(kind); }
-      for (const e of this.map.exits) if (this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
+      for (const e of this.map.exits) if ((!e.need || (this.face === e.need && z < -0.1)) && this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
     }
     this.pos.y = this.map.height(this.pos.x, this.pos.z);
     this.line(going);
@@ -185,7 +189,7 @@ export class Field {
   }
   private people(dt: number): void {
     for (const p of this.npcs.values()) {
-      if (this.still && !p.n.awake) continue;
+      if (this.still && !this.up(p.n)) continue;
       if ('idle0' in p.s.sheet.names && !('s0' in p.s.sheet.names)) { p.s.set(Math.sin(this.blink * 2) > 0 ? 'idle0' : 'idle1'); continue; }
       if (!p.n.wander || !this.free || p.busy) continue;
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
@@ -201,7 +205,7 @@ export class Field {
   /** Turns to look at you. */
   turn(id: string): void {
     const p = this.npcs.get(id);
-    if (!p || !('s0' in p.s.sheet.names) || (this.still && !p.n.awake)) return;
+    if (!p || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
     const dx = this.pos.x - p.x, dz = this.pos.z - p.z, side = Math.abs(dx) > Math.abs(dz);
     p.s.set(`${side ? 'e' : dz > 0 ? 's' : 'n'}0`, side && dx < 0);
   }
@@ -209,8 +213,8 @@ export class Field {
     const d = { s: [0, 1], n: [0, -1], e: [1, 0], w: [-1, 0] }[this.face], x = this.pos.x + d[0] * 0.8, z = this.pos.z + d[1] * 0.8;
     let best = 1.35;
     this.near = null;
-    for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in { turnstile: 1, operator: 1, backlog: 1 } ? 2.2 : p.n.who === 'dot' ? 1.2 : 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
-    for (const t of this.map.things) if (t.id && t.kind !== 'stall' && !(t.kind === 'chest' && this.g.flags[t.id])) { const q = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z) - (t.kind === 'hauler' ? 1.9 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
+    for (const p of this.npcs.values()) { const q = Math.hypot(p.x - x, p.z - z) - (p.n.who in BIG ? 2.2 : p.n.who === 'dot' ? 1.2 : p.n.over ?? 0); if (q < best) { best = q; this.near = { kind: 'npc', npc: p.n }; } }
+    for (const t of this.map.things) if (t.id && (!t.when || t.when(this.g.flags)) && t.kind !== 'stall' && !(t.kind === 'chest' && this.g.flags[t.id])) { const [a, b] = middle(t), q = (t.kind === 'hauler' ? Math.hypot(a - x, b - z) - 1.9 : Math.hypot(Math.max(0, Math.abs(a - x) - (a - t.x - 0.5)), b - z)) + (t.kind === 'door' ? 0.35 : 0); if (q < best) { best = q; this.near = { kind: 'thing', id: t.id, what: t.kind }; } }
   }
   private point(): void {
     const n = this.near, show = !!n && this.free;
@@ -219,7 +223,7 @@ export class Field {
     const at = n.kind === 'npc' ? this.npcs.get(n.npc.id)!.s : this.world.sprites.get(n.id), v = at ? at.pos.clone() : new THREE.Vector3(this.pos.x, this.pos.y, this.pos.z);
     v.y += (at?.height ?? 1.6) * (n.kind === 'npc' ? 1 : 0.8) + 0.25; v.project(this.cam);
     this.prompt.style.left = `${(v.x * 0.5 + 0.5) * innerWidth}px`; this.prompt.style.top = `${(0.5 - v.y * 0.5) * innerHeight}px`;
-    this.prompt.innerHTML = `<i>●</i> ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'sign' ? 'READ' : 'LOOK'}`;
+    this.prompt.innerHTML = `<i>●</i> ${n.kind === 'npc' ? 'TALK' : n.what === 'chest' ? 'OPEN' : n.what === 'fire' ? 'SIT' : n.what === 'hauler' ? 'DRIVE' : n.what === 'sign' ? 'READ' : n.what === 'door' ? 'KNOCK' : n.what === 'bed' ? 'LIE DOWN' : n.what === 'honesty' ? 'SHOP' : 'LOOK'}`;
   }
   open(id: string): void { this.world.sprites.get(id)?.set('chest1'); noise('door', 1.5); }
   hide(): void { this.prompt.style.display = 'none'; }

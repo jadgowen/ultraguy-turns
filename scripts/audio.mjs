@@ -29,6 +29,8 @@ const MUSIC = {
   boss: ['Boss battle theme. Relentless and dramatic, minor key, pounding timpani and drum kit, aggressive low brass, racing violins, electric guitar and pipe organ stabs, very fast', 80],
   finalboss: ['Final battle theme. Emotional and epic rather than evil, a sad childlike music-box melody swept up into full orchestra, piano, rock drums and soaring strings, fast, heartbreaking and determined', 100],
   tender: ['Tender story scene theme. Bittersweet and kind, solo piano with warm strings and a little music box, friends talking quietly by a fire, slow', 80],
+  nearly: ['Tiny mill hamlet in the woods theme. Warm, sleepy and sweet, a lullaby waltz for clarinet, soft accordion, plucked mandolin and hammered dulcimer, slow turning like a water wheel', 70],
+  ruin: ['Ancient overgrown stone gate theme. Solemn, patient and grand, slow steady march of low strings and timpani, a lone oboe melody, distant choir-like synth pads, nine hundred years of waiting, minor key', 70],
   ending: ['Ending credits theme. Joyful, warm and tearful, the whole journey remembered, acoustic guitar and flute growing into full orchestra with a big singing melody, medium tempo', 100],
   won: ['Victory theme after a battle. Begins at once with a short bright triumphant brass fanfare, then settles into a bouncy, cheerful, swaggering little groove with trumpet and strings', 24],
 };
@@ -40,7 +42,7 @@ const JINGLES = {
 };
 const FX = 'Sound effect from a classic 1990s Japanese role-playing game, polished, clean, punchy, no music, no voice';
 const NOISES = {
-  select: ['menu cursor blip, one short soft bright tick', 0.5], hurt: ['a hero takes a heavy body blow, deep low punchy thud with a gritty crunch, loud', 0.6], rpgHit: ['weapon hit landing on a monster, crisp smack', 0.5], weakHit: ['critical hit on a monster, huge crunchy slash and impact with sparkle', 0.8],
+  hurt: ['a hero takes a heavy body blow, deep low punchy thud with a gritty crunch, loud', 0.6], rpgHit: ['weapon hit landing on a monster, crisp smack', 0.5], weakHit: ['critical hit on a monster, huge crunchy slash and impact with sparkle', 0.8],
   rpgSpell: ['magic being cast, rising shimmering swirl', 1], shoot: ['small arm cannon shot, tight punchy energy pop', 0.5], chargeShot: ['large energy cannon releasing a charged beam, deep boom and sizzle', 1.1], zap: ['lightning spell strike, sharp electric crack', 0.7],
   flame: ['fire spell, roaring burst of flame', 1], freeze: ['ice spell, crystals forming and shattering, glassy', 1], quake: ['earth spell, deep ground slam and rumbling rocks', 1.2], explode: ['big explosion, deep boom with debris', 1.3],
   enemyDie: ['defeated monster dissolving away, soft airy disintegrating shimmer falling in pitch', 0.9], die: ['party member falls in battle, low thump and descending sad tone', 1], pickup: ['small item found, quick bright two-note sparkle', 0.6], door: ['heavy wooden door opening and closing, clunk', 0.8],
@@ -51,9 +53,23 @@ const NOISES = {
   push: ['huge perfect parry, loud heavy ringing sword clash with a powerful bass impact and a long bright metallic shimmer', 1], dodge: ['quick nimble sidestep, soft airy swish and a light foot tap', 0.5], perfect: ['perfect timing chime, one bright high sparkling ding', 0.6],
 };
 
+/** The ones you hear all day: a soft knock on a wooden bar, worked out here instead of asked for, so there's nothing sharp in it.
+ *  [Hz, when it starts (s), how loud, how long it rings (s)] */
+const KNOCKS = { move: [[349, 0, 0.5, 0.03]], select: [[349, 0, 0.5, 0.045], [523, 0.055, 0.5, 0.07]], undo: [[349, 0, 0.45, 0.04], [262, 0.055, 0.5, 0.06]] };
+function knock(notes) {
+  const R = 44100, n = Math.round(R * (Math.max(...notes.map(([, t, , d]) => t + d * 6)) + 0.02)), wav = Buffer.alloc(44 + n * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(R, 24); wav.writeUInt32LE(R * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (const [hz, at, k, d] of notes) { const t = i / R - at; if (t < 0) continue; const up = t < 0.006 ? 0.5 - 0.5 * Math.cos((t / 0.006) * Math.PI) : 1; v += up * k * (Math.sin(6.2832 * hz * t) * Math.exp(-t / d) + 0.12 * Math.sin(6.2832 * hz * 3 * t) * Math.exp(-t / (d * 0.3))); }
+    wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32000), 44 + i * 2);
+  }
+  return wav;
+}
+
 const args = process.argv.slice(2), only = args.filter((a) => !a.startsWith('--')), ready = args.includes('--ready');
 const file = `${homedir()}/.elevenlabs_api_key`, key = process.env.ELEVENLABS_API_KEY || (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
-if (!key && !ready) { console.error('Set ELEVENLABS_API_KEY, or put it in ~/.elevenlabs_api_key.'); process.exit(1); }
+if (!key && !ready && !only.every((n) => n in KNOCKS)) { console.error('Set ELEVENLABS_API_KEY, or put it in ~/.elevenlabs_api_key.'); process.exit(1); }
 mkdirSync(RAW, { recursive: true }); mkdirSync(OUT, { recursive: true });
 
 async function post(path, body) {
@@ -89,6 +105,7 @@ const jobs = [
   ...Object.entries(MUSIC).map(([n, [what, s]]) => ({ n, f: `music_${n}`, make: () => post('/music', { prompt: `${what}. ${STYLE}.`, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v1' }), fix: n === 'won' ? (a, b) => once(a, b, -16) : loop })),
   ...Object.entries(JINGLES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/music', { prompt: what, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v1' }), fix: (a, b) => once(a, b, -15) })),
   ...Object.entries(NOISES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/sound-generation', { text: `${what}. ${FX}`, duration_seconds: s, prompt_influence: 0.6 }), fix: noise })),
+  ...Object.entries(KNOCKS).map(([n, notes]) => ({ n, f: `sfx_${n}`, make: () => knock(notes), fix: (a, b) => ff('-i', a, '-ac', '1', '-b:a', '96k', b) })),
 ].filter((j) => (only.length ? only.includes(j.n) : ready || !existsSync(`${RAW}${j.f}.mp3`) || !existsSync(`${OUT}${j.f}.mp3`)));
 let bad = 0;
 async function work() {

@@ -24,25 +24,43 @@ export interface Voice { name: string; pitch: number; art?: () => HTMLCanvasElem
 export type Line = readonly [who: string, text: string];
 export const VOICES: Record<string, Voice> = {};
 
+/** The one window everybody talks in. It stays up till nobody's got anything else to say, so it only opens the once. */
+let talk: HTMLElement | null = null, shutting = 0;
+/** How long a letter takes (ms). Nought's all of it, straight away. */
+const SPEEDS = [['NORMAL', 22], ['QUICK', 9], ['ALL AT ONCE', 0]] as const;
+let speed = Math.max(0, SPEEDS.findIndex(([n]) => n === localStorage.getItem('ug-turns-text')));
+export const speedName = (): string => SPEEDS[speed][0];
+export function nextSpeed(): void { speed = (speed + 1) % SPEEDS.length; localStorage.setItem('ug-turns-text', speedName()); }
+
 export async function say(lines: readonly Line[]): Promise<void> {
   for (const [who, text] of lines) {
-    const v = VOICES[who], w = el(`win talk ${v?.cls ?? ''}`);
+    clearTimeout(shutting);
+    const v = VOICES[who], w = talk?.isConnected ? talk : (talk = el(''));
+    w.className = `win talk ${v?.cls ?? ''}`;
+    w.replaceChildren();
     if (v?.art) { const f = document.createElement('div'); f.className = 'face'; f.append(v.art()); w.append(f); }
-    const d = document.createElement('div'), p = document.createElement('p');
-    if (v) { const b = document.createElement('b'); b.textContent = v.name; d.append(b); }
-    d.append(p); w.append(d);
+    // All of it's there from the start, so the window's the right size, and it only has to be seen
+    const d = document.createElement('div'), p = document.createElement('p'), seen = document.createElement('span'), rest = document.createElement('span');
+    rest.className = 'yet'; rest.textContent = text;
+    if (v?.name) { const b = document.createElement('b'); b.textContent = v.name; d.append(b); }
+    p.append(seen, rest); d.append(p); w.append(d);
     await new Promise<void>((done) => {
       let n = 0;
-      const t = setInterval(() => { n++; p.textContent = text.slice(0, n); if (v && /\w/.test(text[n - 1] ?? '') && n % 2) blip(v.pitch); if (n >= text.length) full(); }, 22);
-      const full = () => { clearInterval(t); n = text.length; p.textContent = text; if (!w.querySelector('.more')) el('more', '▼', w); };
-      const go = () => { if (n < text.length) full(); else { off(); w.remove(); noise('select', 1.2, 0.4); done(); } };
+      const ms = SPEEDS[speed][1], show = () => { seen.textContent = text.slice(0, n); rest.textContent = text.slice(n); };
+      const t = setInterval(() => { n++; show(); if (v && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n >= text.length) full(); }, ms || 1);
+      const full = () => { clearInterval(t); n = text.length; show(); if (!w.querySelector('.more')) el('more', '▼', w); };
+      const go = () => { if (n < text.length) full(); else { off(); w.removeEventListener('pointerdown', go); noise('move', 0.9, 0.5); done(); } };
       const off = listen((b) => { if (b === 'ok' || b === 'back') go(); });
       w.addEventListener('pointerdown', go);
+      if (!ms) full();
     });
   }
+  // (Whoever's next might be about to start)
+  const w = talk;
+  shutting = window.setTimeout(() => { w?.remove(); if (talk === w) talk = null; }, 0);
 }
 
-export interface Option { text: string; side?: string; no?: boolean; cls?: string }
+export interface Option { text: string; side?: string; no?: boolean; cls?: string; /** This instead of words. */ el?: HTMLElement }
 /** Up, down and pick one: -1 if you back out. `moved` hears what you're pointing at. */
 export function choose(into: HTMLElement, options: readonly Option[], o: { at?: number; moved?: (i: number) => void; back?: boolean; other?: (b: 'left' | 'right' | 'less' | 'more', i: number) => boolean | void } = {}): Promise<number> {
   const m = el('menu', '', into);
@@ -51,7 +69,7 @@ export function choose(into: HTMLElement, options: readonly Option[], o: { at?: 
     const btns = options.map((x, i) => {
       const b = document.createElement('button');
       b.className = `${x.no ? 'no' : ''} ${x.cls ?? ''}`;
-      b.append(x.text);
+      b.append(x.el ?? x.text);
       if (x.side !== undefined) { const s = document.createElement('small'); s.textContent = x.side; b.append(s); }
       b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && at !== i) to(i); });
       b.addEventListener('click', () => { if (at !== i) to(i); pick(); });
@@ -59,12 +77,12 @@ export function choose(into: HTMLElement, options: readonly Option[], o: { at?: 
       return b;
     });
     const show = () => { btns.forEach((b, i) => b.classList.toggle('on', i === at)); btns[at]?.scrollIntoView({ block: 'nearest' }); o.moved?.(at); };
-    const to = (i: number) => { at = (i + options.length) % options.length; noise('select', 1, 0.35); show(); };
+    const to = (i: number) => { at = (i + options.length) % options.length; noise('move', 1, 0.8); show(); };
     const end = (i: number) => { off(); m.remove(); done(i); };
-    const pick = () => { if (options[at].no) { noise('deflect', 0.8, 0.4); return; } noise('select', 1.35, 0.6); end(at); };
+    const pick = () => { if (options[at].no) { noise('deflect', 0.8, 0.4); return; } noise('select'); end(at); };
     const off = listen((b) => {
       if (b === 'up') to(at - 1); else if (b === 'down') to(at + 1); else if (b === 'ok') pick();
-      else if ((b === 'back' || b === 'menu') && o.back !== false) { noise('select', 0.7, 0.4); end(-1); }
+      else if ((b === 'back' || b === 'menu') && o.back !== false) { noise('undo'); end(-1); }
       else if (b === 'left' || b === 'right' || b === 'less' || b === 'more') { if (o.other?.(b, at)) end(at); }
     });
     show();

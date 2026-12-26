@@ -1,6 +1,8 @@
 // For trying it out: plays the running game through its own keys. In the console: await import("/tests/walk.js"), then walk(x, z).
 const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, on = new Set();
 const key = (b, d) => { if (d === on.has(b)) return; d ? on.add(b) : on.delete(b); dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: K[b] })); };
+// (Clicking away lets go of everything)
+addEventListener('blur', () => on.clear());
 const stop = () => ['up', 'down', 'left', 'right'].forEach((b) => key(b, false));
 const zz = window.zz = (ms) => new Promise((r) => setTimeout(r, ms));
 while (!window.ug || !document.querySelector('.title .pick button, .pick button') && !ug.field?.free && !ug.fight) await zz(100);
@@ -26,10 +28,10 @@ setInterval(() => { if (!window.ug || window.hold) return;
 }, 150);
 const route = (f, x, z, near) => {
   const m = f.map, id = (a, b) => b * m.w + a, sx = Math.floor(f.pos.x), sz = Math.floor(f.pos.z), from = new Map([[id(sx, sz), -1]]), q = [[sx, sz]];
-  const blocked = (a, b) => [...f.npcs.values()].some((p) => Math.hypot(p.x - a - 0.5, p.z - b - 0.5) < (p.n.who === 'turnstile' ? 2.8 : 1));
+  const blocked = (a, b) => [...f.npcs.values()].some((p) => Math.hypot(p.x - a - 0.5, p.z - b - 0.5) < (['turnstile', 'grind'].includes(p.n.who) ? 2.8 : 1));
   while (q.length) { const [a, b] = q.shift();
     if (Math.hypot(a + 0.5 - x, b + 0.5 - z) <= near) { const out = []; let i = id(a, b); while (i !== -1) { out.unshift([(i % m.w) + 0.5, Math.floor(i / m.w) + 0.5]); i = from.get(i); } if (out.length > 1) out.shift(); return out; }
-    for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = a + c, v = b + d, t = m.at(u, v); if (!t || t.solid || from.has(id(u, v)) || blocked(u, v) || Math.abs(m.height(u + .5, v + .5) - m.height(a + .5, b + .5)) > 0.6) continue; from.set(id(u, v), id(a, b)); q.push([u, v]); } }
+    for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = a + c, v = b + d, t = m.at(u, v); if (!t || t.solid || m.shut?.(u + .5, v + .5, ug.g.flags) || from.has(id(u, v)) || blocked(u, v) || Math.abs(m.height(u + .5, v + .5) - m.height(a + .5, b + .5)) > 0.6) continue; from.set(id(u, v), id(a, b)); q.push([u, v]); } }
   return null; };
 window.walk = async (x, z, near = 0.8) => { const map = ug.field.map.id, t0 = performance.now(); let way = null;
   while (performance.now() - t0 < 150000) { const f = ug.field;

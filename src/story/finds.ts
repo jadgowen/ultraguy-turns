@@ -1,0 +1,72 @@
+// What's in the pots. (And the shelves, and the pockets.) Everybody's stopped, so there's nobody to ask.
+import type { Chapter } from './cue';
+
+export const FINDS: NonNullable<Chapter['finds']> = {
+  // Out and about in HALFWAY
+  h_barrel: { look: 'A barrel, by the INN door. Somebody keeps their buns in it.', bag: { bun: 1 }, again: 'A barrel. It smells of buns.' },
+  h_barrel2: { look: 'RIVET’s rain barrel. There’s a spanner at the bottom, and it’s staying there.', bolts: 8, again: 'He can see himself in it. He isn’t moving, either. Oh. No, there he goes.' },
+  h_crate: { look: 'One of DOT’s crates. ORANGES, it says, and for once it’s telling the truth.', bag: { orange: 1 }, again: 'He’s left her a bolt. It seemed right.' },
+  h_pot: { look: 'A flowerpot, on the MAYOR’s step. There’s a spare key under it. It’s for a different house.', bolts: 5, again: 'The key’s for a different house. It might be for a different town.' },
+  h_pot2: { look: 'DOT’s back step. She keeps her mints in a flowerpot, so nobody’ll look.', bag: { mint: 1 }, again: 'Just the flowerpot, now.' },
+  // The INN
+  inn_dresser: { look: 'The good plates. There’s a pot of tea behind them, with a cosy look about it.', bag: { urn: 1 }, again: 'The good plates. They’re for if anybody comes.' },
+  inn_hearth: { look: 'The fire’s stopped, half way up the chimney. You could pick a bit off, like a toffee apple.' },
+  inn_clock: { look: 'Four minutes past five. It would be, wouldn’t it.' },
+  inn_counter: { look: 'The book’s open. ROOM 1: JUNE. ROOM 2: KEPT FOR APRIL. SHE ALWAYS COMES FIRST. SHE HASN’T YET.' },
+  inn_pot: { look: 'Somebody’s emptied their pockets into this, and gone up to bed.', bolts: 12, again: 'Pocket fluff.' },
+  inn_pot2: { look: 'An umbrella pot. No umbrellas. One bun.', bag: { bun: 1 }, again: 'No umbrellas. No bun.' },
+  inn_table: { look: 'Dominoes. It’s been JUNE’s go since Tuesday.' },
+  inn_sack: { look: 'Potatoes, mostly. One of them’s an orange that’s fallen in with the wrong crowd.', bag: { orange: 1 }, again: 'Potatoes.' },
+  // The MAYOR's
+  m_tomes: { look: 'TOMES. “SPEECHES I HAVE GIVEN”, volumes one to nine. There’s a mint, keeping the place in volume four.', bag: { mint: 1 }, again: 'Volume four goes on a bit. Now he’ll never know where he’d got to.' },
+  m_table: { look: 'A TABLE. It begins with a T. It isn’t in the table.' },
+  m_trunk: { look: 'A TRUNK. It’s full of leaflets. HOLDING-ON-SEA: WISH YOU WERE HERE. They’re all from the same person, and he’s kept every one.', bolts: 15, again: '“Ring me when you get this. Love, your sister.” That’s what they all say.' },
+  m_trousers: { look: 'TROUSERS. Eleven pairs. There’s some change in the ones for Sundays.', bolts: 10, again: 'He puts the trousers back how they were. As if anybody’d know.' },
+  m_trophies: { look: 'TROPHIES. BEST MAYOR, nineteen years running. Under it, very small: ONLY MAYOR.' },
+  m_teapot: { look: 'It’s a TEAPOT. A big one. There’s no key, but there’s a currant bun, which is a strange place for it.', bag: { bun: 1 }, again: 'A teapot, with crumbs.' },
+  m_tulip: { look: 'A TULIP. He looks right down inside it. Just tulip.' },
+  // RIVET's
+  w_press: { look: 'A cabinet of little drawers. FUSES. FUSES (BIG). THINGS THAT LOOK LIKE FUSES.', bag: { fuse: 1 }, again: 'He’s not taking a thing that only looks like a fuse.' },
+  w_shelf: { look: 'Behind the paint tins there’s a parcel, done up in string. There’s a label: FOR U.G. DON’T TELL HIM.', gear: 'sight', again: 'He’s put the string back. She’ll know. She always knows.' },
+  w_stove: { look: 'The kettle’s just come to the boil. It’s been just coming to the boil for days.' },
+  w_trunk: { look: 'CLEAN OVERALLS (FOR BEST). They’ve still got the shop’s pins in. He’ll take them to her. She’ll say what for.', gear: 'overalls', again: 'Three more pairs. All of them for best.' },
+  w_crate: { look: 'EMERGENCY CRISPS. This is one.', bag: { crisps: 1 }, again: 'She’s written EMERGENCY on everything, in here.' },
+  w_jar: { look: 'A jar of BOLTS (ODD). He counts them. She’s right.', bolts: 25, again: 'The jar’s even. It looks wrong, now.' },
+  w_box: { look: 'A box marked SPARES. There’s nothing in it but a cushion, and a very small blanket, and a bulb somebody’s drawn a face on.', again: 'It’s where PIP used to live, before anybody knew it was PIP.' },
+  w_bed: { look: 'RIVET’s bed. It’s made. It’s got a gearbox in it.' },
+  // PERCY's
+  s_river: { look: 'The river, up to about half way. After that there’s just a pencil line, where he thinks it goes.' },
+  s_door: { look: 'It’s the doorway over the road. There’s somebody stood in it, only pencilled in. A head. Two hands.', again: 'On the back, he’s put: “KEEPS TURNING UP. I DON’T PUT IT THERE. NOBODY’S IN THAT DOORWAY WHEN I LOOK.”' },
+  s_orange: { look: 'It’s ULTRAGUY, stood on the bridge. It’s nice. He’s got the boots right.', again: 'On the back: “FIRST DAY WE SAW HIM. DIDN’T SKETCH IT OUT. HE WAS JUST THERE, ALREADY INKED IN.”' },
+  s_jar: { look: 'A jar of brushes, in water. One of them’s a stick of rock. MINT, near enough.', bag: { mint: 1 }, again: 'Brushes.' },
+  s_jar2: { look: 'BLUE, it says. It’s empty. He’s always out of blue.' },
+  s_cupboard: { look: 'Forty-one pictures of the same bridge. Behind the last one there’s his savings.', bolts: 18, again: 'He counts the pictures again. It’s forty-two. No. No, it’s forty-one.' },
+  s_pot: { look: 'A bowl of fruit, for painting. He takes the one at the back. You can’t see that one from the easel.', bag: { orange: 1 }, again: 'If he takes another, PERCY’ll have to start again.' },
+  s_bed: { look: 'There’s a wet painting on it. So that’s where he puts them. He must sleep standing up.' },
+  // NEARLY
+  y_sack: { look: 'Flour. And, a long way down, eleven bolts, in a sock.', bolts: 11, again: 'He’s got flour up to the elbow, and nothing else.' },
+  y_barrel: { look: 'The barrel by the mill’s got buns in the top and rain in the bottom. He has one off the top.', bag: { bun: 2 }, again: 'It’s mostly rain from here down.' },
+  y_pot: { look: 'NAN keeps a mint under every flowerpot. This is the only flowerpot.', bag: { mint: 1 }, again: 'Just the pot.' },
+  l_press: { look: 'HOB’s cupboard. A rolling pin, a mouse trap, and a pot of tea with a note on: HOB’S. THIS MEANS YOU, HOB.', bag: { urn: 1 }, again: 'The mouse trap’s got a tiny little ticket in it.' },
+  l_shelf: { look: 'Loaves, in rows. MONDAY. MONDAY. MONDAY. TUES', bag: { bun: 2 }, again: 'The rest of them are only MONDAY’s.' },
+  l_sack: { look: 'PLAIN. He has a feel about in it anyway.', bolts: 9, again: 'Plain.' },
+  l_sack2: { look: 'SELF-RAISING. It hasn’t.' },
+  l_barrel: { look: 'It’s a barrel of oranges, for the marmalade. Nobody’d miss a couple.', bag: { orange: 2 }, again: 'HOB would. He’s chalked how many on the lid.' },
+  l_table: { look: 'A sandwich, with one bite out of it, and a list. GRIND. SIFT. BAG. GRIND. SIFT. BAG. SUNDAY: NAN PICKS.' },
+  l_jar: { look: 'A jar of yeast. It’s the only thing in the place that’s trying to get out.' },
+  k_sack: { look: 'Something’s been at this sack. It’s left the crusts.', bag: { bun: 1 }, again: 'Only sack.' },
+  k_barrel: { look: 'Somebody’s emergency crisps. It’s good to know it’s not just RIVET.', bag: { crisps: 1 }, again: 'An empty barrel.' },
+  k_shelf: { look: 'Jam, in jars, back to before there was jam. There’s a tin whistle in with the rhubarb.', gear: 'whistle', again: 'RHUBARB. RHUBARB. RHUBARB.' },
+  k_shelf2: { look: 'Weights, for the scales. ONE. TWO. FIVE. A FEW.', bolts: 20, again: 'He puts A FEW back where it goes.' },
+  k_pot: { look: 'A pot of grease, for the wheel, and a fuse stuck in it.', bag: { fuse: 1 }, again: 'Grease.' },
+  n_hearth: { look: 'Two chairs’ worth of warm. The soot’s got a face in it, if you squint. Everything’s got a face in it, if you squint.' },
+  n_dresser: { look: 'A photograph: HOB and NAN, on a bench. On the back: NEARLY, SUNDAY. There’s a whole drawer of them. Forty years. It’s the same bench.', bolts: 14, again: 'In every one of them, she’s laughing at something he’s just said.' },
+  n_basket: { look: 'NAN’s knitting. There’s one been done for ages. It’s got a U on the front. She must’ve seen him go by, some time.', gear: 'jumper', again: 'Six left socks. She does all the lefts first, and then all the rights.' },
+  n_table: { look: 'There’s a tea cosy, and nothing under it. It’s orange. It’s exactly the size of somebody.', gear: 'cosy', again: 'A table, a bit colder than it was.' },
+  n_jar: { look: 'Humbugs. He only takes the one. He takes two.', bag: { mint: 2 }, again: 'He’s put the lid back on. It’s for the best.' },
+  // THE REST OF THE WAY
+  d_crate: { look: 'It’s RIVET’s. She’s left it by the fire so she’d not have to carry it. She’s going to want this.', gear: 'mallet', bag: { bun: 1 }, again: 'An empty crate. EMERGENCY CRATE, it says.' },
+  // THE ALLOTMENTS
+  p_barrel: { look: 'A water butt. Something’s been fishing in it, and hasn’t caught anything.', bolts: 16, again: 'Nothing’s biting.' },
+  p_pot: { look: 'Mint. It’s actual mint. It’s got everywhere.', bag: { mint: 2 }, again: 'Leave it a day or two. It’ll be back.' },
+};

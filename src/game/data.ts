@@ -109,8 +109,20 @@ const S = {
   stamp: { name: 'NOT VALID', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1, shove: 1.6, back: 560 },
   hold: { name: 'HOLDS UP A HAND', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'revolve', weight: 0.9 },
   revolve: { name: 'REVOLVE', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 1.9, weight: 1.2, back: 1300 },
-  // Three at once. (Nobody does it yet: ?fight=turnstile&in=ruin&move=triple, to try it)
+  // Three at once, for when it's half way down
   triple: { name: 'ADMIT THREE', text: '', aim: 'foe', look: 'arm', cost: 0, by: 'atk', power: 0.55, weight: 1.2, back: 900, beats: [520, 380] },
+  // Under the mill
+  nibble: { name: 'NIBBLES, AND THEN NIBBLES', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.6, back: 620, beats: [540] },
+  flour: { name: 'FLOUR EVERYWHERE', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.9, back: 850 },
+  same: { name: 'SAME AGAIN', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.1, back: 900 },
+  comes: { name: 'COMES ROUND AGAIN', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'overover', weight: 0.9 },
+  overover: { name: 'OVER, AND OVER, AND OVER', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.75, weight: 1.2, back: 1100, beats: [560, 560] },
+  // The allotments
+  cast: { name: 'CASTS HIS LINE', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'atk', power: 0.95, shove: 0.8, back: 760 },
+  rod: { name: 'SWINGS THE ROD ROUND', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.35, weight: 1.2, back: 1050 },
+  // Neither of them'll go second
+  afterme: { name: '“AFTER ME!”', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.75, weight: 1.05, back: 640, beats: [460] },
+  noafter: { name: '“NO, AFTER ME!”', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.6, weight: 1.2, back: 760, beats: [680, 380] },
   // TWO: the line
   peck: { name: 'PECKS', text: '', aim: 'foe', look: 'peck', cost: 0, by: 'atk', power: 0.95 },
   swoop: { name: 'HAS YOUR CHIPS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.4, weight: 1.2 },
@@ -156,17 +168,20 @@ export const SKILLS: Record<SkillId, Skill> = S;
 export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock'] as const;
 export type HeroId = (typeof HERO_IDS)[number];
 export interface Stats { hp: number; en: number; atk: number; mag: number; def: number; spd: number }
-export interface HeroDef { name: string; job: string; base: Stats; grow: Stats; fight: SkillId; learns: readonly (readonly [number, SkillId])[]; colour: string }
+export interface HeroDef { name: string; about: string; job: string; base: Stats; grow: Stats; fight: SkillId; learns: readonly (readonly [number, SkillId])[]; colour: string }
 export const HEROES: Record<HeroId, HeroDef> = {
-  ultraguy: { name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [2, 'flame'], [4, 'frost'], [6, 'quake'], [10, 'ring'], [14, 'saw'], [19, 'ultra']] },
-  rivet: { name: 'RIVET', job: 'Fixes things', colour: '#4ab8a8', base: { hp: 74, en: 16, atk: 12, mag: 9, def: 9, spd: 8 }, grow: { hp: 10, en: 3, atk: 1.7, mag: 1.3, def: 1.4, spd: 0.3 }, fight: 'spanner', learns: [[1, 'look'], [1, 'patch'], [5, 'turret'], [7, 'oil'], [11, 'torch'], [15, 'boiler'], [18, 'wallop']] },
-  pip: { name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [3, 'bwee'], [5, 'barrier'], [6, 'jump'], [8, 'storm'], [16, 'mend']] },
-  cull: { name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw']] },
-  tock: { name: 'TOCK', job: 'Nearly there', colour: '#f0c050', base: { hp: 56, en: 24, atk: 11, mag: 12, def: 7, spd: 11 }, grow: { hp: 7.5, en: 3.6, atk: 1.7, mag: 1.7, def: 1, spd: 0.45 }, fight: 'toll', learns: [[1, 'hangon'], [1, 'frostbite'], [12, 'catchup'], [15, 'again'], [18, 'strike']] },
+  ultraguy: { about: 'Doesn’t say much. Turns up, though. Nobody can remember him not being there, and he can’t remember being anywhere else.', name: 'ULTRAGUY', job: 'Hits things', colour: '#f28c28', base: { hp: 64, en: 18, atk: 13, mag: 8, def: 7, spd: 10 }, grow: { hp: 9, en: 3, atk: 2, mag: 1, def: 1, spd: 0.4 }, fight: 'shoot', learns: [[1, 'charge'], [2, 'flame'], [4, 'frost'], [6, 'quake'], [10, 'ring'], [14, 'saw'], [19, 'ultra']] },
+  rivet: { about: 'Mends things, mostly things you’d have thrown away. Taught herself on a pier. Always has a flask, and never has the time.', name: 'RIVET', job: 'Fixes things', colour: '#4ab8a8', base: { hp: 74, en: 16, atk: 12, mag: 9, def: 9, spd: 8 }, grow: { hp: 10, en: 3, atk: 1.7, mag: 1.3, def: 1.4, spd: 0.3 }, fight: 'spanner', learns: [[1, 'look'], [1, 'patch'], [5, 'turret'], [7, 'oil'], [11, 'torch'], [15, 'boiler'], [18, 'wallop']] },
+  pip: { about: 'Says bwee, and means it. RIVET found it in a box marked SPARES. It has never been spare since.', name: 'PIP', job: 'Bwee', colour: '#7af0c0', base: { hp: 46, en: 28, atk: 7, mag: 12, def: 5, spd: 13 }, grow: { hp: 6, en: 4, atk: 0.8, mag: 1.9, def: 0.8, spd: 0.5 }, fight: 'zap', learns: [[1, 'repair'], [3, 'bwee'], [5, 'barrier'], [6, 'jump'], [8, 'storm'], [16, 'mend']] },
+  cull: { about: 'Used to take things out. Is putting them back. Would rather you didn’t mention it.', name: 'CULL', job: 'Sorry about before', colour: '#b0a0e8', base: { hp: 60, en: 26, atk: 11, mag: 14, def: 7, spd: 9 }, grow: { hp: 8, en: 4, atk: 1.4, mag: 2, def: 1, spd: 0.4 }, fight: 'snip', learns: [[1, 'crop'], [1, 'seen'], [9, 'delete'], [13, 'redraw']] },
+  tock: { about: 'Half of a station clock. The half that’s late. He’d explain, but it’d take him a minute.', name: 'TOCK', job: 'Nearly there', colour: '#f0c050', base: { hp: 56, en: 24, atk: 11, mag: 12, def: 7, spd: 11 }, grow: { hp: 7.5, en: 3.6, atk: 1.7, mag: 1.7, def: 1, spd: 0.45 }, fight: 'toll', learns: [[1, 'hangon'], [1, 'frostbite'], [12, 'catchup'], [15, 'again'], [18, 'strike']] },
 };
 
 export const ITEMS = {
   orange: { name: 'ORANGE', text: 'Mends one of you for 50.', price: 15, aim: 'ally', heal: 50 },
+  bun: { name: 'CURRANT BUN', text: 'Mends one of you for 25.', price: 7, aim: 'ally', heal: 25 },
+  urn: { name: 'POT OF TEA', text: 'Mends everybody for 40.', price: 45, aim: 'allies', heal: 40 },
+  mint: { name: 'MINT', text: 'Gives one of you back 7 EN. Bit of fluff on it.', price: 12, aim: 'ally', en: 7 },
   crisps: { name: 'CRISPS', text: 'Gives one of you back 15 EN.', price: 25, aim: 'ally', en: 15 },
   flask: { name: 'FLASK OF TEA', text: 'Mends one of you for 160. Still hot.', price: 60, aim: 'ally', heal: 160 },
   battery: { name: 'BATTERY', text: 'Gives one of you back 45 EN.', price: 80, aim: 'ally', en: 45 },
@@ -175,27 +190,48 @@ export const ITEMS = {
 export type ItemId = keyof typeof ITEMS;
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 
-/** Things you buy once, and keep. `ch`: which chapter's shop has them. */
-export const GEAR = {
-  barrel: { name: 'WIDER BARREL', text: 'ULTRAGUY: 4 more ATTACK.', price: 60, who: 'ultraguy', stat: 'atk', n: 4, ch: 1 },
-  boots: { name: 'STEEL TOECAPS', text: 'ULTRAGUY: 4 more DEFENCE.', price: 45, who: 'ultraguy', stat: 'def', n: 4, ch: 1 },
-  fin: { name: 'SPARE FIN', text: 'PIP: 3 more SPEED.', price: 70, who: 'pip', stat: 'spd', n: 3, ch: 1 },
-  spanner2: { name: 'THE GOOD SPANNER', text: 'RIVET: 6 more ATTACK.', price: 140, who: 'rivet', stat: 'atk', n: 6, ch: 2 },
-  mac: { name: 'YELLOW MAC', text: 'ULTRAGUY: 6 more DEFENCE. It suits him.', price: 130, who: 'ultraguy', stat: 'def', n: 6, ch: 2 },
-  bulb: { name: 'BRIGHTER BULB', text: 'PIP: 6 more MAGIC.', price: 150, who: 'pip', stat: 'mag', n: 6, ch: 2 },
-  pencil: { name: '2B PENCIL', text: 'CULL: 6 more MAGIC. Or not 2B.', price: 150, who: 'cull', stat: 'mag', n: 6, ch: 2 },
-  belt: { name: 'BIGGER BELT', text: 'RIVET: 8 more DEFENCE.', price: 240, who: 'rivet', stat: 'def', n: 8, ch: 3 },
-  coil: { name: 'SPARE COIL', text: 'ULTRAGUY: 9 more ATTACK.', price: 280, who: 'ultraguy', stat: 'atk', n: 9, ch: 3 },
-  scarf: { name: 'LONG SCARF', text: 'CULL: 8 more DEFENCE. IT IS WARM. I DID NOT KNOW.', price: 230, who: 'cull', stat: 'def', n: 8, ch: 3 },
-  hammer: { name: 'BIGGER HAMMER', text: 'TOCK: 8 more ATTACK.', price: 260, who: 'tock', stat: 'atk', n: 8, ch: 3 },
-  bubble: { name: 'BUBBLE WRAP', text: 'PIP: 10 more DEFENCE. It keeps popping it.', price: 380, who: 'pip', stat: 'def', n: 10, ch: 4 },
-  heart: { name: 'SPARE HEART', text: 'ULTRAGUY: 60 more life.', price: 420, who: 'ultraguy', stat: 'hp', n: 60, ch: 4 },
-  apron: { name: 'LEAD APRON', text: 'RIVET: 70 more life.', price: 400, who: 'rivet', stat: 'hp', n: 70, ch: 4 },
-  ink: { name: 'INDIA INK', text: 'CULL: 12 more MAGIC.', price: 440, who: 'cull', stat: 'mag', n: 12, ch: 4 },
-  spring: { name: 'NEW MAINSPRING', text: 'TOCK: 4 more SPEED. Nearly on time.', price: 430, who: 'tock', stat: 'spd', n: 4, ch: 4 },
-} as const satisfies Record<string, { name: string; text: string; price: number; who: HeroId; stat: keyof Stats; n: number; ch: number }>;
-export type GearId = keyof typeof GEAR;
-export const GEAR_IDS = Object.keys(GEAR) as GearId[];
+/** Where it goes on you: one of each. */
+export const SLOTS = { hands: 'IN HAND', body: 'WORN', extra: 'KEEPSAKE' } as const;
+export type Slot = keyof typeof SLOTS;
+export const SLOT_IDS = Object.keys(SLOTS) as Slot[];
+export const STAT_NAMES: Record<keyof Stats, string> = { hp: 'LIFE', en: 'ENERGY', atk: 'ATTACK', mag: 'MAGIC', def: 'DEFENCE', spd: 'SPEED' };
+export interface GearDef { name: string; text: string; who: HeroId | 'any'; slot: Slot; gives: Partial<Stats>; price: number; ch: number; /** Not in the shop: somebody's got to come across it. */ found?: boolean }
+const G = {
+  // ONE
+  sight: { name: 'BRASS SIGHT', text: 'She’d put a label on it. FOR U.G. DON’T TELL HIM.', who: 'ultraguy', slot: 'hands', gives: { atk: 2, spd: 1 }, price: 30, ch: 1, found: true },
+  barrel: { name: 'WIDER BARREL', text: 'More comes out.', who: 'ultraguy', slot: 'hands', gives: { atk: 4 }, price: 60, ch: 1 },
+  jumper: { name: 'NAN’S JUMPER', text: 'It’s got a U on the front. The G’s round the back. It ran out of front.', who: 'ultraguy', slot: 'body', gives: { hp: 14, def: 2 }, price: 40, ch: 1, found: true },
+  boots: { name: 'STEEL TOECAPS', text: 'For standing up to things.', who: 'ultraguy', slot: 'body', gives: { def: 4 }, price: 45, ch: 1 },
+  lights: { name: 'FAIRY LIGHTS', text: 'It’s plugged them into itself.', who: 'pip', slot: 'hands', gives: { mag: 3 }, price: 60, ch: 1, found: true },
+  cosy: { name: 'TEA COSY', text: 'It fits. It won’t take it off.', who: 'pip', slot: 'body', gives: { hp: 10, def: 2 }, price: 40, ch: 1, found: true },
+  fin: { name: 'SPARE FIN', text: 'In case of losing the other two.', who: 'pip', slot: 'extra', gives: { spd: 3 }, price: 70, ch: 1 },
+  mallet: { name: 'RUBBER MALLET', text: 'For things you’d like to still be friends with after.', who: 'rivet', slot: 'hands', gives: { atk: 2, spd: 1 }, price: 60, ch: 1, found: true },
+  overalls: { name: 'CLEAN OVERALLS', text: 'Nobody’s ever seen her in them.', who: 'rivet', slot: 'body', gives: { hp: 10, def: 2 }, price: 60, ch: 1, found: true },
+  button: { name: 'LUCKY BUTTON', text: 'It’s off something. It was lucky it didn’t get lost.', who: 'any', slot: 'extra', gives: { hp: 8 }, price: 25, ch: 1, found: true },
+  whistle: { name: 'TIN WHISTLE', text: 'Two of the holes work.', who: 'any', slot: 'extra', gives: { en: 6 }, price: 25, ch: 1, found: true },
+  marrow: { name: 'SECOND PRIZE', text: 'A rosette. It’s for a marrow.', who: 'any', slot: 'extra', gives: { atk: 2, mag: 2 }, price: 60, ch: 1, found: true },
+  // TWO
+  spanner2: { name: 'THE GOOD SPANNER', text: 'You’re not to borrow it.', price: 140, who: 'rivet', slot: 'hands', gives: { atk: 6 }, ch: 2 },
+  mac: { name: 'YELLOW MAC', text: 'It suits him.', price: 130, who: 'ultraguy', slot: 'body', gives: { def: 10 }, ch: 2 },
+  bulb: { name: 'BRIGHTER BULB', text: 'It’s had an idea.', price: 150, who: 'pip', slot: 'hands', gives: { mag: 6 }, ch: 2 },
+  pencil: { name: '2B PENCIL', text: 'Or not 2B.', price: 150, who: 'cull', slot: 'hands', gives: { mag: 6 }, ch: 2 },
+  // THREE
+  belt: { name: 'BIGGER BELT', text: 'It’s got a hook for the kettle.', price: 240, who: 'rivet', slot: 'body', gives: { def: 8 }, ch: 3 },
+  coil: { name: 'SPARE COIL', text: 'It hums when he does.', price: 280, who: 'ultraguy', slot: 'hands', gives: { atk: 13 }, ch: 3 },
+  scarf: { name: 'LONG SCARF', text: 'IT IS WARM. I DID NOT KNOW.', price: 230, who: 'cull', slot: 'body', gives: { def: 8 }, ch: 3 },
+  hammer: { name: 'BIGGER HAMMER', text: 'Same bong, only more of it.', price: 260, who: 'tock', slot: 'hands', gives: { atk: 8 }, ch: 3 },
+  // FOUR
+  bubble: { name: 'BUBBLE WRAP', text: 'It keeps popping it.', price: 380, who: 'pip', slot: 'body', gives: { def: 10 }, ch: 4 },
+  heart: { name: 'SPARE HEART', text: 'Always have two.', price: 420, who: 'ultraguy', slot: 'extra', gives: { hp: 60 }, ch: 4 },
+  apron: { name: 'LEAD APRON', text: 'She’s had it on under everything, this whole time.', price: 400, who: 'rivet', slot: 'extra', gives: { hp: 70 }, ch: 4 },
+  ink: { name: 'INDIA INK', text: 'IT DOES NOT RUB OUT. I HAVE CHECKED THAT I AM SURE.', price: 440, who: 'cull', slot: 'hands', gives: { mag: 18 }, ch: 4 },
+  spring: { name: 'NEW MAINSPRING', text: 'Nearly on time.', price: 430, who: 'tock', slot: 'extra', gives: { spd: 4 }, ch: 4 },
+} satisfies Record<string, GearDef>;
+export type GearId = keyof typeof G;
+export const GEAR: Record<GearId, GearDef> = G;
+export const GEAR_IDS = Object.keys(G) as GearId[];
+/** What it does for you, in words. */
+export const gearDoes = (id: GearId): string => (Object.entries(GEAR[id].gives) as [keyof Stats, number][]).map(([k, n]) => `${STAT_NAMES[k]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`).join(', ');
 
 export interface FoeDef {
   name: string;
@@ -225,13 +261,18 @@ export interface FoeDef {
 }
 const F = {
   // ONE: the wood
-  bud: { name: 'LATE BLOOMER', timed: true, stats: { hp: 26, atk: 13, mag: 8, def: 4, spd: 8 }, weak: ['fire', 'shot'], grip: 2, moves: [['bump', 6], ['spores', 1]], xp: 7, bolts: 6, drop: ['orange', 0.2] },
-  mossback: { name: 'MOSSBACK', timed: true, stats: { hp: 50, atk: 18, mag: 15, def: 9, spd: 6 }, weak: ['fire', 'spark'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 14, bolts: 9, drop: ['orange', 0.25] },
-  moth: { name: 'PAPER MOTH', timed: true, stats: { hp: 28, atk: 15, mag: 12, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 2]], xp: 9, bolts: 6, flies: true },
-  stump: { name: 'OLD GRUDGE', timed: true, stats: { hp: 66, atk: 21, mag: 12, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 3], ['root', 2]], xp: 19, bolts: 12, drop: ['crisps', 0.2] },
-  tout: { name: 'TICKET TOUT', timed: true, stats: { hp: 42, atk: 16, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 15, bolts: 20, drop: ['fuse', 0.12] },
-  headtout: { name: 'HEAD TOUT', timed: true, stats: { hp: 215, atk: 20, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 45, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
-  turnstile: { name: 'TURNSTILE', timed: true, stats: { hp: 680, atk: 36, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 4], ['stamp', 3], ['hold', 4]], xp: 160, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
+  bud: { name: 'LATE BLOOMER', timed: true, stats: { hp: 26, atk: 14, mag: 8, def: 4, spd: 8 }, weak: ['fire', 'shot'], grip: 2, moves: [['bump', 6], ['spores', 1]], xp: 4, bolts: 6, drop: ['bun', 0.25] },
+  mossback: { name: 'MOSSBACK', timed: true, stats: { hp: 56, atk: 20, mag: 15, def: 9, spd: 6 }, weak: ['fire', 'spark'], grip: 3, moves: [['bump', 5], ['spores', 3], ['tuck', 2]], xp: 8, bolts: 9, drop: ['orange', 0.25] },
+  moth: { name: 'PAPER MOTH', timed: true, stats: { hp: 28, atk: 16, mag: 12, def: 4, spd: 12 }, weak: ['fire', 'shot'], grip: 2, moves: [['flap', 6], ['dust', 2]], xp: 5, bolts: 6, flies: true },
+  stump: { name: 'OLD GRUDGE', timed: true, stats: { hp: 80, atk: 25, mag: 12, def: 8, spd: 7 }, weak: ['fire', 'cut'], grip: 3, moves: [['bump', 4], ['axe', 3], ['root', 2]], xp: 13, bolts: 12, drop: ['crisps', 0.2] },
+  weevil: { name: 'LESSER WEEVIL', timed: true, stats: { hp: 44, atk: 19, mag: 12, def: 7, spd: 10 }, weak: ['fire', 'clang'], grip: 2, moves: [['nibble', 5], ['bump', 3], ['tuck', 1]], xp: 8, bolts: 9, drop: ['bun', 0.25] },
+  gnome: { name: 'PATIENT GNOME', timed: true, stats: { hp: 110, atk: 34, mag: 16, def: 13, spd: 8 }, weak: ['clang', 'frost'], grip: 3, moves: [['cast', 5], ['rod', 3], ['tuck', 1]], xp: 13, bolts: 16, drop: ['mint', 0.25] },
+  tout: { name: 'TICKET TOUT', timed: true, stats: { hp: 46, atk: 18, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 9, bolts: 20, drop: ['fuse', 0.12] },
+  headtout: { name: 'HEAD TOUT', timed: true, stats: { hp: 335, atk: 22, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 34, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
+  grind: { name: 'THE DAILY GRIND', timed: true, stats: { hp: 260, atk: 20, mag: 15, def: 8, spd: 10 }, weak: ['fire', 'clang'], grip: 3, moves: [['same', 5], ['flour', 3]], later: [['same', 4], ['flour', 2], ['comes', 3]], xp: 60, bolts: 70, boss: true, cry: 'THE DAILY GRIND picks up a bit.', size: 1 },
+  firstcome: { name: 'FIRST COME', timed: true, stats: { hp: 430, atk: 41, mag: 24, def: 11, spd: 13 }, weak: ['spark', 'frost'], grip: 3, moves: [['afterme', 5], ['ticket', 3], ['pushin', 2]], later: [['afterme', 5], ['noafter', 3], ['pushin', 2]], xp: 38, bolts: 80, boss: true, cry: 'FIRST COME: “I was HERE FIRST!”', size: 1.2 },
+  firstserved: { name: 'FIRST SERVED', timed: true, stats: { hp: 430, atk: 39, mag: 26, def: 12, spd: 12 }, weak: ['clang', 'fire'], grip: 3, moves: [['noafter', 4], ['ticket', 4], ['bump', 2]], later: [['noafter', 5], ['afterme', 3], ['ticket', 2]], xp: 38, bolts: 80, boss: true, cry: 'FIRST SERVED: “I was ABOUT to be here first!”', size: 1.2 },
+  turnstile: { name: 'TURNSTILE', timed: true, stats: { hp: 820, atk: 43, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 3], ['triple', 3], ['stamp', 3], ['hold', 4]], xp: 120, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
   // TWO: the cliff road, and the EXCHANGE
   gull: { name: 'HOLDING GULL', stats: { hp: 95, atk: 40, mag: 27, def: 10, spd: 14 }, weak: ['shot', 'spark'], grip: 2, moves: [['peck', 6], ['swoop', 3]], xp: 20, bolts: 16, flies: true, drop: ['crisps', 0.15] },
   kiosk: { name: 'ENGAGED KIOSK', stats: { hp: 170, atk: 44, mag: 33, def: 17, spd: 8 }, weak: ['clang', 'fire'], grip: 3, moves: [['slam', 5], ['tune', 3], ['tuck', 2]], xp: 30, bolts: 24, drop: ['fuse', 0.12] },
@@ -259,8 +300,11 @@ export const FOES: Record<FoeId, FoeDef> = F;
 /** Who turns up together, by where you are. */
 export const PACKS = {
   edge: [['bud'], ['moth'], ['bud', 'bud'], ['bud', 'moth']],
-  near: [['moth', 'moth'], ['mossback'], ['bud', 'moth'], ['tout'], ['mossback', 'bud']],
+  mid: [['bud', 'moth'], ['mossback'], ['bud', 'bud'], ['tout'], ['moth']],
+  mill: [['weevil'], ['weevil', 'weevil'], ['weevil', 'moth'], ['weevil', 'bud']],
+  near: [['moth', 'moth'], ['mossback', 'moth'], ['bud', 'bud', 'moth'], ['tout', 'bud'], ['mossback', 'bud']],
   deep: [['stump', 'moth'], ['tout', 'bud'], ['stump'], ['mossback', 'moth'], ['tout', 'moth'], ['mossback', 'bud', 'bud']],
+  plots: [['gnome', 'bud'], ['gnome', 'weevil'], ['mossback', 'mossback'], ['tout', 'tout'], ['gnome', 'gnome'], ['stump', 'weevil', 'weevil']],
   shore: [['gull', 'gull'], ['hermit'], ['eel', 'gull'], ['hermit', 'gull'], ['eel', 'eel']],
   line: [['kiosk', 'eel'], ['eel', 'gull', 'gull'], ['hermit', 'eel'], ['kiosk', 'gull'], ['kiosk', 'hermit']],
   works: [['cog', 'cog'], ['case', 'commuter'], ['snowman'], ['snowman', 'cog'], ['case', 'case']],

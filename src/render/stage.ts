@@ -13,6 +13,7 @@ export const GRADES: Record<Mood, Grade> = {
   snow: { shadows: '#5a58b0', lights: '#ffe8d8', bloom: 0.6, sat: 1.12, exposure: 1.02 },
   works: { shadows: '#6a3060', lights: '#ffe0b0', bloom: 1, sat: 1.12, exposure: 1.18 },
   blank: { shadows: '#a0a8d8', lights: '#ffffff', bloom: 0.2, sat: 1.05, exposure: 0.98 },
+  home: { shadows: '#5a3a70', lights: '#ffe0b0', bloom: 0.8, sat: 1.14, exposure: 1.16 },
   desk: { shadows: '#50408a', lights: '#ffe8c0', bloom: 0.8, sat: 1.1, exposure: 1.15 },
 };
 

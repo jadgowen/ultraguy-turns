@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { canvas, noise, seeded } from '../art/pix';
-import { bits, bush, cliff, ground, props, shingles, tree, wall, type HouseLook, type Season } from '../art/scenery';
-import type { GameMap, House, Mood, Thing } from '../game/maps';
+import { bits, bush, cliff, front, ground, inside, props, shingles, tree, wall, type Front, type HouseLook, type Season } from '../art/scenery';
+import { middle, type GameMap, type House, type Mood, type Thing } from '../game/maps';
 import { PX, Sprite, tex } from './sprite';
 
 const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
@@ -15,6 +15,7 @@ const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; 
   snow: { sun: '#ffc8a0', sunK: 2.2, from: [-9, 10, 7], sky: '#7a8ad8', earth: '#5a6088', skyK: 1.7, fog: '#5c64a0', near: 19, far: 50, rim: '#ffd8b8', mote: '#ffffff' },
   works: { sun: '#ffc888', sunK: 3, from: [6, 13, 6], sky: '#b07870', earth: '#4a2a38', skyK: 2, fog: '#3a2030', near: 17, far: 42, rim: '#ffd090', mote: '#ffc860', shafts: '#ffb870' },
   blank: { sun: '#fff8f0', sunK: 1.9, from: [-7, 13, 7], sky: '#e8ecff', earth: '#c8cce4', skyK: 1.6, fog: '#e4e6f4', near: 20, far: 50, rim: '#ffffff', mote: '#c0c8f0' },
+  home: { sun: '#ffd8a8', sunK: 1.7, from: [-5, 14, 8], sky: '#d8b8a0', earth: '#5a3c40', skyK: 1.9, fog: '#100a12', near: 26, far: 60, rim: '#ffd8a0', mote: '#8a6a40' },
   desk: { sun: '#ffd8a0', sunK: 3, from: [9, 13, 4], sky: '#5a5a90', earth: '#403858', skyK: 1.2, fog: '#1c1830', near: 18, far: 42, rim: '#ffe0b0', mote: '#ffe0a0', shafts: '#ffd8a0' },
 };
 export const time = { value: 0 };
@@ -29,6 +30,17 @@ const cliffTex = memo((k) => tex(cliff(k as Season), true));
 let bitSheet: ReturnType<typeof bits> | null = null;
 export const getBits = () => (bitSheet ??= bits());
 
+const CUT = 'if(uHero.z>0. && vClip.w<uHero.z-.7){ vec2 d=(vClip.xy/vClip.w-uHero.xy)*vec2(1.7,1.); float k=smoothstep(.24,.62,length(d)); vec2 q=mod(floor(gl_FragCoord.xy/2.),4.); float b=fract(dot(q,vec2(.25,.0625))+mod(q.x*q.y,3.)*.33); if(b>k*1.02) discard; }';
+/** A house does the same, so nobody's ever lost behind a roof. */
+function aside<T extends THREE.Material>(m: T): T {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uHero = hero;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vClip;').replace('#include <project_vertex>', '#include <project_vertex>\nvClip=gl_Position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHero; varying vec4 vClip;').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${CUT}`);
+  };
+  return m;
+}
+
 /** Leaves that stir, and get out of the way of whoever's behind them. */
 function leafy(m: THREE.MeshLambertMaterial, sway: number, cut: boolean): THREE.MeshLambertMaterial {
   m.onBeforeCompile = (s) => {
@@ -40,7 +52,7 @@ function leafy(m: THREE.MeshLambertMaterial, sway: number, cut: boolean): THREE.
       .replace('#include <project_vertex>', '#include <project_vertex>\nvClip=gl_Position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHero; varying vec4 vClip;')
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        ${cut ? `if(uHero.z>0. && vClip.w<uHero.z-.7){ vec2 d=(vClip.xy/vClip.w-uHero.xy)*vec2(1.7,1.); float k=smoothstep(.24,.62,length(d)); vec2 q=mod(floor(gl_FragCoord.xy/2.),4.); float b=fract(dot(q,vec2(.25,.0625))+mod(q.x*q.y,3.)*.33); if(b>k*1.02) discard; }` : ''}`);
+        ${cut ? CUT : ''}`);
   };
   return m;
 }
@@ -75,6 +87,9 @@ export class World {
   private readonly shafts = new THREE.Group();
   private readonly motes: THREE.ShaderMaterial;
   private t = 0;
+  /** What's being built goes in here. */
+  private into: THREE.Object3D = this.scene;
+  private readonly pieces = new Map<string, THREE.Object3D>();
 
   constructor(readonly map: GameMap, readonly stand = 1.18, flags: Record<string, boolean> = {}) {
     const m = MOODS[map.mood], s = this.scene;
@@ -91,9 +106,11 @@ export class World {
     s.add(this.sun, this.sun.target);
     this.land(); this.trees(); this.tufts(); this.water();
     for (const h of map.houses) this.house(h);
-    for (const t of map.things) if (!t.when || t.when(flags)) this.thing(t);
+    if (map.room) this.walls(map.room);
+    for (const t of map.things) if (!t.when || t.when(flags)) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
     if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
+    this.turning = !!flags.grind;
   }
 
   private land(): void {
@@ -104,7 +121,7 @@ export class World {
       side.quad([x0, hi, z0], [x1, hi, z1], [x1, lo, z1], [x0, lo, z0], n, [u0, 1], [u1, 1 - (hi - lo) / 2]);
     };
     for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
-      const c = map.at(x, z)!, H = c.kind === 'plank' ? 0 : c.h, uv = (a: number, b: number) => [a / w, 1 - b / h];
+      const c = map.at(x, z)!, H = c.kind === 'plank' ? 0 : c.h; if (c.kind === 'void') continue; const uv = (a: number, b: number) => [a / w, 1 - b / h];
       if (c.kind === 'stairs') {
         for (let i = 0; i < 2; i++) {
           const z0 = z + i / 2, z1 = z0 + 0.5, y = map.height(x + 0.5, z0 + 0.001), y1 = map.height(x + 0.5, Math.min(z1 + 0.001, h - 0.01));
@@ -137,7 +154,7 @@ export class World {
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material | THREE.Material[]): THREE.Mesh {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     o.position.set(x, y, z); o.castShadow = o.receiveShadow = true;
-    this.scene.add(o);
+    this.into.add(o);
     return o;
   }
 
@@ -217,24 +234,65 @@ export class World {
 
   private house(h: House): void {
     const y = this.map.at(h.x, h.z + h.d)?.h ?? 0, X = h.x + h.w / 2, Z = h.z + h.d / 2;
-    const mat = (w: number, door?: number, look: HouseLook = h) => { const t = wall(w, h.h, look, door); return new THREE.MeshLambertMaterial({ map: tex(t.map), emissiveMap: tex(t.glow), emissive: new THREE.Color(2.1, 1.7, 1.2) }); };
-    const side = mat(h.d, undefined, { ...h, sign: undefined }), plain = new THREE.MeshLambertMaterial({ color: '#3a2a30' });
+    const mat = (w: number, door?: number, look: HouseLook = h) => { const t = wall(w, h.h, look, door); return aside(new THREE.MeshLambertMaterial({ map: tex(t.map), emissiveMap: tex(t.glow), emissive: new THREE.Color(2.1, 1.7, 1.2) })); };
+    const side = mat(h.d, undefined, { ...h, sign: undefined }), plain = aside(new THREE.MeshLambertMaterial({ color: '#3a2a30' }));
     this.box(h.w, h.h, h.d, X, y + h.h / 2, Z, [side, side, plain, plain, mat(h.w, h.door), side]);
     // A pitched roof, hanging over a bit
     const o = 0.55, rise = h.d * 0.62, top = y + h.h, len = Math.hypot(h.d / 2 + o, rise + o * 0.75), k = new Mesher(), x0 = h.x - o, x1 = h.x + h.w + o, eave = top - o * 0.8, ridge = top + rise, u = (x1 - x0) / 4, v = len / 4, ny = (h.d / 2 + o) / len, nz = (ridge - eave) / len;
     k.quad([x0, ridge, Z], [x1, ridge, Z], [x1, eave, h.z + h.d + o], [x0, eave, h.z + h.d + o], [0, ny, nz], [0, v], [u, 0]);
     k.quad([x1, ridge, Z], [x0, ridge, Z], [x0, eave, h.z - o], [x1, eave, h.z - o], [0, ny, -nz], [0, v], [u, 0]);
-    const roof = tex(shingles(h.roof), true), rm = new THREE.MeshLambertMaterial({ map: roof, side: THREE.DoubleSide });
+    const roof = tex(shingles(h.roof), true), rm = aside(new THREE.MeshLambertMaterial({ map: roof, side: THREE.DoubleSide }));
     this.scene.add(k.mesh(rm));
     const gable = new THREE.BufferGeometry(), gx = [h.x + 0.01, h.x + h.w - 0.01];
     gable.setAttribute('position', new THREE.Float32BufferAttribute(gx.flatMap((x) => [x, top, h.z, x, top, h.z + h.d, x, ridge - 0.1, Z]), 3)); gable.computeVertexNormals();
-    this.scene.add(new THREE.Mesh(gable, new THREE.MeshLambertMaterial({ color: h.colour, side: THREE.DoubleSide })));
-    const beam = new THREE.MeshLambertMaterial({ color: '#5a3828' });
+    this.scene.add(new THREE.Mesh(gable, aside(new THREE.MeshLambertMaterial({ color: h.colour, side: THREE.DoubleSide }))));
+    const beam = aside(new THREE.MeshLambertMaterial({ color: '#5a3828' }));
     this.box(x1 - x0, 0.16, 0.16, X, ridge, Z, beam); this.box(x1 - x0, 0.14, 0.14, X, eave, h.z + h.d + o, beam);
     const st = tex(wall(1, 2, { wall: 'stone', colour: '#8a8088', roof: '' }).map);
-    this.box(0.8, 2, 0.8, h.x + h.w * 0.78, ridge - 0.1, Z - 0.3, new THREE.MeshLambertMaterial({ map: st }));
+    this.box(0.8, 2, 0.8, h.x + h.w * 0.78, ridge - 0.1, Z - 0.3, aside(new THREE.MeshLambertMaterial({ map: st })));
     if (h.door !== undefined) this.lamp(h.x + h.door, y + 1.5, h.z + h.d + 0.9, '#ffb860', 7, 5);
   }
+  /** A room, with the front off it. */
+  private walls(r: NonNullable<GameMap['room']>): void {
+    const w = r.x1 - r.x0, d = r.z1 - r.z0, H = 3, edge = new THREE.MeshLambertMaterial({ color: '#2c1c24' }), mat = (n: number, win?: readonly number[]) => { const t = inside(n, H, r.paper, win); return new THREE.MeshLambertMaterial({ map: tex(t.map), emissiveMap: tex(t.glow), emissive: new THREE.Color(1.5, 1.4, 1.2) }); };
+    this.box(w, H, 0.4, r.x0 + w / 2, H / 2, r.z0 - 0.2, [edge, edge, edge, edge, mat(w, r.windows), edge]);
+    const side = mat(d);
+    for (const s of [-1, 1]) this.box(0.4, H, d + 0.4, s < 0 ? r.x0 - 0.2 : r.x1 + 0.2, H / 2, r.z0 + d / 2 - 0.2, s < 0 ? [side, edge, edge, edge, edge, edge] : [edge, side, edge, edge, edge, edge]);
+    // The front of it, only as high as the skirting, and the step
+    for (const s of [-1, 1]) this.box(w / 2 - 1 + 0.4, 0.3, 0.3, r.x0 + w / 2 + s * (w / 4 + 0.7), 0.15, r.z1 + 0.15, edge);
+    this.lamp(r.x0 + w * 0.3, 2.3, r.z0 + d * 0.55, '#ffc070', 9, 9); this.lamp(r.x0 + w * 0.75, 2.3, r.z0 + d * 0.55, '#ffc070', 9, 9);
+  }
+  /** Takes something away: a gate that's been opened. */
+  drop(id: string): void { this.pieces.get(id)?.removeFromParent(); this.pieces.delete(id); }
+  /** Tables, chairs, and what's on them. */
+  private furniture(t: Thing, y: number): boolean {
+    const [x, z] = middle(t), seed = t.x + t.z, flat = (c: string) => new THREE.MeshLambertMaterial({ color: c }), pic = (k: Front, w: number, h: number) => new THREE.MeshLambertMaterial({ map: tex(front(k, w, h, seed)) }), wood = flat('#8e5c3c'), top = flat('#b07c54'), dark = flat('#5a3828');
+    const stand = (k: Front, w: number, h: number, d: number, m = wood) => this.box(w, h, d, x, y + h / 2, z - (1 - d) / 2, [m, m, top, m, pic(k, w, h), m]);
+    const legs = (w: number, d: number, h: number) => { for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(0.14, h, 0.14, x + a * (w / 2 - 0.12), y + h / 2, z + b * (d / 2 - 0.12), dark); };
+    if (t.kind === 'shelf') stand('shelf', 1.9, 2.2, 0.5);
+    else if (t.kind === 'dresser') stand('dresser', 1.9, 2.1, 0.55);
+    else if (t.kind === 'cupboard') stand('cupboard', 0.95, 1.9, 0.6);
+    else if (t.kind === 'press') stand('press', 1, 1.25, 0.7, flat('#5a7a8a'));
+    else if (t.kind === 'trunk') { stand('chest', 1.5, 0.75, 0.8); this.box(1.55, 0.14, 0.85, x, y + 0.8, z - 0.1, dark); }
+    else if (t.kind === 'stove') { stand('stove', 1, 1.05, 0.8, flat('#4a4658')); this.box(0.22, 2, 0.22, x + 0.25, y + 2, z - 0.3, flat('#3a3648')); this.box(0.4, 0.34, 0.4, x - 0.18, y + 1.24, z - 0.1, flat('#c86a48')); this.lamp(x, y + 0.7, z + 0.9, '#ff9040', 9, 5); }
+    else if (t.kind === 'hearth') { const m = new THREE.MeshLambertMaterial({ map: tex(wall(2, 2, { wall: 'stone', colour: '#8a8088', roof: '' }).map) }); this.box(2.1, 2, 0.6, x, y + 1, z - 0.2, m); this.box(1.2, 1.05, 0.1, x, y + 0.53, z + 0.12, flat('#140c14')); this.box(2.4, 0.18, 0.8, x, y + 2.05, z - 0.15, dark); this.box(0.95, 3, 0.5, x, y + 3.4, z - 0.3, m); const f = new Sprite(getBits(), this.stand, 1.9); f.set('fire0'); f.pos.set(x, y, z + 0.25); f.size(0.72); this.into.add(f.root); this.fires.push(f); this.lamp(x, y + 0.8, z + 0.9, '#ff8030', 20, 8); }
+    else if (t.kind === 'bed') { this.box(1.1, 0.5, 2, x, y + 0.25, z + 0.5, dark); this.box(1.02, 0.2, 1.9, x, y + 0.55, z + 0.52, flat('#f4ecdc')); const q = new THREE.MeshLambertMaterial({ map: tex(front('quilt', 1.1, 1.35, seed)) }); this.box(1.1, 0.24, 1.3, x, y + 0.57, z + 0.82, q); this.box(0.78, 0.18, 0.42, x, y + 0.7, z - 0.15, flat('#ffffff')); this.box(1.15, 1.1, 0.12, x, y + 0.55, z - 0.48, wood); }
+    else if (t.kind === 'table') { this.box(1.9, 0.12, 1, x, y + 0.82, z, top); legs(1.9, 1, 0.78); this.box(1, 0.02, 0.98, x, y + 0.89, z, flat('#e8dcc8')); for (const [a, b, c] of [[-0.6, 0.1, '#c86a48'], [0.15, -0.15, '#78a8bc'], [0.6, 0.15, '#e0b060']] as const) this.box(0.2, 0.24, 0.2, x + a, y + 1.01, z + b, flat(c)); }
+    else if (t.kind === 'desk') { this.box(1.9, 0.12, 0.9, x, y + 0.88, z, top); this.box(0.6, 0.82, 0.8, x + 0.6, y + 0.41, z, [wood, wood, wood, wood, pic('cupboard', 0.6, 0.82), wood]); legs(1.9, 0.9, 0.84); for (let i = 0; i < 3; i++) this.box(0.34, 0.03, 0.44, x - 0.55 + i * 0.42, y + 0.96 + i * 0.01, z + (i % 2) * 0.1, flat('#fff8e8')).rotation.y = i * 0.5 - 0.4; this.box(0.14, 0.3, 0.14, x + 0.75, y + 1.09, z - 0.2, flat('#5a88c0')); }
+    else if (t.kind === 'counter') { this.box(3, 1, 0.7, x, y + 0.5, z, [wood, wood, top, wood, pic('bench', 3, 1), wood]); this.box(3.1, 0.12, 0.85, x, y + 1.03, z, top); for (let i = 0; i < 4; i++) this.box(0.18, 0.3, 0.18, x - 1.1 + i * 0.5, y + 1.24, z, flat(i % 2 ? '#f0c050' : '#e8f0f8')); }
+    else if (t.kind === 'hatch') { this.box(1.5, 2.1, 0.2, x, y + 1.05, z - 0.45, dark); this.box(1.1, 1.8, 0.1, x, y + 0.9, z - 0.32, flat('#0c0810')); for (let i = 0; i < 3; i++) this.box(1.05, 0.08, 0.16, x, y + 0.3 - i * 0.12, z - 0.25 + i * 0.1, top); }
+    else if (t.kind === 'gate') { const n = t.h ?? 4; for (let i = 0; i < n * 2; i++) this.box(0.2, 1.25 + (i % 2) * 0.12, 0.1, t.x + 0.25 + i * 0.5, y + 0.65, z, wood); for (const h of [0.4, 1]) this.box(n, 0.14, 0.14, x, y + h, z + 0.08, dark); this.box(0.3, 0.34, 0.16, x, y + 0.8, z + 0.18, flat('#f0c050')); }
+    else if (t.kind === 'ropes') { const n = t.h!, red = flat('#b82a3a'); for (let i = 0; i <= n; i += 2) { const s = new Sprite(getBits(), this.stand); s.set('post2'); s.size(0.6); s.pos.set(t.x + Math.min(n - 0.2, Math.max(0.2, i)), y, z); this.into.add(s.root); if (i < n) for (let k = 0; k < 6; k++) this.box(0.36, 0.09, 0.09, t.x + i + 0.17 + k / 3, y + 0.72 - Math.sin(((k + 0.5) / 6) * Math.PI) * 0.2, z, red); } }
+    else if (t.kind === 'drawbridge') { const o = this.box(3, 4.4, 0.2, x, y + 2, z - 0.8, new THREE.MeshLambertMaterial({ map: tex(wall(3, 4, { wall: 'timber', colour: '#a87850', roof: '' }).map) })); o.rotation.x = 0.16; for (const s of [-1.7, 1.7]) { this.box(0.3, 3.4, 0.3, x + s, y + 1.7, z + 0.4, dark); this.box(0.06, 0.06, 2, x + s, y + 3.5, z - 0.3, flat('#8a8fa8')); } }
+    else if (t.kind === 'deck') { const n = t.h!, m = new THREE.MeshLambertMaterial({ map: tex(wall(3, 1, { wall: 'timber', colour: '#a87850', roof: '' }).map) }); for (let i = 0; i < n * 2; i++) this.box(3, 0.14, 0.46, x, 0.0 - 0.07 + 0.02, t.z + 0.25 + i * 0.5, m); for (const s of [-1.5, 1.5]) { this.box(0.12, 0.12, n, x + s, 0.75, t.z + n / 2, wood); for (let i = 0; i <= 4; i++) this.box(0.16, 0.95, 0.16, x + s, 0.35, t.z + (i * n) / 4, dark); } }
+    else if (t.kind === 'windlass') { this.box(0.2, 1.1, 0.2, x - 0.45, y + 0.55, z, dark); this.box(0.2, 1.1, 0.2, x + 0.45, y + 0.55, z, dark); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.8, 10).rotateZ(Math.PI / 2), wood); c.position.set(x, y + 0.95, z); c.castShadow = true; this.into.add(c); this.box(0.1, 0.5, 0.1, x - 0.62, y + 1.15, z, flat('#8a8fa8')); }
+    else if (t.kind === 'wheel') { const R = t.h ?? 2.4, g = new THREE.Group(), add = (m: THREE.Mesh) => { m.castShadow = true; g.add(m); }; for (const s of [-0.4, 0.4]) { const o = new THREE.Mesh(new THREE.TorusGeometry(R, 0.12, 4, 20), wood); o.position.z = s; add(o); } for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 1), top); b.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); b.rotation.z = a; add(b); if (i < 3) { const p = new THREE.Mesh(new THREE.BoxGeometry(R * 2, 0.14, 0.14), dark); p.rotation.z = a * 2; add(p); } } g.position.set(x, y + R * 0.72, z); this.into.add(g); this.wheels.push(g); }
+    else return false;
+    return true;
+  }
+  private readonly wheels: THREE.Object3D[] = [];
+  /** The mill's going, whatever else isn't. */
+  private turning = false;
   lamp(x: number, y: number, z: number, c: string, k: number, far: number): THREE.PointLight {
     const l = new THREE.PointLight(c, k, far, 1.5);
     l.position.set(x, y, z);
@@ -244,9 +302,11 @@ export class World {
   }
 
   private thing(t: Thing): void {
-    const x = t.x + 0.5, z = t.z + 0.5, y = this.map.at(t.x, t.z)!.h, sprite = (frame: string, glow?: number) => { const s = new Sprite(getBits(), this.stand, glow); s.set(frame); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.scene.add(s.root); if (t.id) this.sprites.set(t.id, s); return s; };
+    const x = t.x + 0.5, z = t.z + 0.5, y = this.map.at(t.x, t.z)!.h, sprite = (frame: string, glow?: number) => { const s = new Sprite(getBits(), this.stand, glow); s.set(frame); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.into.add(s.root); if (t.id) this.sprites.set(t.id, s); return s; };
     const stone = (w: number, h: number) => new THREE.MeshLambertMaterial({ map: tex(wall(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { wall: 'stone', colour: '#7a86a0', roof: '' }).map) });
     const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c });
+    if (t.kind === 'door') return;
+    if (this.furniture(t, y)) return;
     if (t.kind === 'boat') { const hull = flat('#e8e4d8'), red = flat('#c04038'); this.box(5, 0.8, 1.9, x, y + 0.7, z, red); this.box(5.4, 0.35, 2.1, x, y + 1.25, z, hull); this.box(1.8, 1.3, 1.4, x - 0.9, y + 2, z, hull); this.box(2, 0.2, 1.6, x - 0.9, y + 2.7, z, flat('#3a6a8a')); this.box(0.14, 4, 0.14, x + 1.2, y + 3.2, z, flat('#6a5048')); this.lamp(x - 0.9, y + 2.2, z + 1.2, '#ffc870', 6, 5); return; }
     if (t.kind === 'clock') {
       const m = stone(4, 7), roof = flat('#3a4478'), [c, g] = canvas(32, 32), px = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
@@ -257,18 +317,18 @@ export class World {
       hand(((5 + 4 / 60) / 12) * 6.283, 7, 3); hand((4 / 60) * 6.283, 11, 2);
       const dial = new THREE.MeshLambertMaterial({ map: tex(c), transparent: true, emissive: '#ffe0a0', emissiveIntensity: 0.55, emissiveMap: tex(c) });
       this.box(4, 9, 3, x, y + 4.5, z, m); this.box(4.6, 0.4, 3.5, x, y + 5.4, z, flat('#8088a8')); this.box(4.6, 0.5, 3.5, x, y + 9, z, flat('#8088a8'));
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3, 4).rotateY(Math.PI / 4), roof); cone.position.set(x, y + 10.7, z); cone.scale.z = 0.8; cone.castShadow = true; this.scene.add(cone);
-      const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), dial); o.position.set(x, y + 7.2, z + 1.52); this.scene.add(o);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3, 4).rotateY(Math.PI / 4), roof); cone.position.set(x, y + 10.7, z); cone.scale.z = 0.8; cone.castShadow = true; this.into.add(cone);
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), dial); o.position.set(x, y + 7.2, z + 1.52); this.into.add(o);
       this.box(1.3, 2.1, 0.1, x, y + 1.05, z + 1.53, flat('#40283a')); this.box(1.6, 0.2, 0.3, x, y + 2.2, z + 1.55, flat('#b88028'));
       this.lamp(x, y + 2.8, z + 2.4, '#ffc870', 10, 7); this.lamp(x, y + 7.2, z + 3, '#ffe0a0', 9, 6);
       return;
     }
     if (t.kind === 'train') {
       // Only pencilled in
-      const paper = new THREE.MeshLambertMaterial({ color: '#f6f6ff', emissive: '#5a6088' }), lead = new THREE.LineBasicMaterial({ color: '#5a6498' }), part = (w: number, h: number, d: number, X: number, Y: number, Z: number) => { const o = this.box(w, h, d, X, Y, Z, paper); for (let k = 0; k < 2; k++) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lead); e.position.copy(o.position).addScalar(k * 0.04); e.scale.setScalar(1.01 + k * 0.012); this.scene.add(e); } };
+      const paper = new THREE.MeshLambertMaterial({ color: '#f6f6ff', emissive: '#5a6088' }), lead = new THREE.LineBasicMaterial({ color: '#5a6498' }), part = (w: number, h: number, d: number, X: number, Y: number, Z: number) => { const o = this.box(w, h, d, X, Y, Z, paper); for (let k = 0; k < 2; k++) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lead); e.position.copy(o.position).addScalar(k * 0.04); e.scale.setScalar(1.01 + k * 0.012); this.into.add(e); } };
       part(3.6, 1.7, 1.7, x - 5, y + 1.6, z); part(1.8, 2.7, 1.9, x - 2.6, y + 2, z); part(0.5, 1.2, 0.5, x - 6, y + 3, z);
       for (const X of [1.4, 7]) { part(5, 2.4, 1.9, x + X, y + 1.9, z); for (let i = 0; i < 3; i++) part(0.9, 0.9, 0.08, x + X - 1.6 + i * 1.6, y + 2.2, z + 0.98); }
-      for (const X of [-6.2, -4.6, -2.6, 0, 2.8, 5.6, 8.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 10).rotateX(Math.PI / 2), paper); w.position.set(x + X, y + 0.5, z); this.scene.add(w); }
+      for (const X of [-6.2, -4.6, -2.6, 0, 2.8, 5.6, 8.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 10).rotateX(Math.PI / 2), paper); w.position.set(x + X, y + 0.5, z); this.into.add(w); }
       this.lamp(x, y + 2.4, z + 2, '#d0d8ff', 14, 12);
       return;
     }
@@ -277,13 +337,13 @@ export class World {
     else if (t.kind === 'phone') { sprite('phone', 1.3).size(1.1); this.lamp(x, y + 1.6, z + 0.9, '#ffd890', 7, 5); }
     else if (t.kind === 'pencil') sprite('pencil').size(t.h ?? 1.6);
     else if (t.kind === 'fire') { this.fires.push(sprite('fire0', 1.9).size(1.25)); this.lamp(x, y + 1.1, z + 0.4, '#ff8030', 26, 11); }
-    else if (t.kind === 'shroom') { const s = new Sprite(propSheet(this.map.season), this.stand, 1.6); s.set('shroom', t.x % 2 === 0); s.pos.set(x, y, z); s.size(0.75); this.scene.add(s.root); }
+    else if (t.kind === 'shroom') { const s = new Sprite(propSheet(this.map.season), this.stand, 1.6); s.set('shroom', t.x % 2 === 0); s.pos.set(x, y, z); s.size(0.75); this.into.add(s.root); }
     else if (t.kind === 'pillar') { const h = t.h!; this.box(1.2, 0.4, 1.2, x, y + 0.2, z, stone(1, 1)); this.box(0.85, h, 0.85, x, y + 0.4 + h / 2, z, stone(1, h)); if (h > 3) this.box(1.25, 0.35, 1.25, x, y + h + 0.5, z, stone(1, 1)); }
     else if (t.kind === 'arch') { for (const s of [-2, 2]) { this.box(1.3, 0.5, 1.3, x + s, y + 0.25, z, stone(1, 1)); this.box(0.95, 4, 0.95, x + s, y + 2.4, z, stone(1, 4)); } this.box(6, 0.8, 1.2, x, y + 4.7, z, stone(6, 1)); this.box(3, 0.5, 1, x, y + 5.3, z, stone(3, 1)); }
-    else if (t.kind === 'well') { const g = new THREE.CylinderGeometry(1, 1.05, 0.9, 10, 1, true), m = stone(4, 1); m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.position.set(t.x, y + 0.45, t.z); o.castShadow = o.receiveShadow = true; const w = new THREE.Mesh(new THREE.CircleGeometry(0.98, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#1a3050' })); w.position.set(t.x, y + 0.6, t.z); this.scene.add(o, w); const b = new THREE.MeshLambertMaterial({ color: '#6a4230' }); for (const s of [-0.9, 0.9]) this.box(0.14, 2.2, 0.14, t.x + s, y + 1.1, t.z, b); const r = tex(shingles('#a8432e'), true), rm = new THREE.MeshLambertMaterial({ map: r }); for (const s of [-1, 1]) { const p = this.box(2.5, 0.1, 1.15, t.x, y + 2.35, t.z + s * 0.48, rm); p.rotation.x = s * 0.62; } }
+    else if (t.kind === 'well') { const g = new THREE.CylinderGeometry(1, 1.05, 0.9, 10, 1, true), m = stone(4, 1); m.side = THREE.DoubleSide; const o = new THREE.Mesh(g, m); o.position.set(t.x, y + 0.45, t.z); o.castShadow = o.receiveShadow = true; const w = new THREE.Mesh(new THREE.CircleGeometry(0.98, 12).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#1a3050' })); w.position.set(t.x, y + 0.6, t.z); this.into.add(o, w); const b = new THREE.MeshLambertMaterial({ color: '#6a4230' }); for (const s of [-0.9, 0.9]) this.box(0.14, 2.2, 0.14, t.x + s, y + 1.1, t.z, b); const r = tex(shingles('#a8432e'), true), rm = new THREE.MeshLambertMaterial({ map: r }); for (const s of [-1, 1]) { const p = this.box(2.5, 0.1, 1.15, t.x, y + 2.35, t.z + s * 0.48, rm); p.rotation.x = s * 0.62; } }
     else if (t.kind === 'stall') this.stall(x, y, z);
     else if (t.kind === 'hauler') this.hauler(x, y, z);
-    else sprite(t.kind === 'chest' ? 'chest0' : t.kind).size(t.kind === 'chest' ? 0.8 : 0.85);
+    else sprite(t.kind === 'chest' ? 'chest0' : t.kind).size(t.kind === 'chest' ? 0.8 : t.kind === 'pot' || t.kind === 'jar' ? 0.62 : t.kind === 'scarecrow' || t.kind === 'clockcase' ? 1.05 : 0.85);
   }
   private stall(x: number, y: number, z: number): void {
     const [c, g] = canvas(48, 16);
@@ -302,7 +362,7 @@ export class World {
     const teal = new THREE.MeshLambertMaterial({ color: '#2e8a84' }), body = new THREE.MeshLambertMaterial({ map: tex(c) }), dark = new THREE.MeshLambertMaterial({ color: '#241e34' }), glass = new THREE.MeshLambertMaterial({ color: '#9ae0f0', emissive: '#2a5a6a' });
     this.box(3.4, 1.9, 1.6, x - 0.7, y + 1.45, z - 0.3, [teal, teal, new THREE.MeshLambertMaterial({ color: '#d8ccb0' }), dark, body, body]);
     this.box(1.3, 1.4, 1.5, x + 1.75, y + 1.15, z - 0.3, teal); this.box(0.7, 0.6, 1.52, x + 1.9, y + 1.45, z - 0.3, glass); this.box(0.7, 0.7, 1.4, x + 2.55, y + 0.8, z - 0.3, teal);
-    for (const wx of [-1.7, -0.6, 2.2]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.75, 10).rotateX(Math.PI / 2), dark); w.position.set(x + wx, y + 0.42, z - 0.3); w.castShadow = true; this.scene.add(w); }
+    for (const wx of [-1.7, -0.6, 2.2]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.75, 10).rotateX(Math.PI / 2), dark); w.position.set(x + wx, y + 0.42, z - 0.3); w.castShadow = true; this.into.add(w); }
     this.box(0.12, 0.2, 0.3, x + 2.92, y + 0.85, z + 0.1, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.4) }));
     this.lamp(x + 3.5, y + 0.9, z, '#ffd890', 6, 5);
   }
@@ -352,6 +412,7 @@ export class World {
     this.sun.target.position.set(x, 0, z - 2);
     this.sun.position.copy(this.sun.target.position).add(this.from);
     for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(this.t * 7 + f.s) * Math.sin(this.t * 3.1 + f.s * 2));
+    if (!still || this.turning) for (const w of this.wheels) w.rotation.z -= dt * 0.5;
     for (const f of this.fires) f.set(`fire${Math.floor(this.t * 8) % 3}`);
     this.motes.uniforms.at.value.copy(at); this.motes.uniforms.px.value = innerHeight / 500 * Math.min(2, devicePixelRatio);
     if (who) { const v = who.clone(); v.y += 0.9; const d = v.clone().applyMatrix4(cam.matrixWorldInverse); v.project(cam); hero.value.set(v.x, v.y, -d.z); } else hero.value.z = -1;

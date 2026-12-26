@@ -59,7 +59,7 @@ export class Cue {
   face(id: string, way: Way): void { this.f.turnTo(id, way); }
   add(id: string, who: string, x: number, z: number, way: Way = 's'): void { this.f.add(id, who, x, z, way); }
   gone(id: string): void { this.f.leave(id); }
-  emote(id: string, what: string, ms = 900): Promise<void> { noise('select', what === '!' ? 1.6 : 1.1, 0.5); return this.f.emote(id, what, ms); }
+  emote(id: string, what: string, ms = 900): Promise<void> { noise('select', what === '!' ? 1.25 : 0.9, 0.8); return this.f.emote(id, what, ms); }
   /** The camera goes and looks at something. No arguments: back to him. */
   look(x?: number, z?: number, near = 1): void { this.f.shot = x === undefined || z === undefined ? null : { x, z, near }; }
   shake(k = 1): void { this.f.shake = Math.max(this.f.shake, k); }
@@ -94,6 +94,10 @@ export interface Chapter {
   /** On coming into a place. */
   enter?: Record<string, Scene>;
   chests: Record<string, { bag?: Partial<Game['bag']>; bolts?: number; note?: number; gear?: Game['gear'][number] }>;
+  /** What's in the pots, and what there is to say about them, and about them after. */
+  finds?: Record<string, { look: string; bag?: Partial<Game['bag']>; bolts?: number; gear?: Game['gear'][number]; again?: string }>;
+  /** What you're carrying that isn't for using, from when to when. */
+  keys?: readonly { when(f: Record<string, boolean>): boolean; name: string; text: string }[];
   /** What you're meant to be doing. The first that's true. */
   goals: readonly (readonly [(f: Record<string, boolean>) => boolean, string])[];
 }

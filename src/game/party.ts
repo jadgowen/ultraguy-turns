@@ -1,6 +1,7 @@
 // What you've got on you: the party, the bag, and how far you've got. All plain data, so it saves as it is.
-import { GEAR, HEROES, type GearId, type HeroId, type ItemId, type SkillId, type Stats } from './data';
+import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
 
+export type Worn = Partial<Record<HeroId, Partial<Record<Slot, GearId>>>>;
 export interface Member { id: HeroId; hp: number; en: number }
 export interface Game {
   v: 2;
@@ -8,7 +9,11 @@ export interface Game {
   xp: number;
   bolts: number;
   bag: Record<ItemId, number>;
+  /** All of it you've come by, and who's got what on. */
   gear: GearId[];
+  on: Worn;
+  /** Just for the pleasure of it: fights won, times PUSHED IN, times dodged. */
+  tally: { won: number; push: number; dodge: number };
   /** Towards everybody going at once: 100's full. */
   once: number;
   /** The Creator's notes, by number. */
@@ -23,8 +28,9 @@ export interface Game {
   fire: { map: string; x: number; z: number };
 }
 
+const empty = (): Record<ItemId, number> => Object.fromEntries(ITEM_IDS.map((i) => [i, 0])) as Record<ItemId, number>;
 export const newGame = (): Game => {
-  const g: Game = { v: 2, party: [], xp: 0, bolts: 20, bag: { orange: 3, crisps: 0, fuse: 0, flask: 0, battery: 0 }, gear: [], once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
+  const g: Game = { v: 2, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
   join(g, 'ultraguy');
   return g;
 };
@@ -38,21 +44,42 @@ export const level = (g: Game): number => {
   while (lv < MAX_LEVEL && g.xp >= xpFor(lv + 1)) lv++;
   return lv;
 };
-export function stats(id: HeroId, lv: number, gear: readonly GearId[] = []): Stats {
+export function stats(id: HeroId, lv: number, on: Worn = {}): Stats {
   const { base, grow } = HEROES[id], out = { ...base };
   for (const k of Object.keys(out) as (keyof Stats)[]) out[k] = Math.round(base[k] + grow[k] * (lv - 1));
-  for (const x of gear) if (GEAR[x]?.who === id) out[GEAR[x].stat] += GEAR[x].n;
+  for (const x of Object.values(on[id] ?? {})) for (const [k, n] of Object.entries(GEAR[x]?.gives ?? {})) out[k as keyof Stats] += n;
   return out;
 }
 export const skillsOf = (id: HeroId, lv: number): SkillId[] => HEROES[id].learns.filter(([at]) => at <= lv).map(([, s]) => s);
 
 export function join(g: Game, id: HeroId): void {
   if (g.party.some((m) => m.id === id)) return;
-  const s = stats(id, level(g), g.gear);
+  // Anything you've been keeping for them
+  for (const x of g.gear) if (GEAR[x].who === id && !g.on[id]?.[GEAR[x].slot]) (g.on[id] ??= {})[GEAR[x].slot] = x;
+  const s = stats(id, level(g), g.on);
   g.party.push({ id, hp: s.hp, en: s.en });
 }
+/** Who's got it on, if anybody. */
+export const worn = (g: Game, x: GearId): HeroId | undefined => (Object.keys(g.on) as HeroId[]).find((id) => g.on[id]?.[GEAR[x].slot] === x);
+/** Puts it on them (or takes off whatever's there). There's only one of anything, so whoever had it hasn't now. */
+export function wear(g: Game, id: HeroId, slot: Slot, x?: GearId): void {
+  if (x && (GEAR[x].slot !== slot || !fits(x, id))) return;
+  const was = x && worn(g, x);
+  if (was) delete g.on[was]![slot];
+  if (x) (g.on[id] ??= {})[slot] = x; else delete g.on[id]?.[slot];
+  for (const m of g.party) { const s = stats(m.id, level(g), g.on); m.hp = Math.min(m.hp, s.hp); m.en = Math.min(m.en, s.en); }
+}
+export const fits = (x: GearId, id: HeroId): boolean => GEAR[x].who === 'any' || GEAR[x].who === id;
+/** You've come by something. If it's somebody's, and they've nothing on there, on it goes. Says who. */
+export function bestow(g: Game, x: GearId): HeroId | null {
+  if (!g.gear.includes(x)) g.gear.push(x);
+  const { who, slot } = GEAR[x];
+  if (who === 'any' || !g.party.some((m) => m.id === who) || g.on[who]?.[slot]) return null;
+  wear(g, who, slot, x);
+  return who;
+}
 export function rest(g: Game): void {
-  for (const m of g.party) { const s = stats(m.id, level(g), g.gear); m.hp = s.hp; m.en = s.en; }
+  for (const m of g.party) { const s = stats(m.id, level(g), g.on); m.hp = s.hp; m.en = s.en; }
 }
 /** Adds it up, and says who learned what. Levelling up mends you by what you gained. */
 export function gain(g: Game, xp: number): { from: number; to: number; learned: { who: HeroId; skill: SkillId }[] } {
@@ -60,10 +87,28 @@ export function gain(g: Game, xp: number): { from: number; to: number; learned: 
   g.xp += xp;
   const to = level(g), learned: { who: HeroId; skill: SkillId }[] = [];
   if (to > from) for (const m of g.party) {
-    const a = stats(m.id, from, g.gear), b = stats(m.id, to, g.gear);
+    const a = stats(m.id, from, g.on), b = stats(m.id, to, g.on);
     m.hp = Math.min(b.hp, m.hp + b.hp - a.hp);
     m.en = Math.min(b.en, m.en + b.en - a.en);
     for (const [at, skill] of HEROES[m.id].learns) if (at > from && at <= to) learned.push({ who: m.id, skill });
   }
   return { from, to, learned };
+}
+
+/** Saves from before there was as much of it. Whatever's new and already behind you has happened. */
+export function mend(g: Game): Game {
+  g.bag = { ...empty(), ...g.bag };
+  g.tally ??= { won: 0, push: 0, dodge: 0 };
+  if (!g.on) {
+    g.on = {};
+    // (It all used to count at once: the best of each goes on)
+    for (const slot of SLOT_IDS) for (const x of g.gear.filter((i) => GEAR[i]?.slot === slot).sort((a, b) => GEAR[a].price - GEAR[b].price)) { const who = GEAR[x].who; if (who !== 'any') (g.on[who] ??= {})[slot] = x; }
+    // Chapter One's longer than it was. If you'd got to the end of it, you've done all of it
+    const done = g.flags.ch2 ? ['woodkey', 'gate', 'pip', 'mayor', 'wood', 'queue', 'nearly', 'hob', 'lent', 'grind', 'bridge', 'bridge2', 'reunion', 'woodgate', 'pair', 'campfire', 'home', 'do', 'morning', 'handle'] : g.flags.pip ? ['woodkey', 'queue'] : g.flags.wood ? ['woodkey'] : [];
+    for (const f of done) g.flags[f] = true;
+    // And the wood's not the shape it was
+    if (g.map === 'wood') Object.assign(g, { x: 16, z: 64 });
+    if (g.fire.map === 'wood') g.fire = { map: 'wood', x: 16, z: 64 };
+  }
+  return g;
 }

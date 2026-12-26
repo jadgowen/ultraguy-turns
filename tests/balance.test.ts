@@ -1,13 +1,20 @@
 // The whole game, as somebody sensible'd go through it, over and over: how many get past each bit, and how close it was.
 import { expect, it } from 'vitest';
-import { FOES, GEAR, GEAR_IDS, ITEMS, PACKS, type FoeId, type HeroId, type PackId } from '../src/game/data';
-import { join, level, stats, type Game } from '../src/game/party';
+import { FOES, GEAR, GEAR_IDS, ITEMS, PACKS, SLOT_IDS, type FoeId, type GearId, type HeroId, type PackId } from '../src/game/data';
+import { bestow, fits, join, level, stats, wear, type Game } from '../src/game/party';
 import { newGame, play, rest, rng, type Hands } from './bot';
 
-type Step = { walk: PackId; n: number } | { foes: readonly FoeId[]; rescue?: readonly HeroId[] } | { join: HeroId } | { rest: true } | { shop: number } | { alone: true } | { find: Partial<Game['bag']>; bolts?: number };
+type Step = { walk: PackId; n: number } | { foes: readonly FoeId[]; rescue?: readonly HeroId[] } | { join: HeroId } | { rest: true } | { shop: number } | { alone: true } | { find: Partial<Game['bag']>; bolts?: number; gear?: readonly GearId[] };
 const ROUTE: readonly Step[] = [
-  { find: { orange: 2 }, bolts: 20 }, { shop: 1 }, { foes: ['moth'] }, { walk: 'edge', n: 3 }, { find: { orange: 2, crisps: 1 } }, { foes: ['headtout'] }, { join: 'pip' },
-  { walk: 'near', n: 3 }, { walk: 'deep', n: 2 }, { rest: true }, { find: { crisps: 2, orange: 1, fuse: 1 }, bolts: 40 }, { walk: 'deep', n: 2 }, { rest: true }, { foes: ['turnstile'], rescue: ['rivet'] },
+  // Alone, and it's a good while. (About half of what there is to find, for somebody who looks in some of the pots)
+  { find: { orange: 2, bun: 2, mint: 1, urn: 1 }, bolts: 45, gear: ['sight'] }, { shop: 1 }, { foes: ['moth'] }, { walk: 'edge', n: 2 }, { find: { orange: 1, bun: 1 } }, { foes: ['tout', 'moth'] },
+  { walk: 'mid', n: 2 }, { rest: true }, { find: { orange: 1, crisps: 1, fuse: 1 }, bolts: 30 }, { walk: 'mid', n: 2 }, { find: { mint: 1 }, gear: ['button'] }, { foes: ['headtout'] }, { join: 'pip' },
+  // NEARLY, and under it
+  { rest: true }, { find: { bun: 3, urn: 1 }, bolts: 25, gear: ['jumper', 'cosy'] }, { shop: 1 }, { alone: true }, { walk: 'mill', n: 2 }, { find: { bun: 1, orange: 1 }, bolts: 30 }, { foes: ['grind'] }, { join: 'pip' },
+  // The rest of the way
+  { rest: true }, { shop: 1 }, { walk: 'near', n: 2 }, { find: { bun: 1 }, gear: ['lights', 'mallet'] }, { rest: true }, { walk: 'deep', n: 3 }, { find: { crisps: 1, orange: 1, fuse: 1, urn: 1 }, bolts: 60 }, { rest: true }, { foes: ['turnstile'], rescue: ['rivet'] },
+  // Home, and the allotments
+  { rest: true }, { shop: 1 }, { walk: 'plots', n: 3 }, { find: { mint: 1, crisps: 1 }, bolts: 40, gear: ['marrow'] }, { rest: true }, { foes: ['firstcome', 'firstserved'] },
   // Two
   { rest: true }, { shop: 2 }, { join: 'cull' }, { find: { orange: 3, crisps: 1 }, bolts: 40 }, { walk: 'shore', n: 3 }, { find: { flask: 1, fuse: 1, crisps: 2 }, bolts: 50 }, { walk: 'line', n: 2 }, { rest: true }, { walk: 'line', n: 2 }, { find: { flask: 2, battery: 1 } }, { rest: true }, { foes: ['operator'] },
   // Three
@@ -17,8 +24,13 @@ const ROUTE: readonly Step[] = [
   // Five
   { rest: true }, { shop: 4 }, { foes: ['next'] },
 ];
+/** Everybody in the best there is. */
+function dress(g: Game): void {
+  for (const m of g.party) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === m.id && fits(x, m.id)).sort((a, b) => GEAR[b].price - GEAR[a].price)[0]; if (best) wear(g, m.id, slot, best); }
+}
 function shop(g: Game, ch: number): void {
-  for (const id of GEAR_IDS) if (GEAR[id].ch <= ch && !g.gear.includes(id) && g.party.some((m) => m.id === GEAR[id].who) && g.bolts >= GEAR[id].price) { g.gear.push(id); g.bolts -= GEAR[id].price; }
+  for (const id of GEAR_IDS) if (!GEAR[id].found && GEAR[id].ch <= ch && !g.gear.includes(id) && g.party.some((m) => m.id === GEAR[id].who) && g.bolts >= GEAR[id].price) { g.gear.push(id); g.bolts -= GEAR[id].price; }
+  dress(g);
   const food = ch > 1 ? 'flask' : 'orange';
   while (g.bag[food] < 5 && g.bolts >= ITEMS[food].price) { g.bag[food]++; g.bolts -= ITEMS[food].price; }
 }
@@ -29,12 +41,12 @@ function go(route: readonly Step[], h: Hands, runs = process.env.BALANCE ? 400 :
   for (let i = 0; i < runs; i++) {
     const r = rng(i * 77 + 5), g = newGame(), pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
     route.forEach((s, at) => {
-      if ('join' in s) join(g, s.join); else if ('rest' in s) rest(g); else if ('shop' in s) shop(g, s.shop); else if ('alone' in s) g.party = g.party.filter((m) => m.id === 'ultraguy'); else if ('find' in s) { for (const [k, n] of Object.entries(s.find)) g.bag[k as 'orange'] += n!; g.bolts += s.bolts ?? 0; }
+      if ('join' in s) join(g, s.join); else if ('rest' in s) rest(g); else if ('shop' in s) shop(g, s.shop); else if ('alone' in s) g.party = g.party.filter((m) => m.id === 'ultraguy'); else if ('find' in s) { for (const [k, n] of Object.entries(s.find)) g.bag[k as 'orange'] += n!; g.bolts += s.bolts ?? 0; for (const x of s.gear ?? []) bestow(g, x); dress(g); }
       else for (let k = 0; k < ('walk' in s ? s.n : 1); k++) {
         const foes = 'walk' in s ? pick<readonly FoeId[]>(PACKS[s.walk]) : s.foes, name = `${String(at).padStart(2)} ${'walk' in s ? s.walk : foes.join('+')}`, t = tries.get(name) ?? { n: 0, won: 0, turns: 0, left: 0, lv: 0 }, lv = level(g);
         let p = play(g, foes, r, 'foes' in s ? s.rescue ?? [] : [], h);
         t.n++; t.turns += p.turns; t.lv += lv; if (p.won) t.won++;
-        t.left += g.party.reduce((a, m) => a + m.hp / stats(m.id, level(g), g.gear).hp, 0) / g.party.length;
+        t.left += g.party.reduce((a, m) => a + m.hp / stats(m.id, level(g), g.on).hp, 0) / g.party.length;
         tries.set(name, t);
         // Lose, and it's back to the fire and another go
         for (let again = 0; !p.won && again < 6; again++) { rest(g); if ('rescue' in s) g.party = g.party.filter((m) => !s.rescue!.includes(m.id)); if (again > 1) for (const x of ['orange', 'flask'] as const) g.bag[x]++; p = play(g, foes, r, 'foes' in s ? s.rescue ?? [] : [], h); }

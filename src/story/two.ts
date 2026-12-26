@@ -135,7 +135,7 @@ const operator: Scene = async (c) => {
   );
   await c.wait(700);
   await c.say(['operator', '...there’s a lady down there wants her brother. shall i? i’ve never actually put one through.']);
-  c.noise('select', 1.4); await c.wait(400); c.noise('checkpoint');
+  c.noise('select', 1.2); await c.wait(400); c.noise('checkpoint');
   c.set('operator');
   await c.wait(700); c.t.flash(); c.f.wake(); c.noise('splash', 0.7);
   c.look(10, 12, 1.2);

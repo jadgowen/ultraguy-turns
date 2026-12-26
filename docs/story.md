@@ -24,17 +24,32 @@ why he can move when nobody else can: he hasn't got a number. He was never in th
 | | | Joins |
 |---|---|---|
 | **ULTRAGUY** | Doesn't say much. Hasn't got a number. | Alone, to begin with |
-| **PIP** | bwee. | One, in the wood |
+| **PIP** | bwee. It was in a box marked SPARES. | One, at the top of the wood |
 | **RIVET** | Fixes things. Went to look at a gate. | One, halfway through the fight with TURNSTILE |
 | **CULL** | A RULE. RULES DO NOT QUEUE. Has been mending what it deleted, at night, and hasn't told anybody. | Two, on the pier |
 | **TOCK** | One of the two little figures off a station clock. Always a bit late, so when everything stopped, he hadn't yet. | Three, out of the clock |
 | **TICK** | The other one. Always early. Comes out when he goes in: they've never met. Hands out NEXT's tickets, because NEXT promised that when it's had its turn, everybody can come out *together*. | Never. Nearly. |
 
 ## The chapters
-**One: THE LONG WAY ROUND.** HALFWAY has stopped, at four minutes past five on a Tuesday. Water, leaves, people. ULTRAGUY wakes up by the
-Hauler, on his own, with a note from RIVET ("gone to look at a gate, back in five minutes"). A bell goes, a number comes up, and the MAYOR
-gets his turn: about four seconds of it. Into the wood, alone. He gets PIP's place back off a HEAD TOUT. At the top is TURNSTILE, with RIVET
-stuck in it; she comes out swinging halfway through. TURNSTILE was only ever told to count people in. It gets a go. HALFWAY starts again.
+**One: THE LONG WAY ROUND.** The long one: it's where you get to know everybody.
+
+- *HALFWAY* has stopped, at four minutes past five on a Tuesday. ULTRAGUY wakes up by the HAULER, on his own, with a note from RIVET. A bell
+  goes, and the MAYOR gets his turn: about four seconds of it. The wood's locked, and the key's "in the t". (Everything in his house begins
+  with a T. It's in the tuba.) RIVET's workshop has her notebook in it: somebody's letting the seconds through one at a time, and it's coming
+  from the old gate, and *gates don't tick*. PERCY keeps painting somebody in a doorway who isn't there. That's NEXT.
+- *THE LONG WAY ROUND*, alone. A TICKET TOUT's selling the places of three people who've stopped; he gives them back. REED's fire. RIVET's
+  chalk. At the top, the HEAD TOUT has got PIP's ticket. ULTRAGUY's own, ADMIT ONE, hasn't a number on it, so whoever holds it gets a go. PIP
+  keeps it.
+- *NEARLY*: a mill, a bench, and a bridge that's up. Only the miller, HOB, can let it down, so PIP lends him its go, and stops. ULTRAGUY goes
+  under the mill by himself. THE DAILY GRIND was told to keep going till somebody got back. HOB could keep the ticket, and sit with his wife.
+  He gives it back: *"I'd sooner have it when she's having hers."* (That's the ending, small, and four chapters early.)
+- *THE REST OF THE WAY*: RIVET's camp, and two mugs. PIP says where it came from: a box marked SPARES. FIRST COME and FIRST SERVED are stuck in
+  a gap, both going first.
+- *THE OLD GATE*: ropes, and nobody in them. TURNSTILE, with RIVET stuck in it; she comes out swinging halfway through. It was only ever told
+  to count people in. It gets a go. Everything starts again, and the telephone rings.
+- *Home*, in HOB's cart, to a do and a pie. That night RIVET says how they met: he was just stood on the bridge, one morning, waiting for
+  nobody. In the morning the starting handle's gone. FIRST COME and FIRST SERVED have got it, at the far end of *THE ALLOTMENTS*. They've both
+  got number 001. Nobody ever told them what happens to whoever's second. *"After you."*
 
 **Two: PLEASE HOLD.** HOLDING-ON-SEA, a harbour where everybody's on the phone and nobody's been put through. The sea's on hold as well.
 CULL deleted half this pier once, and they've not forgotten. Somebody's been putting it back, a plank a night. Up on the cliff, the EXCHANGE,
@@ -59,6 +74,8 @@ They catch him up. All at once.
 - Everybody in the way was told to wait by somebody who didn't come back. Nobody's just bad.
 - British, dry, warm. The funny bit goes right before the sad bit.
 - ULTRAGUY never speaks. People talk to him as if he had.
+- Anything with a door on might open. If it's locked, it says something. If there's a pot, there's something to say about the pot, and usually
+  something in it.
 - The Creator's notes turn up in chests, one or two a chapter. They get to the list in the end.
 
 ## How it plays into the rules

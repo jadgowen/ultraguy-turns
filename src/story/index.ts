@@ -12,7 +12,9 @@ export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c)
 export const THINGS: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.things ?? {}));
 export const SPOTS: readonly Spot[] = CHAPTERS.flatMap((c) => c.spots ?? []);
 export const CHESTS: Chapter['chests'] = Object.assign({}, ...CHAPTERS.map((c) => c.chests));
+export const FINDS: NonNullable<Chapter['finds']> = Object.assign({}, ...CHAPTERS.map((c) => c.finds ?? {}));
 export const ENTER = (map: string): Scene[] => CHAPTERS.flatMap((c) => (c.enter?.[map] ? [c.enter[map]] : []));
+export const KEYS = (f: Record<string, boolean>): { name: string; text: string }[] => CHAPTERS.flatMap((c) => c.keys ?? []).filter((k) => k.when(f));
 export const goal = (g: Game): string => CHAPTERS.flatMap((c) => c.goals).find(([f]) => f(g.flags))?.[1] ?? 'Nobody’s in a hurry. Go wherever you like.';
 
 /** Out of the bottom of the Creator's bin. They turn up in chests. */

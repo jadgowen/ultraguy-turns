@@ -105,7 +105,7 @@ export class Battle {
   }
 
   private hero(id: HeroId): Unit {
-    const m = this.g.party.find((x) => x.id === id)!, lv = level(this.g), s = stats(id, lv, this.g.gear);
+    const m = this.g.party.find((x) => x.id === id)!, lv = level(this.g), s = stats(id, lv, this.g.on);
     return { ...blank(), id, side: 'us', key: id, name: HEROES[id].name, hp: m.hp, maxHp: s.hp, en: m.en, maxEn: s.en, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, at: 0, weak: [], grip: 0, maxGrip: 0, skills: skillsOf(id, lv), fight: HEROES[id].fight };
   }
   unit(id: string): Unit { return this.units.find((u) => u.id === id)!; }
@@ -204,9 +204,9 @@ export class Battle {
       const it = ITEMS[c.item], t = this.unit(c.at);
       this.bag[c.item]--;
       weight = 0.8;
-      ev.push({ t: 'item', who: u.id, item: c.item, at: [t.id] });
+      ev.push({ t: 'item', who: u.id, item: c.item, at: this.targets(u, it.aim, t.id).map((x) => x.id) });
       if ('revive' in it) this.raise(t, Math.round(t.maxHp * it.revive), ev);
-      if ('heal' in it) this.mend(t, it.heal, ev);
+      if ('heal' in it) for (const x of this.targets(u, it.aim, t.id)) this.mend(x, it.heal, ev);
       if ('en' in it) { const n = Math.min(it.en, t.maxEn - t.en); t.en += n; ev.push({ t: 'en', who: t.id, n }); }
     } else {
       const s = SKILLS[c.skill], goes = Math.min(c.goes, u.goes), at = this.targets(u, s.aim, c.at);

@@ -244,6 +244,43 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     p.part(ell(9 + x, 24 + y, 3, 2), MOSS).part(ell(37 + x, 24 + y, 3, 1.8), MOSS);
   }),
   tout: touter(CLOAK, false),
+  // The same tailor
+  firstcome: touter(['#ffe8a0', '#e0a030', '#9c6420', '#5c3414'], true), firstserved: touter(['#b8f0e0', '#3aa890', '#1e6a64', '#123e44'], true),
+  weevil: foe(42, 32, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, step = pose === 'idle1' ? 1 : 0, SHELL: Ramp = ['#ffd0a0', '#c87848', '#84442c', '#4c241c'];
+    for (const [i, a] of [8, 15, 22].entries()) p.part(cap(a + x, 24, a + (i - 1) * 2 + (i % 2 ? step : -step), 31, 1.3), HIDE);
+    p.part(ell(15 + x, 19 + y, 12.5, 9.5), SHELL).line(15 + x, 10 + y, 14 + x, 28 + y, '#4c241c').px(8 + x, 15 + y, '#ffe0b8', 3, 2).px(19 + x, 21 + y, '#4c241c', 2, 2).px(8 + x, 22 + y, '#4c241c', 2, 2);
+    p.part(ell(28 + x, 17 + y, 6.6, 6), SHELL);
+    // It's nearly all nose
+    p.part(cap(32 + x, 18 + y, 39 + x, 24 + y, 1.9, 1.3), HIDE).line(34 + x, 18 + y, 38 + x, 13 + y, '#4c241c').px(38 + x, 12 + y, '#ffc890', 2, 2);
+    if (pose === 'hurt') p.px(27 + x, 15 + y, K, 4, 1); else p.part(ell(29.5 + x, 15 + y, 2.4), EYE, { glow: true }).px(30 + x, 15 + y, K, 1, 1);
+    // A bit of flour on it
+    p.px(10 + x, 11 + y, '#fff8e8', 5, 1).px(9 + x, 12 + y, '#fff8e8', 3, 1).px(26 + x, 11 + y, '#fff8e8', 3, 1);
+  }),
+  gnome: foe(34, 50, (p, pose, y) => {
+    const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, BLUE: Ramp = ['#a8c8ff', '#4a78c8', '#2c4a88', '#1a2c58'];
+    p.part(box(8 + x, 42, 14 + x, 49, 1.6), BARK).part(box(17 + x, 42, 23 + x, 49, 1.6), BARK);
+    p.part(poly([6 + x, 44], [8 + x, 26 + y], [23 + x, 26 + y], [25 + x, 44]), BLUE).px(7 + x, 38 + y, '#5a3018', 17, 2).px(14 + x, 37 + y, '#ffd24a', 4, 4);
+    p.part(ell(16 + x, 22 + y, 7, 6), ['#ffe0c8', '#f0b090', '#c07860', '#804838']);
+    p.part(poly([9 + x, 22 + y], [23 + x, 22 + y], [22 + x, 30 + y], [16 + x, 37 + y], [10 + x, 30 + y]), PAPER).part(poly([7 + x, 19 + y], [16 + x, 1 + y], [25 + x, 19 + y]), REDS).part(ell(20 + x, 23 + y, 2.4, 2), ['#ffc8b0', '#f08870', '#b85048', '#803030']);
+    if (pose === 'hurt') p.px(13 + x, 20 + y, K, 3, 1).px(20 + x, 20 + y, K, 3, 1); else p.px(14 + x, 19 + y, K, 2, 3).px(20 + x, 19 + y, K, 2, 3).px(14 + x, 19 + y, '#ffffff', 1, 1, true).px(20 + x, 19 + y, '#ffffff', 1, 1, true);
+    // The rod. Nothing on it. There never has been
+    const tip: [number, number] = pose === 'attack' ? [33, 20] : [31, 9 + y];
+    p.line(18 + x, 34 + y, tip[0], tip[1], '#d8a060').line(19 + x, 34 + y, tip[0], tip[1] + 1, '#8a5a30').part(ell(20 + x, 33 + y, 2.4), ['#ffe0c8', '#f0b090', '#c07860', '#804838']).line(tip[0], tip[1], tip[0], pose === 'attack' ? 30 : 34, '#e8f0ff');
+  }),
+  grind: foe(84, 84, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -3 : 0, a0 = pose === 'idle1' ? 0.13 : 0, cx = 40 + x, cy = 44 + y, GRIT: Ramp = ['#f4ecd8', '#c4b8a4', '#8e8478', '#585060'];
+    p.part(box(8, 74, 76, 83, 2), BARK).part(box(16, 66, 24, 78, 1), BARK).part(box(58, 66, 66, 78, 1), BARK);
+    p.part(ell(cx, cy, 35), GRIT);
+    // Furrows, going round
+    for (let k = 0; k < 14; k++) { const a = a0 + (k / 14) * 6.283; p.line(cx + Math.cos(a) * 17, cy + Math.sin(a) * 17, cx + Math.cos(a + 0.24) * 33, cy + Math.sin(a + 0.24) * 33, '#6a6060').line(cx + Math.cos(a) * 17 + 1, cy + Math.sin(a) * 17, cx + Math.cos(a + 0.24) * 33 + 1, cy + Math.sin(a + 0.24) * 33, '#e0d4c0'); }
+    p.part(ell(cx, cy, 16), IRON).part(ell(cx + 2, cy, 13), DARK);
+    if (pose === 'hurt') p.px(cx - 6, cy - 3, '#ffb040', 6, 2, true).px(cx + 5, cy - 3, '#ffb040', 6, 2, true);
+    else p.part(ell(cx - 2, cy - 3, 3, 3.6), EYE, { glow: true, line: false }).part(ell(cx + 8, cy - 3, 2.8, 3.4), EYE, { glow: true, line: false }).px(cx - 6, cy - 8, IRON[1], 7, 2).px(cx + 5, cy - 8, IRON[1], 7, 2);
+    // Teeth. It's what it does
+    for (let i = 0; i < 6; i++) p.px(cx - 7 + i * 3, cy + 5 + (pose === 'attack' ? (i % 2) * 2 : i % 2), '#fff6e0', 2, 4);
+    p.part(cap(cx - 34, cy - 24, cx - 22, cy - 36, 3), IRON).part(cap(cx + 24, cy - 36, cx + 34, cy - 26, 3), IRON);
+  }),
   turnstile: foe(104, 96, (p, pose, y) => {
     const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0;
     const arm = (a: number, far: boolean) => { const cx = 56 + x, cy = 50 + y, r = 34, ex = cx + Math.cos(a) * r * 1.25, ey = cy + Math.sin(a) * r * 0.8; p.part(cap(cx, cy, ex, ey, 3.4), far ? IRON : BRASS).part(ell(ex, ey, 5), far ? BRASS : REDS); };

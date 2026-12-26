@@ -1,0 +1,203 @@
+// The menu: the whole screen of it. Who you are, what you've got, who's wearing it, and what you're meant to be doing.
+import type { Sheet } from '../art/pix';
+import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats } from '../game/data';
+import { fits, level, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
+import { KNACK } from '../game/timing';
+import { listen } from '../input';
+import { noise, soundOn, toggleSound } from '../sound';
+import { helpName, moreHelp } from './knack';
+import { choose, el, face, nextSpeed, speedName, type Option } from './ui';
+
+export interface About {
+  art(id: string): Sheet;
+  place: string;
+  goal: string;
+  notes: readonly { name: string; text: string }[];
+  /** Things you're carrying that aren't for using. */
+  keys: readonly { name: string; text: string }[];
+  save(): void;
+}
+const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
+const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
+const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.' };
+const bar = (n: number, x: number, k: string): string => `<div class="bar ${k === 'EN' ? 'en' : ''}"><span><small>${k}</small>${n}/${x}</span><i><u style="width:${(100 * n) / x}%"></u></i></div>`;
+const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+
+/** Hands back whether you want the title. */
+export async function openMenu(g: Game, about: About): Promise<'close' | 'title'> {
+  const w = el('full'), tabs = el('win tabs', '', w), page = el('win page', '', w), info = el('win info', '', w), tip = el('win tip', '', w), lv = (): number => level(g), of = (m: Member) => stats(m.id, lv(), g.on);
+  const say = (t: string) => { tip.textContent = t; }, goal = () => { tip.innerHTML = `<small>WHAT NOW</small>${about.goal}`; };
+  const tell = () => { info.innerHTML = `<div><small>WHERE</small>${about.place}</div><div><small>LEVEL</small>${lv()}</div><div><small>BOLTS</small>${g.bolts}</div><div><small>TIME</small>${clock(g.secs)}</div>`; };
+  const fresh = (cls: string, title = ''): HTMLElement => { page.replaceChildren(); page.className = `win page ${cls}`; if (title) el('title-bar', title, page); return page; };
+  const pic = (id: HeroId, whole = false): HTMLCanvasElement => face(about.art(id), 's0', whole || id === 'pip');
+
+  const card = (m: Member): HTMLElement => {
+    const s = of(m), h = HEROES[m.id], c = document.createElement('div'), on = Object.values(g.on[m.id] ?? {}).map((x) => GEAR[x].name).join(' · ');
+    c.className = 'card'; c.append(pic(m.id));
+    el('', `<div class="who"><b>${h.name}</b><small>${h.job}</small><em>LEVEL ${lv()}</em></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div><small class="on">${on || 'Nothing on'}</small>`, c);
+    return c;
+  };
+  const party = (): void => { const p = fresh('party-page', 'THE QUEUE SO FAR'), l = el('cards', '', p); for (const m of g.party) l.append(card(m)); };
+  /** Which of you. (There's no asking if there's only one) */
+  const who = async (title: string, at = 0, always = false): Promise<number> => {
+    if (g.party.length === 1 && !always) return 0;
+    return choose(el('cards pick', '', fresh('party-page', title)), g.party.map((m): Option => ({ text: '', el: card(m) })), { at, moved: (i) => say(HEROES[g.party[i].id].about) });
+  };
+
+  // Things ---------------------------------------------------------------------------------------------------------------------
+  const listed = (): { text: string; side: string; tip: string; item?: ItemId }[] => [
+    ...ITEM_IDS.filter((i) => g.bag[i] > 0).map((i) => ({ text: ITEMS[i].name, side: `×${g.bag[i]}`, tip: ITEMS[i].text, item: i })),
+    ...about.keys.map((k) => ({ text: k.name, side: '', tip: k.text })),
+  ];
+  const itemPage = (): HTMLElement => { const p = fresh('list-page', 'THE BAG'); if (!listed().length) el('none', 'Nothing in it. Some fluff.', p); return p; };
+  /** Whether there'd be any point. */
+  const needs = (i: ItemId, m: Member): boolean => { const it = ITEMS[i], s = of(m); return 'heal' in it ? m.hp < s.hp : 'en' in it ? m.en < s.en : false; };
+  const give = (i: ItemId, m: Member): void => { const it = ITEMS[i], s = of(m); if ('heal' in it) m.hp = Math.min(s.hp, m.hp + it.heal); if ('en' in it) m.en = Math.min(s.en, m.en + it.en); };
+  const no = (t: string) => { say(t); noise('deflect', 0.8, 0.3); };
+  async function items(): Promise<void> {
+    for (let at = 0; ; ) {
+      const l = listed(), p = itemPage();
+      if (!l.length) return;
+      const i = await choose(el('scroll two', '', p), l.map((x) => ({ text: x.text, side: x.side, cls: x.item ? '' : 'key' })), { at: Math.min(at, l.length - 1), moved: (n) => say(l[n].tip) });
+      if (i < 0) return;
+      at = i;
+      const id = l[i].item;
+      if (!id) continue;
+      if (ITEMS[id].aim === 'fallen') { no('Everybody’s up already.'); await pause(); continue; }
+      if (ITEMS[id].aim === 'allies') { if (!g.party.some((m) => needs(id, m))) { no('Everybody’s fine as they are.'); await pause(); continue; } g.bag[id]--; for (const m of g.party) give(id, m); noise('checkpoint'); continue; }
+      for (let to = 0; g.bag[id] > 0; ) {
+        to = await who(`${ITEMS[id].name} ×${g.bag[id]}: who for?`, to, true);
+        if (to < 0) break;
+        if (!needs(id, g.party[to])) { no('Full up already.'); await pause(); continue; }
+        g.bag[id]--; give(id, g.party[to]); noise('checkpoint');
+      }
+    }
+  }
+  const pause = () => new Promise<void>((r) => setTimeout(r, 750));
+
+  // What you can do ---------------------------------------------------------------------------------------------------------------
+  const does = (id: SkillId): string => { const s = SKILLS[id]; return `${s.text}${s.el ? ` (${EL_INFO[s.el].name})` : ''}`; };
+  async function skills(): Promise<void> {
+    for (let n = 0; ; ) {
+      n = await who('Whose?', Math.max(0, n));
+      if (n < 0) return;
+      for (let at = 0; ; ) {
+        const m = g.party[n], ids = skillsOf(m.id, lv()), later = HEROES[m.id].learns.find(([l]) => l > lv()), p = fresh('list-page'), can = (id: SkillId) => { const s = SKILLS[id]; return !!s.heal && !s.revive && (s.aim === 'ally' || s.aim === 'allies'); };
+        let turn = 0;
+        p.append(head(m, g.party.length > 1));
+        const i = await choose(el('scroll', '', p), ids.map((id) => ({ text: SKILLS[id].name, side: `${can(id) ? 'USE · ' : ''}${SKILLS[id].cost} EN` })), { at, moved: (k) => say(does(ids[k]) + (later && k === ids.length - 1 ? `  (There’s another at level ${later[0]}.)` : '')), other: (b) => { turn = b === 'left' || b === 'less' ? -1 : 1; return g.party.length > 1; } });
+        if (turn) { n = (n + turn + g.party.length) % g.party.length; at = 0; noise('move'); continue; }
+        if (i < 0) break;
+        at = i;
+        const s = SKILLS[ids[i]], much = Math.round(of(m).mag * (s.heal ?? 0));
+        if (!can(ids[i])) { no('That’s one for a fight.'); await pause(); continue; }
+        if (m.en < s.cost) { no('Not enough EN for it.'); await pause(); continue; }
+        const to = s.aim === 'allies' ? g.party : [g.party[await who(`${s.name}: who for?`, 0, true)]].filter(Boolean);
+        if (!to.length) continue;
+        if (!to.some((x) => x.hp < of(x).hp)) { no('Nobody needs it.'); await pause(); continue; }
+        m.en -= s.cost; for (const x of to) x.hp = Math.min(of(x).hp, x.hp + much); noise('checkpoint');
+      }
+      if (g.party.length === 1) return;
+    }
+  }
+  /** Who it's about, along the top, with a way round to the next one. */
+  const head = (m: Member, turns: boolean, turn?: (d: number) => void): HTMLElement => {
+    const s = of(m), h = document.createElement('div');
+    h.className = 'head'; h.append(pic(m.id));
+    el('', `<div class="who"><b>${HEROES[m.id].name}</b><small>${HEROES[m.id].job}</small><em>LEVEL ${lv()}</em></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div>`, h);
+    if (turns) { const t = el('turns', turn ? '' : '◀ ▶', h); if (turn) for (const [d, a] of [[-1, '◀'], [1, '▶']] as const) { const b = document.createElement('button'); b.textContent = a; b.setAttribute('aria-label', d < 0 ? 'The one before' : 'The next one'); b.addEventListener('click', () => turn(d)); t.append(b); } }
+    return h;
+  };
+
+  // What you've got on ----------------------------------------------------------------------------------------------------------------
+  const table = (m: Member, then?: Stats): string => { const s = of(m); return `<div class="stats">${STATS.map((k) => { const d = (then?.[k] ?? s[k]) - s[k]; return `<span>${STAT_NAMES[k]}</span><b>${s[k]}</b><i class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d ? `${d > 0 ? '▲' : '▼'} ${s[k] + d}` : ''}</i>`; }).join('')}</div>`; };
+  async function equip(): Promise<void> {
+    for (let n = 0; ; ) {
+      n = await who('Who’s getting changed?', Math.max(0, n));
+      if (n < 0) return;
+      for (let at = 0; ; ) {
+        const m = g.party[n], p = fresh('equip-page'), on = g.on[m.id] ?? {};
+        let turn = 0;
+        p.append(head(m, g.party.length > 1));
+        const left = el('col', '', p), right = el('col', table(m), p);
+        const i = await choose(left, SLOT_IDS.map((k) => { const o = document.createElement('span'); o.className = 'slot'; o.innerHTML = `<small>${SLOTS[k]}</small>${on[k] ? GEAR[on[k]!].name : '...'}`; return { text: '', el: o }; }), { at, moved: (k) => { const x = on[SLOT_IDS[k]]; say(x ? `${GEAR[x].text} ${gearDoes(x)}.` : 'Nothing there.'); }, other: (b) => { turn = b === 'left' || b === 'less' ? -1 : 1; return g.party.length > 1; } });
+        if (turn) { n = (n + turn + g.party.length) % g.party.length; noise('move'); continue; }
+        if (i < 0) break;
+        at = i;
+        const slot = SLOT_IDS[i], have = g.gear.filter((x) => GEAR[x].slot === slot && fits(x, m.id));
+        if (!have.length) { no('Nothing to go there. Yet.'); await pause(); continue; }
+        const list: (GearId | undefined)[] = [...have, undefined];
+        el('title-bar', SLOTS[slot], left);
+        const j = await choose(el('scroll', '', left), list.map((x) => { const by = x && worn(g, x); return { text: x ? GEAR[x].name : 'TAKE IT OFF', side: by === m.id ? 'ON' : by ? `${HEROES[by].name} has it` : '' }; }), {
+          at: Math.max(0, list.indexOf(on[slot])), moved: (k) => { const x = list[k]; right.innerHTML = table(m, stats(m.id, lv(), { [m.id]: { ...on, [slot]: x } })); say(x ? `${GEAR[x].text} ${gearDoes(x)}.` : 'Goes without.'); },
+        });
+        if (j < 0) continue;
+        wear(g, m.id, slot, list[j]); noise('door', 1.7, 0.5);
+      }
+      if (g.party.length === 1) return;
+    }
+  }
+
+  // All about somebody -------------------------------------------------------------------------------------------------------------------
+  async function status(): Promise<void> {
+    for (let n = 0; ; ) {
+      n = await who('Who?', Math.max(0, n));
+      if (n < 0) return;
+      await new Promise<void>((done) => {
+        const turn = (d: number) => { n = (n + d + g.party.length) % g.party.length; noise('move'); show(); }, end = () => { off(); noise('undo'); done(); };
+        const show = () => {
+          const m = g.party[n], h = HEROES[m.id], p = fresh('status-page'), a = xpFor(lv()), b = xpFor(lv() + 1), s = of(m), plain = stats(m.id, lv());
+          p.append(head(m, g.party.length > 1, turn));
+          const l = el('col', '', p), r = el('col', '', p), f = el('figure', '', l);
+          f.append(pic(m.id, true)); f.style.setProperty('--c', h.colour);
+          el('about', h.about, l);
+          el('next', `<small>TO LEVEL ${lv() + 1}</small><i><u style="width:${Math.min(100, (100 * (g.xp - a)) / (b - a))}%"></u></i><small>${Math.max(0, b - g.xp)} MORE</small>`, l);
+          if (KNACK.includes(m.id)) el('about', `<small>THE KNACK</small>${HANDY[m.id]}`, l);
+          el('stats full-stats', STATS.map((k) => `<span>${STAT_NAMES[k]}<small>${STAT_TEXT[k]}</small></span><b>${s[k]}</b><i class="up">${s[k] > plain[k] ? `+${s[k] - plain[k]}` : ''}</i>`).join(''), r);
+          el('worn', SLOT_IDS.map((k) => `<div><small>${SLOTS[k]}</small>${g.on[m.id]?.[k] ? GEAR[g.on[m.id]![k]!].name : '...'}</div>`).join(''), r);
+          el('can', `<small>CAN DO</small>${[h.fight, ...skillsOf(m.id, lv())].map((x) => (x === h.fight ? SKILLS[x].text : SKILLS[x].name)).join(' · ')}`, r);
+          say(`Between you: ${g.tally.won} ${g.tally.won === 1 ? 'fight' : 'fights'} won, PUSHED IN ${g.tally.push}, dodged ${g.tally.dodge}. ${Object.keys(FOES).filter((k) => FOES[k as 'bud'].weak.some((x) => g.flags[`weak:${k}:${x}`])).length} kinds of things worked out.`);
+        };
+        const off = listen((b) => {
+          // More of it than there's room for: up and down is for reading, then
+          const long = b === 'up' || b === 'down' ? [...document.querySelectorAll<HTMLElement>('.status-page, .status-page .col')].filter((x) => x.scrollHeight > x.clientHeight + 6 && getComputedStyle(x).overflowY === 'auto') : [];
+          if (long.length) { for (const x of long) x.scrollBy({ top: b === 'up' ? -60 : 60 }); return; }
+          if (b === 'left' || b === 'less' || b === 'up') turn(-1); else if (b === 'right' || b === 'more' || b === 'down') turn(1); else end(); });
+        show();
+      });
+      if (g.party.length === 1) return;
+    }
+  }
+
+  // Reading matter, and how you like it ------------------------------------------------------------------------------------------------------
+  const paper = (n: number): HTMLElement => el('paper', `<b>${about.notes[n].name}</b>${about.notes[n].text}`);
+  async function notes(): Promise<void> {
+    const p = fresh('notes-page', 'BITS OF PAPER'), l = el('scroll', '', p);
+    let shown: HTMLElement | null = null;
+    await choose(l, about.notes.map((x) => ({ text: x.name })), { moved: (i) => { shown?.remove(); shown = paper(i); p.append(shown); say('Somebody screwed it up, and somebody smoothed it out again.'); }, other: () => false });
+  }
+  async function options(): Promise<void> {
+    const text = ['Music, and noises.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.'];
+    for (let at = 0; ; ) {
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'SOUND', side: soundOn() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }], { at, moved: (i) => say(text[i]) });
+      if (at < 0) return;
+      if (at === 0) toggleSound(); else if (at === 1) moreHelp(); else nextSpeed();
+    }
+  }
+
+  tell(); party(); goal();
+  let how: 'close' | 'title' = 'close';
+  for (let at = 0; ; ) {
+    const all: readonly { text: string; no?: boolean }[] = [{ text: 'ITEMS' }, { text: 'SKILLS' }, { text: 'EQUIP' }, { text: 'STATUS' }, { text: 'NOTES', no: !about.notes.length }, { text: 'OPTIONS' }, { text: 'SAVE' }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    at = await choose(tabs, all, { at });
+    if (at < 0 || at === 8) break;
+    if (at === 7) { about.save(); how = 'title'; break; }
+    // Which one you're in stays lit, while you're in it
+    const crumb = el('menu crumb', all.map((x, i) => `<button tabindex="-1" class="${i === at ? 'on' : 'off'}">${x.text}</button>`).join(''), tabs);
+    if (at === 6) { about.save(); noise('checkpoint'); party(); say('Saved. (It does it by itself, too.)'); crumb.remove(); continue; }
+    await [items, skills, equip, status, notes, options][at]();
+    crumb.remove(); party(); tell(); goal();
+  }
+  w.remove();
+  return how;
+}

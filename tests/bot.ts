@@ -19,8 +19,9 @@ export function choose(b: Battle, u: Unit): Command {
   const many = us.filter((x) => x.hp < x.maxHp * 0.55).length > 1;
   if (worst.hp < worst.maxHp * 0.42 || many) {
     for (const s of many ? ['mend', 'boiler', 'repair', 'redraw', 'patch'] : ['redraw', 'patch', 'mend', 'repair', 'boiler']) if (has(s)) return skill(s, SKILLS[s as 'patch'].aim === 'ally' ? worst.id : u.id);
-    if (worst.hp < worst.maxHp * 0.42) for (const i of ['flask', 'orange'] as const) if (b.bag[i] > 0) return { do: 'item', item: i, at: worst.id };
+    if (worst.hp < worst.maxHp * 0.42) for (const i of ['flask', 'orange', 'bun'] as const) if (b.bag[i] > 0) return { do: 'item', item: i, at: worst.id };
   }
+  if (us.length === 1 && worst.hp < worst.maxHp * 0.5 && b.bag.urn > 0) return { do: 'item', item: 'urn', at: u.id };
   if (b.g.once >= 100 && us.length > 1 && them.some((t) => t.maxHp > 100)) return { do: 'once', at: them[0].id };
   const t = them.reduce((a, c) => (c.hp < a.hp ? c : a));
   const attacks = u.skills.filter((s) => SKILLS[s].power && u.en >= SKILLS[s].cost + 6 && (SKILLS[s].aim === 'foe' || them.length > 1));

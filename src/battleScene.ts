@@ -242,6 +242,7 @@ export class BattleScene {
       return true;
     };
     const on = (i: number, g: Guard | null) => {
+      if (g) this.g.tally[g]++;
       if (g === 'push') { noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
       else if (g) { noise('dodge'); hop(i); for (const a of at) this.pop(a, 'DODGED', 'word'); }
       else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
@@ -280,7 +281,7 @@ export class BattleScene {
     const a = this.actors.get(u.id)!;
     this.aim = MID.clone().lerp(a.home, 0.12); this.zoomTo = 0.97;
     a.s.pos.x = a.home.x - 0.5;
-    noise('select', 1.6, 0.3);
+    noise('move', 1.2, 0.8);
     const def = HEROES[u.key as keyof typeof HEROES], w = el('win cmd'), who = el('who', '', w), body = el('', '', w), hint = el('hint', '', w);
     let showing: () => void = () => undefined;
     const head = () => { who.innerHTML = `<span>${u.name}</span><small>${u.goes ? `◀ Q ${this.goes}/${u.goes} GO${u.goes > 1 ? 'ES' : ''} E ▶` : def.job}</small>`; };
@@ -483,7 +484,7 @@ export class BattleScene {
       case 'snip': await rush(1); noise('whoosh', 1.6); fx.slash(to, '#ff9ad0', 0.8); fx.slash(to, '#ffffff', -0.7, 2.4); await sleep(50); break;
       case 'crop': a.pose = 'cast'; noise('rpgSpell', 0.8, 0.5); await each((x, p) => fx.frame(p, '#ff9ad0', x.s.mesh.scale.x * 0.8, x.s.height, 0.55), 40); await sleep(330); noise('deflect', 1.4); fx.shake = 0.5; await each((_x, p) => { fx.slash(p, '#ffc0e8', 0, 4); fx.burst(p, ['#ff9ad0', '#ffffff'], { n: 20, speed: 5 }); }, 20); break;
       case 'delete': a.pose = 'cast'; noise('glitch'); this.zoomTo = 0.8; fx.frame(to, '#d0b0ff', t.s.mesh.scale.x, t.s.height, 0.9); for (let i = 0; i < 18; i++) { fx.beam(a.s.pos.clone().add(V(dir * 0.8, 1.6, 0.3)), to.clone().add(V((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, 0)), '#c0a0ff', 0.07, 0.14); t.s.flash('#1a0830', (i % 3) / 2); if (i % 5 === 0) fx.flash(to, '#a070ff', 70); await sleep(38); } fx.burst(to, ['#c0a0ff', '#ffffff', '#6030c0'], { n: 70, speed: 9, size: 0.2 }); fx.ring(to, '#c0a0ff', 3, 0.4, false); fx.shake = 1; noise('explode', 1.2); break;
-      case 'look': a.pose = 'cast'; noise('select', 1.8); await each((x, p) => { fx.frame(p, '#90ffe0', x.s.mesh.scale.x * 0.7, x.s.height * 0.9, 0.7); fx.flash(p, '#90ffe0', 40); }); await sleep(420); break;
+      case 'look': a.pose = 'cast'; noise('perfect', 0.8, 0.5); await each((x, p) => { fx.frame(p, '#90ffe0', x.s.mesh.scale.x * 0.7, x.s.height * 0.9, 0.7); fx.flash(p, '#90ffe0', 40); }); await sleep(420); break;
       case 'spores': case 'dust': { a.pose = 'attack'; const c = look === 'spores' ? ['#b0f060', '#e8ff90'] : ['#fff0c0', '#e0c890']; noise('whoosh', 0.7); for (let i = 0; i < 12; i++) { for (let k = 0; k < 6; k++) fx.bit(this.mid(a), V(dir * (5 + Math.random() * 6), 1 + Math.random() * 2.4 - 0.8, (Math.random() - 0.5) * 5), c[k % 2], { life: 1, size: 0.13, g: 1.4, drag: 0.9, glow: 1.4 }); await sleep(36); } await sleep(160); break; }
       case 'ticket': a.pose = 'attack'; noise('whoosh', 1.4); for (let i = 0; i < 5; i++) { const p = this.mid(a); fx.beam(p, to.clone().add(V(0, (i - 2) * 0.2, 0)), '#ffe0a0', 0.1, 0.2); fx.burst(to, ['#fff0c0', '#ffc860'], { n: 6 }); await sleep(45); } break;
       case 'hold': a.pose = 'attack'; noise('powerDown', 0.8); fx.flash(this.mid(a), '#ff4030', 110); fx.ring(a.home, '#ff5040', 5, 0.9); this.banner(`${a.u.name} is winding up to something big`, 1700); for (let i = 0; i < 10; i++) { fx.burst(this.mid(a), ['#ff6040', '#ffc060'], { n: 6, speed: 3, spread: 1.4, g: -3 }); await sleep(100); } break;
@@ -504,7 +505,7 @@ export class BattleScene {
   }
 
   private async won(): Promise<void> {
-    play('won', false);
+    play('won', false); this.g.tally.won++;
     for (const a of this.actors.values()) if (a.u.side === 'us' && a.u.hp > 0) a.pose = 'win';
     this.party.style.display = 'none';
     this.aim = V(26.6, 0, 13); this.zoomTo = 0.66;

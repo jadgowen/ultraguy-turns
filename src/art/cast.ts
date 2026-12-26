@@ -240,6 +240,16 @@ export const FOLK = {
   miles: folk({ skin: '#6a4430', coat: '#2a3a7a', legs: '#1e2850', hat: { kind: 'flat', colour: '#1e2850' }, beard: '#e8e8f0' }),
   plum: folk({ skin: '#e0a880', coat: '#8a3aa8', legs: '#5a6080', hair: '#c85a20', hat: { kind: 'hard', colour: '#f8c820' } }),
   percy: folk({ skin: '#d8a078', coat: '#f0ece0', legs: '#8a7a68', hair: '#2a1a18', hat: { kind: 'beret', colour: '#c82838' } }),
+  bram: folk({ skin: '#d89a78', coat: '#f0e4c8', legs: '#5a3a30', beard: '#a8522c', hair: '#a8522c', apron: '#7a3a34' }),
+  agnes: folk({ skin: '#8a5a40', coat: '#5a7a9a', legs: '#3a3448', hair: '#e8e8f0', hat: { kind: 'flat', colour: '#4a5a7a' } }),
+  pike: folk({ skin: '#e8b890', coat: '#7a8a4a', legs: '#4a4a3a', hat: { kind: 'flat', colour: '#8a6a40' }, glasses: true }),
+  twin: folk({ skin: '#c88a64', coat: '#c86a8a', legs: '#4a3a5a', hair: '#2a1c20', hat: { kind: 'beret', colour: '#4a90a0' } }),
+  // NEARLY
+  hob: folk({ skin: '#a87048', coat: '#f4f0e4', legs: '#7a6a5a', hat: { kind: 'flat', colour: '#f4f0e4' }, beard: '#5a4638', apron: '#d8ccb0' }),
+  nan: folk({ skin: '#f0d0b8', coat: '#8a5a9a', legs: '#4a3a5a', hair: '#f0f0f8', hat: { kind: 'bun', colour: '#f0f0f8' }, glasses: true }),
+  mo: folk({ skin: '#7a4c34', coat: '#e0503c', legs: '#3a4a7a', hair: '#1c1420' }),
+  flo: folk({ skin: '#f0c8a8', coat: '#3aa878', legs: '#5a4a48', hair: '#e8a040', hat: { kind: 'bun', colour: '#e8a040' } }),
+  beryl: folk({ skin: '#c88a68', coat: '#4a8a5a', legs: '#5a4a3a', hat: { kind: 'rain', colour: '#d8b878' }, apron: '#8a9a5a' }),
   // HOLDING-ON-SEA
   major: folk({ skin: '#c89068', coat: '#a83a5a', legs: '#3a2a4a', hair: '#5a3a28', hat: { kind: 'top', colour: '#6a2a4a' }, glasses: true }),
   norm: folk({ skin: '#e0a888', coat: '#2a5a7a', legs: '#24344e', hat: { kind: 'flat', colour: '#f0f0f8' }, beard: '#b86a38' }),
