@@ -263,6 +263,7 @@ export const FOLK = {
   // SOMEWHERE JUNCTION
   hetty: folk({ skin: '#7a4c34', coat: '#a02a38', legs: '#2a2038', hair: '#1c1420', hat: { kind: 'flat', colour: '#a02a38' } }),
   ollie: folk({ skin: '#f0c4a0', coat: '#4a90d0', legs: '#5a4a48', hair: '#b85a28', hat: { kind: 'goggles', colour: '#3a4058' } }),
+  edie: folk({ skin: '#e8c0a0', coat: '#3a7a6a', legs: '#3a3050', hair: '#f0ece8', hat: { kind: 'bun', colour: '#f0ece8' }, glasses: true }),
   brew: folk({ skin: '#d8a888', coat: '#8a5ab0', legs: '#3a3050', hair: '#c8ccd8', hat: { kind: 'bun', colour: '#c8ccd8' }, apron: '#f4ead0' }),
   gus: folk({ skin: '#e8b898', coat: '#6a7a48', legs: '#4a4038', hat: { kind: 'hard', colour: '#f08030' }, beard: '#8a5030' }),
 } satisfies Record<string, () => Sheet>;

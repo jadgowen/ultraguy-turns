@@ -19,6 +19,9 @@ export const PUZZLES: readonly Puzzle[] = [
   // TWO
   { id: 'sluice', map: 'caves', how: 'order', of: ['sl_red', 'sl_blue', 'sl_green', 'sl_yellow'], wrong: 'Something gurgles, and all of them spring back up. That’s not the order it goes in.' },
   { id: 'relay', map: 'relay', how: 'lights', of: ['rl_a', 'rl_b', 'rl_c', 'rl_d', 'rl_e'], also: { rl_a: ['rl_b'], rl_b: ['rl_a', 'rl_c'], rl_c: ['rl_b', 'rl_d'], rl_d: ['rl_c', 'rl_e'], rl_e: ['rl_d'] } },
+  // THREE
+  { id: 'weights', map: 'weights', how: 'pads', of: ['wt_a', 'wt_b', 'wt_c'] },
+  { id: 'quarters', map: 'theirs', how: 'order', of: ['qt_past', 'qt_half', 'qt_to', 'qt_hour'], wrong: 'It strikes a sort of a DONK, and all the numbers come back up. That’s not how it goes round.' },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));

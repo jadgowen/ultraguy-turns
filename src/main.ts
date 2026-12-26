@@ -36,7 +36,7 @@ const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id](
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
-  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
+  headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
 
@@ -182,7 +182,7 @@ async function use(): Promise<void> {
   keep();
   free();
 }
-const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed']);
+const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed', 'bb_bed', 'th_bed1', 'th_bed2']);
 /** Doors that don't open. */
 const NOBODY = ['It’s locked. There’s a light on, but it’s been on a while.', 'Knock knock. Nobody.', 'It’s locked. Somebody’s left their boots out, so somebody’s in, or somebody’s cold.'];
 let knocks = 0;

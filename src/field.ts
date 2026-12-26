@@ -13,7 +13,7 @@ import { World } from './render/world';
 import { key } from './ui/keys';
 import { el, sleep } from './ui/ui';
 
-const BIG = { turnstile: 1, operator: 1, backlog: 1, grind: 1 };
+const BIG = { turnstile: 1, operator: 1, answerphone: 1, backlog: 1, grind: 1 };
 const SPEED = 5.2, PITCH = 0.6, DIST = 19.5;
 export type Way = 's' | 'n' | 'e' | 'w';
 export type Near = { kind: 'npc'; npc: Npc } | { kind: 'thing'; id: string; what: string };
@@ -169,13 +169,14 @@ export class Field {
       if (this.free_(this.pos.x + dx, this.pos.z)) this.pos.x += dx;
       if (this.free_(this.pos.x, this.pos.z + dz)) this.pos.z += dz;
       const way = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)], leant = this.blocks.size ? this.blockAt(this.pos.x + way[0] * 0.55, this.pos.z + way[1] * 0.5) : null;
-      if (leant && (this.lean += dt) > 0.16) { this.lean = -0.12; void this.shove(leant, way[0], way[1]); } else if (!leant) this.lean = 0;
+      if (leant && (this.lean += dt) > 0.24) { this.lean = -0.12; void this.shove(leant, way[0], way[1]); } else if (!leant) this.lean = 0;
       const d = Math.hypot(this.pos.x - ox, this.pos.z - oz);
       this.stepT += d;
       const kind = this.map.danger(this.pos.x, this.pos.z, this.g.flags);
       if (kind && (this.toFight -= d) < 0) { this.reset(); this.on.fight(kind); }
       for (const e of this.map.exits) if ((!e.need || (this.face === e.need && z < -0.1)) && this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
     }
+    else this.lean = 0;
     this.pos.y = this.map.height(this.pos.x, this.pos.z);
     this.line(going);
     this.people(dt);

@@ -1,5 +1,5 @@
 // CHAPTER THREE: THE 5:04. It's due. It's always due.
-import { join } from '../game/party';
+import { bestow, join } from '../game/party';
 import { chat, type Chapter, type Scene } from './cue';
 
 const arrive: Scene = async (c) => {
@@ -138,6 +138,72 @@ const ticktop: Scene = async (c) => {
   c.tune('works');
 };
 
+/** There's one more in here. It was told to wait till it was time. */
+const cuckoo: Scene = async (c) => {
+  await c.walk('ultraguy', 13, 12.6, 3);
+  c.look(13, 9.4, 0.9);
+  await c.out('n');
+  if (!c.is('cuckoomet')) {
+    c.set('cuckoomet');
+    await c.say(['cuckoo', 'IS IT TIME! IS IT TIME!'], ['tock', 'Not yet.'], ['cuckoo', 'IS IT TIME NOW! IS IT TIME NOW!']);
+    await c.emote('tock', '...', 900);
+    await c.say(['tock', 'It’s the CUCKOO. It only gets the one go an hour, and it’s got to be dead on. TICK told it, “You wait there till I say.”'], ['tock', 'It’s ever so keen. It’s been five to five since Tuesday.'], ['cuckoo', 'I’VE BEEN PRACTISING! I’VE BEEN PRACTISING! D’YOU WANT TO HEAR IT! D’YOU WANT TO HEAR IT!'], ['rivet', 'Go on, then, love. Quietly.'], ['', 'It’s not got a quietly.']);
+  } else await c.say(['cuckoo', 'IT’S YOU! IT’S YOU! I’VE GOT BETTER! I’VE GOT BETTER!']);
+  c.t.save();
+  await c.fight(['cuckoo'], 'works', { boss: true, tune: 'boss', lines: { half: [['cuckoo', 'WHAT IF I MISS IT! WHAT IF IT’S TIME AND I MISS IT!'], ['tock', 'I miss it every day. It’s... you’d be surprised. It sort of waits for you.']] } });
+  c.set('cuckood'); c.tune('tender');
+  await c.out('n');
+  await c.say(['cuckoo', 'I came out.'], ['cuckoo', 'It wasn’t time. I came out, and it wasn’t time.'], ['tock', 'And what happened?'], ['cuckoo', '...Nothing. Nothing happened.'], ['tock', 'No. It doesn’t, much.']);
+  await c.wait(700);
+  await c.say(['cull', 'YOU HAVE ONLY SAID EACH OF THOSE ONCE.'], ['cuckoo', 'Have I?'], ['cuckoo', '...Can I say it now? Just because? It’s only a little one.'], ['rivet', 'We’d love that.']);
+  c.look(13, 8.6, 0.7); await c.wait(900);
+  await c.say(['cuckoo', 'cuckoo.']);
+  await c.wait(1400);
+  await c.say(['pip', 'bwee.'], ['tock', 'He says that’s the best one he’s ever heard. ...It says. Sorry. I’m a bit behind.']);
+  bestow(c.g, 'feather');
+  await c.f.fadeOut('cuckoo', 900); await c.in(); c.look();
+  await c.got('It’s gone off to see what’s outside. It’s left a BLUE FEATHER. Up at the top of the works, something’s unlocked.');
+  c.tune('works');
+};
+const weightsIn: Scene = async (c) => {
+  if (c.is('weightsin') || c.is('weights')) return;
+  c.set('weightsin');
+  await c.wait(300); await c.out('n');
+  await c.say(['tock', 'These are the weights. They go down, and it all goes round. They ought to be hung up.'], ['rivet', 'Somebody’s had them off. Look, there’s his little gloves. He’s stopped it running on.'], ['tock', 'They go on the plates. You’ve got to push. You can’t pull, they’ve not got a handle. I did ask.'], ['rivet', 'If we get one stuck, we’ll go out and come in again. I don’t know why that works. It always works.']);
+  await c.in();
+};
+const weighed: Scene = async (c) => {
+  await c.out('s');
+  await c.say(['', 'Three clunks, and a long, slow sort of a breath. The whole place takes up the slack.'], ['rivet', 'That’s got some weight behind it now.'], ['tock', 'I was going to say that. I was just about to.']);
+  await c.in();
+};
+const theirsIn: Scene = async (c) => {
+  if (c.is('theirsin')) return;
+  c.set('theirsin');
+  await c.wait(300); await c.out('n');
+  await c.say(['tock', 'This is ours.'], ['', 'It’s one room, with a chalk line down the middle. One side, you could eat your dinner off. The other side, somebody has.'], ['tock', 'I’ve never been in when he’s been in. That’s his half. I don’t go over the line. It’s only polite.']);
+  await c.emote('cull', '...', 800);
+  await c.say(['cull', 'HIS HALF IS SMALLER.'], ['tock', 'Is it?'], ['cull', 'I MEASURE THINGS. THE LINE HAS BEEN MOVED. FOUR TIMES. EACH TIME, YOU GOT A BIT MORE.'], ['tock', '...He never said.']);
+  await c.in();
+};
+const struck: Scene = async (c) => {
+  c.noise('bell', 0.9); await c.wait(500); c.noise('bell', 0.75); await c.wait(700);
+  await c.out('n');
+  await c.say(['tock', 'Quarter past. Half past. Quarter to. And THEN the hour. ...I’ve been doing the hour first.'], ['rivet', 'For how long?'], ['tock', 'How long’s the clock been up?']);
+  await c.in();
+};
+/** She's had a cake on her knee since Tuesday. */
+const edie: Scene = async (c) => {
+  if (!c.is('tick')) return c.say(['', 'She’s got a cake tin on her knee, and both hands on the lid. There’s a label: FOR WHEN HE GETS HERE.']);
+  if (c.is('caked')) return chat('edie', [[['edie', 'You gave it him? What did he say? What’s he LIKE?'], ['rivet', 'He’s lovely. He’s a bit sketchy.'], ['edie', 'That’ll be my side.']], [['edie', 'I’ve started another one. He’ll be hungry, when he’s finished.']]]);
+  if (c.is('cake')) return chat('edie1', [[['edie', 'You’ll know him. He’ll be the one stood nicely.']], [['edie', 'It’s a coffee and walnut. I don’t know if he likes coffee and walnut. I don’t know if he likes ANYTHING. Isn’t that exciting?']]]);
+  await c.say(['edie', 'It’s come in! The 5:04! It’s come in, and he’s not got off it.'], ['rivet', 'Who’s that, love?'], ['edie', 'My grandson. I’ve never met him. He’s only ever been mentioned.'], ['edie', '“EDIE, AT THE STATION. (HAS A GRANDSON.)” It’s all I’ve got to go on. I thought, well, there’s only one train.']);
+  await c.emote('cull', '...', 1000);
+  await c.say(['cull', 'IF HE HAS ONLY BEEN MENTIONED, HE WILL BE AT THE BACK. WITH THE OTHERS.'], ['edie', 'Are you going that way? Would you take him this? Only he’ll not have eaten.']);
+  c.set('cake');
+  await c.got('Got A CAKE IN A TIN. It’s for somebody who hasn’t been drawn yet.');
+};
+
 const train: Scene = async (c) => {
   if (!c.is('tick')) return c.say(['', 'PLATFORM 1. THE 5:04: DUE. (It’s been due for some time.)']);
   if (!c.is('trained')) await c.say(['rivet', 'It’s only been pencilled in.'], ['cull', 'IT WILL HOLD. THE LINES ARE CONFIDENT.'], ['tock', 'Whoever drew it never said where it goes. It just says TO: THE BACK.'], ['pip', 'bwee...']);
@@ -147,24 +213,64 @@ const train: Scene = async (c) => {
 };
 
 export const THREE: Chapter = {
-  talk: { hetty, ollie, gus, brew, stood, tick: ticktop },
+  talk: { hetty, ollie, gus, brew, stood, tick: ticktop, edie, cuckoo,
+    cuckoo2: (c) => chat('cuckoo2', [[['cuckoo', 'cuckoo.'], ['cuckoo', 'It’s about ten to. I just fancied it.']], [['cuckoo', 'I’ve done nine today. One of them was at NIGHT.']]]),
+    stood2: stopped('stood2', 'There’s another one in here, with half a scone. There’s only being late, and a hat, and jam.', [[['', 'He finishes the scone. He shuts his eyes. It was worth it.']]]),
+    stood3: stopped('stood3', 'He’s got a paper up in front of him. It’s got two holes in it, to look through. He’s been looking at EDIE’s cake.', [[['', 'He folds up his paper. He gives EDIE his seat. She’s already got a seat. He gives her it anyway.']]]) },
+  solved: { weights: weighed, quarters: struck },
+  finds: {
+    te_counter: { look: 'HELP YOURSELF, it says. PAY WHEN IT STARTS AGAIN. He puts some bolts in, and there turns out to be a bun.', bag: { bun: 2 }, again: 'HELP YOURSELF. He already did.' },
+    te_urn: { look: 'The urn’s stopped just before the boil. It’s got a very determined look.', bag: { urn: 1 }, again: 'Nearly. Nearly.' },
+    te_cakes: { look: 'Rock cakes. RIVET knocks on one, and it knocks back.' },
+    te_table: { look: 'Somebody’s written on the cloth: HETTY ♥ THE 5:04. It’s been crossed out, and then it’s been written in again.' },
+    te_table2: { look: 'Half a scone. There’s a fly over it, stopped. It’s been looking forward to that since Tuesday, too.' },
+    te_jar: { look: 'TIPS. It’s mostly tips. ALWAYS CARRY A HANKY. DON’T EAT YELLOW SNOW. There’s some bolts under them.', bolts: 46, again: 'NEVER RUN FOR A TRAIN YOU DON’T LIKE.' },
+    te_lost: { look: 'LOST PROPERTY. One hundred and six left gloves. And a pair of mittens, on a string, that somebody couldn’t lose if they tried.', gear: 'mitts', again: 'A hundred and six left gloves. There’s somebody out there with very cold hands. One of them.' },
+    wa_fire: { look: 'The coal’s stopped, half way through glowing. CULL holds its hands out to it anyway. It’s seen people do that.' },
+    wa_bench: { look: 'Scratched on the arm of the bench: “I WAITED HERE.” And under it, in lots of different hands: SO DID I. SO DID I. SO DID I.' },
+    wa_cupboard: { look: 'Blankets, and a flask, and a notice: FOR ANYBODY WHO’S GOING TO BE A WHILE.', bag: { flask: 1, mint: 1 }, again: 'Blankets. They smell of railways.' },
+    wa_clock: { look: 'Four minutes past five. TOCK gives it a little nod, like you would to somebody from work.' },
+    wa_post: { look: 'The post for THE BACK. All of it. It’s never gone, there’s never been a train. It’s mostly birthday cards.', again: 'HAPPY FIRST BIRTHDAY. HAPPY FIRST BIRTHDAY. HAPPY FIRST BIRTHDAY.' },
+    wa_plant: { look: 'It’s plastic. It’s still managed to look disappointed.' },
+    th_dresser: { look: 'TICK’s side. Six shirts, ironed. Six collars. Six buttons in a dish, and a needle, and no thread.', bolts: 40, again: 'He’d run out of thread. He never said that either.' },
+    th_table1: { look: 'A cup of tea, with a saucer on it. A note. TOCK: IT WAS HOT WHEN I LEFT. T.' },
+    th_trunk: { look: 'It’s full of notes, all to TOCK, all folded in four. He never sent them. The top one says: DON’T WORRY ABOUT THE TIME.', gear: 'sugar', again: 'TOCK’s reading them. He’s on the third. He’s going to be a while.' },
+    th_shelf: { look: 'BE PREPARED. BE EARLY. BE EARLIER. HOW TO MAKE FRIENDS (still in its wrapper).' },
+    th_hearth: { look: 'Two mugs, on two hooks. One of them’s never been used. It says TOCK on it. “I didn’t like to,” says TOCK.' },
+    th_cupboard: { look: 'TOCK’s side. It all comes out at once. There’s some very useful things at the bottom, under the kite.', bag: { battery: 1, fuse: 1, crisps: 1 }, again: 'He shoves it all back in and leans on it.' },
+    th_table2: { look: 'A diary. MONDAY: LATE. TUESDAY: LATE. WEDNESDAY: DID TUESDAY AGAIN BY MISTAKE.' },
+    th_sack: { look: 'Loose cogs. TOCK’s been picking them up off the stairs and giving them somewhere to sleep.', bolts: 30, again: 'They’re all asleep. One of them’s going round a bit.' },
+    cu_a: { look: 'It’s a clock, in a clock. There’s a very small door in it. He doesn’t open that one, in case.' },
+    cu_seed: { look: 'Birdseed. FOR AFTER, it says on it, in beak.', bag: { bun: 1, mint: 1 }, again: 'He’s left it plenty.' },
+    cu_list: { look: 'Lines. CUCKOO. CUCKOO. CUCKO. CUCKOO. It’s marked its own work. Seven out of ten.' },
+    cu_trunk: { look: 'Spare springs, for the CUCKOO’s spring. It gets through them, being keen.', bolts: 55, again: 'Boing.' },
+  },
+  keys: [{ when: (f) => !!f.cake && !f.caked, name: 'A CAKE IN A TIN', text: 'Coffee and walnut. FOR WHEN HE GETS HERE. It’s from EDIE, at the station, and it’s for her grandson. He’s only ever been mentioned.' }],
   things: {
     train, sign_train: (c) => c.say(['', 'TO THE PLATFORM. NO RUNNING. (NO ANYTHING, at the moment.)']),
     bench_a: (c) => c.say(['', 'There’s a newspaper on it. It’s all tomorrow’s news. It says: TO FOLLOW.']),
     clock: (c) => c.say(['', 'Two little doors, one either side. One of them’s got a very clean step.']),
+    sign_weights: (c) => c.say(['', 'THE WEIGHTS. PLEASE LEAVE HANGING.']),
+    sign_theirs: (c) => c.say(['', 'PRIVATE. (Under it, in different writing: SORRY.)']),
+    sign_cuckoo: (c) => c.say(['', 'DO NOT DISTURB THE CUCKOO. IT DISTURBS.']),
+    th_sign: (c) => c.say(['', 'TOCK. TO LET YOURSELF UP: it’s set in the floor, like a clock. The HOUR’s at the top. You start at QUARTER PAST, love, and you go round the way it goes, and you do the hour LAST. It’s only sums. T.']),
     sign_works: (c) => c.say(['', 'STAFF ONLY. BOTH OF YOU.']),
     bench_works: async (c) => { await c.say(['', 'There’s a cup of tea on the bench. There’s a saucer on top, to keep it warm.'], ['', 'It’s stone cold.']); if (c.is('tock') && !c.is('tea')) { c.set('tea'); await c.out('s'); await c.say(['tock', '...He puts two sugars in. I don’t take sugar. I’ve never liked to say.']); await c.in(); } },
   },
   spots: [
+    { map: 'cuckoos', x0: 6, z0: 8, x1: 20, z1: 14.6, when: (f) => !f.cuckood, run: cuckoo },
     { map: 'junction', x0: 18, z0: 18.6, x1: 29, z1: 24, when: (f) => !f.tock, run: clock },
     { map: 'works', x0: 9, z0: 3, x1: 27, z1: 12, when: (f) => !f.tick, run: ticktop },
   ],
-  enter: { junction: arrive, works: worksIn },
-  chests: { c_junction: { bag: { flask: 2 }, bolts: 80 }, c_works1: { bag: { flask: 1, battery: 1 } }, c_works2: { bag: { fuse: 2 }, note: 3 }, c_works3: { bag: { battery: 2, flask: 1 }, bolts: 120 } },
+  enter: { junction: arrive, works: worksIn, weights: weightsIn, theirs: theirsIn },
+  chests: { c_weights: { bag: { flask: 1, fuse: 1 }, bolts: 60 }, c_junction: { bag: { flask: 2 }, bolts: 80 }, c_works1: { bag: { flask: 1, battery: 1 } }, c_works2: { bag: { fuse: 2 }, note: 3 }, c_works3: { bag: { battery: 2, flask: 1 }, bolts: 120 } },
   goals: [
     [(f) => !!f.ch3 && !f.junction, 'Back down to the HAULER, at the harbour. SOMEWHERE JUNCTION’s next.'],
     [(f) => !!f.junction && !f.tock, 'There’s a light on in the station clock.'],
-    [(f) => !!f.tock && !f.tick, 'In at the foot of the clock, and up through the works to TICK.'],
+    [(f) => !!f.tock && !f.weights, 'In at the foot of the clock. The first gate’s down. It wants its WEIGHTS back on: there’s an arch, over to the right.'],
+    [(f) => !!f.weights && !f.quarters, 'Up a floor. TICK and TOCK’s room’s through the arch, and there’s a clock in the floor of it. There’s a sign that says how it goes.'],
+    [(f) => !!f.quarters && !f.cuckood, 'One more gate. Something keeps shouting, past the top of the stairs. TOCK says that’ll be the CUCKOO.'],
+    [(f) => !!f.cuckood && !f.tick, 'Right up to the top of the works. TICK.'],
     [(f) => !!f.tick && !f.back, 'The 5:04’s in. Up the steps, west of the clock, to the platform.'],
   ],
 };

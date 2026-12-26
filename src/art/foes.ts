@@ -281,6 +281,23 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     // And the receiver, up on top, off the hook
     p.part(cap(20 + x, 9 + y, 66 + x, pose === 'attack' ? 2 : 9 + y, 4), DARK).part(ell(18 + x, 11 + y, 7, 5), DARK).part(ell(68 + x, (pose === 'attack' ? 4 : 11) + y, 7, 5), DARK);
   }),
+  cuckoo: foe(84, 78, (p, pose, y) => {
+    const x = pose === 'hurt' ? -2 : 0, out = pose === 'attack' ? 20 : pose === 'hurt' ? 3 : 9, WOOD: Ramp = ['#e8b078', '#b87844', '#7c4a30', '#4a2a22'], ROOF: Ramp = ['#a8d070', '#5e9848', '#3a6a38', '#224428'];
+    // Its house, that it's come out with
+    p.part(box(10 + x, 26, 54 + x, 74, 2), WOOD);
+    for (let i = 0; i < 5; i++) p.line(12 + x, 34 + i * 9, 52 + x, 34 + i * 9, '#7c4a30');
+    p.part(poly([2 + x, 32], [32 + x, 4], [62 + x, 32], [56 + x, 36], [32 + x, 14], [8 + x, 36]), ROOF).part(ell(32 + x, 19, 4, 4), BRASS);
+    p.part(box(20 + x, 30 + 0, 46 + x, 56, 2), DARK).part(box(13 + x, 30, 20 + x, 56, 1), REDS).part(box(46 + x, 30, 51 + x, 56, 1), REDS);
+    // Two weights, and a pendulum that's not sure
+    p.line(18 + x, 74, 18 + x, 77, '#c89a50').line(46 + x, 74, 46 + x, 77, '#c89a50').part(ell((pose === 'idle1' ? 36 : 28) + x, 68, 5, 5), BRASS);
+    // The spring, and what's on the end of it
+    for (let i = 0; i < 7; i++) p.part(ell(30 + x + (i * out) / 7, 44 + y * (i / 7), 1.6, 4), IRON);
+    const bx = 34 + out + x, by = 42 + y;
+    p.part(ell(bx, by + 2, 11, 9), ['#a0d8ff', '#4a98d8', '#2c5c9c', '#1c3664']).part(ell(bx + 6, by - 8, 8, 7.4), ['#a0d8ff', '#4a98d8', '#2c5c9c', '#1c3664']).part(ell(bx - 3, by + 2, 6, 4.4), WING);
+    p.part(poly([bx + 4, by - 15], [bx + 1, by - 22], [bx + 7, by - 17], [bx + 9, by - 23], [bx + 11, by - 15]), REDS);
+    if (pose === 'attack') p.part(poly([bx + 12, by - 11], [bx + 24, by - 14], [bx + 14, by - 7]), BEAK).part(poly([bx + 12, by - 6], [bx + 22, by - 2], [bx + 11, by - 3]), BEAK); else p.part(poly([bx + 12, by - 10], [bx + 22, by - 6], [bx + 12, by - 4]), BEAK);
+    if (pose === 'hurt') p.px(bx + 5, by - 9, K, 5, 1); else p.part(ell(bx + 8, by - 9, 2.6, 3), EYE, { glow: true }).px(bx + 8, by - 9, K, 2, 2);
+  }),
   gnome: foe(34, 50, (p, pose, y) => {
     const x = pose === 'attack' ? 3 : pose === 'hurt' ? -2 : 0, BLUE: Ramp = ['#a8c8ff', '#4a78c8', '#2c4a88', '#1a2c58'];
     p.part(box(8 + x, 42, 14 + x, 49, 1.6), BARK).part(box(17 + x, 42, 23 + x, 49, 1.6), BARK);

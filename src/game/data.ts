@@ -152,6 +152,10 @@ const S = {
   early: { name: 'IS EARLY', text: '', aim: 'self', look: 'hurry', cost: 0, hurry: true, weight: 0.3 },
   windup: { name: 'WINDS IT ALL THE WAY UP', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'five', weight: 0.9 },
   five: { name: 'FIVE O’CLOCK', text: '', aim: 'foes', look: 'toll', cost: 0, by: 'mag', power: 0.42, weight: 1.2, back: 1100, beats: [560, 560, 560, 560] },
+  pecks: { name: 'PECKS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.62, back: 620, beats: [380] },
+  three: { name: 'STRIKES THREE', text: '', aim: 'foe', look: 'toll', cost: 0, by: 'atk', power: 0.42, back: 800, beats: [480, 480] },
+  practise: { name: 'HAS A PRACTICE', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'twelve', weight: 0.9 },
+  twelve: { name: 'STRIKES. ABOUT TWELVE', text: '', aim: 'foes', look: 'toll', cost: 0, by: 'mag', power: 0.34, weight: 1.2, back: 950, beats: [480, 480, 340, 340] },
   // FOUR: what never got drawn
   doodle: { name: 'SCRIBBLES ON YOU', text: '', aim: 'foe', look: 'scribble', cost: 0, by: 'mag', power: 0.38, back: 600, beats: [320, 480] },
   whatif: { name: '“WHAT IF...”', text: '', aim: 'foes', look: 'scribble', cost: 0, by: 'mag', power: 0.8, back: 1000 },
@@ -230,6 +234,9 @@ const G = {
   coil: { name: 'SPARE COIL', text: 'It hums when he does.', price: 280, who: 'ultraguy', slot: 'hands', gives: { atk: 13 }, ch: 3 },
   scarf: { name: 'LONG SCARF', text: 'IT IS WARM. I DID NOT KNOW.', price: 230, who: 'cull', slot: 'body', gives: { def: 8 }, ch: 3 },
   hammer: { name: 'BIGGER HAMMER', text: 'Same bong, only more of it.', price: 260, who: 'tock', slot: 'hands', gives: { atk: 8 }, ch: 3 },
+  mitts: { name: 'MITTENS ON A STRING', text: 'You can’t lose one. You can lose both.', price: 240, who: 'ultraguy', slot: 'body', gives: { def: 12, hp: 16 }, ch: 3, found: true },
+  sugar: { name: 'TWO SUGARS', text: 'He’s never liked to say.', price: 240, who: 'tock', slot: 'extra', gives: { hp: 24, mag: 4 }, ch: 3, found: true },
+  feather: { name: 'BLUE FEATHER', text: 'It came out early.', price: 240, who: 'any', slot: 'extra', gives: { spd: 2, atk: 4 }, ch: 3, found: true },
   // FOUR
   bubble: { name: 'BUBBLE WRAP', text: 'It keeps popping it.', price: 380, who: 'pip', slot: 'body', gives: { def: 10 }, ch: 4 },
   heart: { name: 'SPARE HEART', text: 'Always have two.', price: 420, who: 'ultraguy', slot: 'extra', gives: { hp: 60 }, ch: 4 },
@@ -296,6 +303,7 @@ const F = {
   case: { name: 'LEFT LUGGAGE', timed: true, stats: { hp: 230, atk: 72, mag: 38, def: 26, spd: 12 }, weak: ['cut', 'shot'], grip: 3, moves: [['snap', 6], ['tuck', 2]], xp: 44, bolts: 42, drop: ['battery', 0.12] },
   cog: { name: 'LOOSE COG', timed: true, stats: { hp: 210, atk: 71, mag: 50, def: 27, spd: 14 }, weak: ['clang', 'spark'], grip: 2, moves: [['grind', 6], ['pushin', 2]], xp: 42, bolts: 30, flies: true },
   commuter: { name: 'LATE COMMUTER', timed: true, stats: { hp: 240, atk: 62, mag: 65, def: 18, spd: 13 }, weak: ['spark', 'fire'], grip: 3, moves: [['tut', 5], ['bump', 4], ['pushin', 2]], xp: 48, bolts: 40, drop: ['fuse', 0.15] },
+  cuckoo: { name: 'THE CUCKOO', timed: true, stats: { hp: 2150, atk: 78, mag: 74, def: 20, spd: 18 }, weak: ['shot', 'fire', 'cut'], grip: 5, moves: [['pecks', 5], ['three', 4], ['early', 2]], later: [['pecks', 3], ['three', 4], ['early', 2], ['practise', 3]], xp: 300, bolts: 280, boss: true, cry: 'THE CUCKOO: “NOW! IS IT NOW! IT’S NOW! IT’S NOW!”', size: 0.95 },
   tick: { name: 'TICK', timed: true, stats: { hp: 2900, atk: 93, mag: 90, def: 24, spd: 19 }, weak: ['clang', 'frost', 'shot'], grip: 6, moves: [['bong', 5], ['late', 4], ['early', 3], ['windup', 2]], later: [['bong', 4], ['late', 3], ['early', 3], ['windup', 4]], xp: 460, bolts: 420, boss: true, cry: 'TICK: “It’s all got to be ON TIME!”', size: 1.5 },
   // FOUR: the back of the queue
   idea: { name: 'GOOD IDEA', timed: true, stats: { hp: 340, atk: 83, mag: 88, def: 25, spd: 14 }, weak: ['cut', 'shot'], grip: 2, moves: [['whatif', 4], ['bump', 4]], xp: 76, bolts: 50, flies: true, drop: ['battery', 0.12] },

@@ -60,8 +60,10 @@ messages because nobody's ever asked it for one. The oldest is the Creator: *"I'
 straight back."* Then the EXCHANGE, and the OPERATOR, who was told "hold the line, please", and has. On the last line, when it's all quiet, there's a small voice:
 *"is it my turn?"*
 
-**Three: THE 5:04.** SOMEWHERE JUNCTION, in the snow. The 5:04 is due. It's always due. TOCK comes out of the clock, late. Up through the
-works of the clock to TICK, who's early, and tired, and wrong for good reasons. They get to meet, for as long as it takes to strike five.
+**Three: THE 5:04.** SOMEWHERE JUNCTION, in the snow. The 5:04 is due. It's always due. EDIE's in the WAITING ROOM with a cake on her knee,
+for a grandson who's only ever been mentioned. TOCK comes out of the clock, late. Up through the works: the WEIGHTS want pushing back on; then
+TICK and TOCK's room, with a chalk line down the middle that TICK's been moving, a bit at a time, so TOCK gets more. Then the CUCKOO, who was
+told to wait till it's time, and is so afraid of missing it that it comes out early, and nothing happens. (*"cuckoo."* Just because.) Then TICK, who's early, and tired, and wrong for good reasons. They get to meet, for as long as it takes to strike five.
 Then the 5:04 comes in. It's only drawn in pencil.
 
 **Four: THE BACK OF THE QUEUE.** All white. Everything the Creator thought of and never got round to, in a line, being good about it.

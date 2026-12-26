@@ -18,7 +18,7 @@ const ROUTE: readonly Step[] = [
   // Two
   { rest: true }, { shop: 2 }, { join: 'cull' }, { find: { orange: 3, crisps: 1, urn: 1 }, bolts: 80, gear: ['cord'] }, { walk: 'shore', n: 2 }, { walk: 'caves', n: 4 }, { find: { flask: 2, fuse: 1, crisps: 2 }, bolts: 80, gear: ['sou'] }, { rest: true }, { walk: 'line', n: 2 }, { rest: true }, { foes: ['answerphone'] }, { rest: true }, { walk: 'line', n: 2 }, { find: { flask: 2, battery: 1 } }, { rest: true }, { foes: ['operator'] },
   // Three
-  { rest: true }, { shop: 3 }, { join: 'tock' }, { find: { flask: 2 }, bolts: 80 }, { walk: 'works', n: 3 }, { find: { flask: 1, battery: 1, fuse: 2 } }, { walk: 'works', n: 1 }, { walk: 'high', n: 2 }, { rest: true }, { walk: 'high', n: 2 }, { find: { battery: 2, flask: 1 }, bolts: 120 }, { rest: true }, { foes: ['tick'] },
+  { rest: true }, { shop: 3 }, { join: 'tock' }, { find: { flask: 2, bun: 1 }, bolts: 130, gear: ['mitts'] }, { walk: 'works', n: 3 }, { find: { flask: 1, battery: 1, fuse: 2 }, gear: ['sugar'] }, { rest: true }, { walk: 'high', n: 3 }, { find: { battery: 2, flask: 1 }, bolts: 120 }, { rest: true }, { foes: ['cuckoo'] }, { find: {}, gear: ['feather'] }, { rest: true }, { walk: 'high', n: 1 }, { rest: true }, { foes: ['tick'] },
   // Four
   { rest: true }, { shop: 4 }, { walk: 'white', n: 3 }, { find: { flask: 2, battery: 2, fuse: 2 }, bolts: 200 }, { walk: 'whiter', n: 3 }, { rest: true }, { shop: 4 }, { find: { flask: 3, fuse: 1 } }, { alone: true }, { foes: ['backlog'], rescue: ['pip', 'rivet', 'cull', 'tock'] },
   // Five

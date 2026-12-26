@@ -32,14 +32,18 @@ function pads(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], 
   const start = m.things.filter((t) => t.kind === 'block').map((t) => t.z * m.w + t.x).sort((a, b) => a - b), want = plates.map((p) => p.z * m.w + p.x), free = reach(m, ...FROM[m.id], flags), D = [1, -1, m.w, -m.w];
   const floor = (k: number) => { const c = m.at(k % m.w, Math.floor(k / m.w)); return !!c && !c.solid && !m.shut?.((k % m.w) + 0.5, Math.floor(k / m.w) + 0.5, flags); };
   const walk = (at: number, bs: number[]) => { const got = new Set([at]), q = [at]; for (const k of q) for (const d of D) { const n = k + d; if (!got.has(n) && floor(n) && !bs.includes(n)) { got.add(n); q.push(n); } } return got; };
-  const [sx, sz] = FROM[m.id], first = { at: sz * m.w + sx, bs: start, n: 0 }, seen = new Set<string>(), q = [first];
+  const next = () => q.find((x) => x?.length)?.shift();
+  const [sx, sz] = FROM[m.id], first = { at: sz * m.w + sx, bs: start, n: 0 }, seen = new Set<string>();
+  // The ones that look nearest, first
+  const far = (bs: number[]) => want.reduce((t, w) => t + Math.min(...bs.map((b) => Math.abs((b % m.w) - (w % m.w)) + Math.abs(Math.floor(b / m.w) - Math.floor(w / m.w)))), 0), q: (typeof first)[][] = [];
+  (q[far(start)] ??= []).push(first);
   expect(start.length).toBeGreaterThanOrEqual(want.length); for (const w of want) expect(free.has(w)).toBe(true);
-  for (const s of q) {
+  for (let s = next(); s; s = next()) {
     if (want.every((w) => s.bs.includes(w))) { expect(s.n).toBeGreaterThan(2); return; }
     const r = walk(s.at, s.bs), key = `${Math.min(...r)}:${s.bs.join()}`;
     if (seen.has(key)) continue;
     seen.add(key); if (seen.size > 60000) break;
-    for (const b of s.bs) for (const d of D) if (r.has(b - d) && floor(b + d) && !s.bs.includes(b + d)) q.push({ at: b, bs: s.bs.map((x) => (x === b ? b + d : x)).sort((a, c) => a - c), n: s.n + 1 });
+    for (const b of s.bs) for (const d of D) if (r.has(b - d) && floor(b + d) && !s.bs.includes(b + d)) { const bs = s.bs.map((x) => (x === b ? b + d : x)).sort((a, c) => a - c); (q[far(bs)] ??= []).push({ at: b, bs, n: s.n + 1 }); }
   }
   throw new Error('It can’t be done');
 }
