@@ -282,7 +282,14 @@ export class World {
     else if (t.kind === 'counter') { this.box(3, 1, 0.7, x, y + 0.5, z, [wood, wood, top, wood, pic('bench', 3, 1), wood]); this.box(3.1, 0.12, 0.85, x, y + 1.03, z, top); for (let i = 0; i < 4; i++) this.box(0.18, 0.3, 0.18, x - 1.1 + i * 0.5, y + 1.24, z, flat(i % 2 ? '#f0c050' : '#e8f0f8')); }
     else if (t.kind === 'hatch') { this.box(1.5, 2.1, 0.2, x, y + 1.05, z - 0.45, dark); this.box(1.1, 1.8, 0.1, x, y + 0.9, z - 0.32, flat('#0c0810')); for (let i = 0; i < 3; i++) this.box(1.05, 0.08, 0.16, x, y + 0.3 - i * 0.12, z - 0.25 + i * 0.1, top); }
     else if (t.kind === 'gate') { const n = t.h ?? 4; for (let i = 0; i < n * 2; i++) this.box(0.2, 1.25 + (i % 2) * 0.12, 0.1, t.x + 0.25 + i * 0.5, y + 0.65, z, wood); for (const h of [0.4, 1]) this.box(n, 0.14, 0.14, x, y + h, z + 0.08, dark); this.box(0.3, 0.34, 0.16, x, y + 0.8, z + 0.18, flat('#f0c050')); }
-    else if (t.kind === 'ropes') { const n = t.h!, red = flat('#b82a3a'); for (let i = 0; i <= n; i += 2) { const s = new Sprite(getBits(), this.stand); s.set('post2'); s.size(0.6); s.pos.set(t.x + Math.min(n - 0.2, Math.max(0.2, i)), y, z); this.into.add(s.root); if (i < n) for (let k = 0; k < 6; k++) this.box(0.36, 0.09, 0.09, t.x + i + 0.17 + k / 3, y + 0.72 - Math.sin(((k + 0.5) / 6) * Math.PI) * 0.2, z, red); } }
+    else if (t.kind === 'ropes') {
+      // A post at both ends, however long it is, and the rest shared out in between
+      const long = t.h! - 0.4, gaps = Math.round(long / 2), gap = long / gaps, red = flat('#b82a3a');
+      for (let i = 0; i <= gaps; i++) {
+        const x = t.x + 0.2 + i * gap, s = new Sprite(getBits(), this.stand); s.set('post2'); s.size(0.6); s.pos.set(x, y, z); this.into.add(s.root);
+        if (i < gaps) for (let k = 0; k < 6; k++) this.box(gap / 6 + 0.03, 0.09, 0.09, x + ((k + 0.5) * gap) / 6, y + 0.72 - Math.sin(((k + 0.5) / 6) * Math.PI) * 0.2, z, red);
+      }
+    }
     else if (t.kind === 'drawbridge') { const o = this.box(3, 4.4, 0.2, x, y + 2, z - 0.8, new THREE.MeshLambertMaterial({ map: tex(wall(3, 4, { wall: 'timber', colour: '#a87850', roof: '' }).map) })); o.rotation.x = 0.16; for (const s of [-1.7, 1.7]) { this.box(0.3, 3.4, 0.3, x + s, y + 1.7, z + 0.4, dark); this.box(0.06, 0.06, 2, x + s, y + 3.5, z - 0.3, flat('#8a8fa8')); } }
     else if (t.kind === 'deck') { const n = t.h!, m = new THREE.MeshLambertMaterial({ map: tex(wall(3, 1, { wall: 'timber', colour: '#a87850', roof: '' }).map) }); for (let i = 0; i < n * 2; i++) this.box(3, 0.14, 0.46, x, 0.0 - 0.07 + 0.02, t.z + 0.25 + i * 0.5, m); for (const s of [-1.5, 1.5]) { this.box(0.12, 0.12, n, x + s, 0.75, t.z + n / 2, wood); for (let i = 0; i <= 4; i++) this.box(0.16, 0.95, 0.16, x + s, 0.35, t.z + (i * n) / 4, dark); } }
     else if (t.kind === 'windlass') { this.box(0.2, 1.1, 0.2, x - 0.45, y + 0.55, z, dark); this.box(0.2, 1.1, 0.2, x + 0.45, y + 0.55, z, dark); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.8, 10).rotateZ(Math.PI / 2), wood); c.position.set(x, y + 0.95, z); c.castShadow = true; this.into.add(c); this.box(0.1, 0.5, 0.1, x - 0.62, y + 1.15, z, flat('#8a8fa8')); }

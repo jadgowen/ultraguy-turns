@@ -33,6 +33,8 @@ canvas.px { image-rendering: pixelated; }
 .toast { left: 50%; top: 14%; transform: translateX(-50%); white-space: nowrap; }
 .prompt { transform: translate(-50%, -100%); background: #11153edd; border: .1em solid var(--edge); border-radius: .4em; padding: .05em .5em; font-size: .85em; }
 .prompt i { color: var(--gold); font-style: normal; }
+.kept { right: 1.2em; bottom: calc(.9em + env(safe-area-inset-bottom)); font-size: .8em; letter-spacing: .1em; animation: kept 1.9s both; } .kept::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .6em; background: #7af0c0; transform: rotate(45deg); }
+@keyframes kept { 0%, 100% { opacity: 0; } 15%, 70% { opacity: .85; } }
 .corner { right: 1em; top: calc(.8em + env(safe-area-inset-top)); color: #fffb; font-size: .8em; text-align: right; }
 
 /* The title */
@@ -96,7 +98,7 @@ canvas.px { image-rendering: pixelated; }
 @keyframes swell { from { opacity: 0; } }
 .full .win { animation: none; min-width: 0; min-height: 0; } .full small { color: var(--dim); font-size: .8em; } .full b { color: var(--gold); font-weight: 400; } .full em { font-style: normal; }
 /* However tall there's room for, all of the list fits in it */
-.tabs { grid-area: tabs; container-type: size; overflow: hidden auto; scrollbar-width: none; } .tabs .menu { font-size: clamp(11px, 7cqh, 1.12em); } .tabs .crumb { pointer-events: none; } .tabs .crumb .off { opacity: .38; } .tabs .crumb .on { color: var(--gold); }
+.tabs { grid-area: tabs; container-type: size; overflow: hidden auto; scrollbar-width: none; } .tabs .menu { font-size: clamp(11px, 7.9cqh, 1.12em); } .tabs .crumb { pointer-events: none; } .tabs .crumb .off { opacity: .38; } .tabs .crumb .on { color: var(--gold); }
 .info { grid-area: info; display: grid; gap: .15em; } .info div { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; text-align: right; }
 .tip { grid-area: tip; min-height: 3.9em; display: flex; gap: .9em; align-items: center; } .tip small { flex: none; color: var(--gold); }
 .page { grid-area: page; display: flex; flex-direction: column; gap: .5em; overflow: hidden; }

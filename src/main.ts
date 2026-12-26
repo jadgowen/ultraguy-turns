@@ -12,7 +12,7 @@ import { getMap, hasMap } from './game/maps';
 import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
 import { lift, listen, pollPad, press, touch, touchPads } from './input';
 import { GRADES, Stage } from './render/stage';
-import { load, save } from './save';
+import { load, save as write } from './save';
 import { hush, noise, play, type Tune } from './sound';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SPOTS, TALK, THINGS, goal } from './story';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
@@ -52,6 +52,29 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   stage.grade(GRADES[m.mood]);
   tune();
 }
+// Nobody ever has to think about saving ------------------------------------------------------------------------------------------
+/** `playing`: there's a game to keep (there isn't, on the title). `scenes`: how many deep in one. */
+let playing = false, scenes = 0, marked = '', due = 0;
+/** Keeps it. The little sign only comes up when there's something new worth keeping. */
+const news = (): string => `${g.xp} ${Object.keys(g.flags).length} ${JSON.stringify(g.fire)}`;
+function keep(): boolean {
+  if (!playing) return true;
+  const ok = write(g), now = news();
+  if (ok && now !== marked) { marked = now; due = 1; }
+  return ok;
+}
+/** Once there's nothing in the way of it. */
+function sign(): void {
+  if (!due || busy || !field?.free) return;
+  due = 0;
+  document.querySelector('.kept')?.remove();
+  const s = el('kept', 'SAVED'); setTimeout(() => s.remove(), 1900);
+}
+// Shutting the lid, or going to look at something else. (Half way through a scene or a fight, what's kept already is what counts.)
+const away = (): void => { if (playing && !scenes && !fight && field && (field.free || document.querySelector('.full'))) { field.keep(); keep(); } };
+addEventListener('pagehide', away);
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+
 /** What it sounds like where you are. */
 const tune = (): void => play(field!.map.music as Tune, true, field!.still);
 const free = (): void => { field!.free = true; busy = false; };
@@ -60,7 +83,7 @@ async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<vo
   noise('door', 0.9, 0.5);
   await dark();
   enter(map, x, z, way);
-  save(g);
+  keep();
   await sleep(120);
   // A new chapter puts its own lights up
   if (!['harbour', 'junction', 'back', 'desk'].includes(map) || g.flags[map]) { void light(); place(getMap(map).name); }
@@ -101,18 +124,23 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
     await light();
     await say(g.party.length > 1 ? [['', 'Everybody wakes up by the fire. Somebody’s put a blanket over them.'], ['pip', 'bwee.']] : [['', 'He wakes up back where he last sat down. Everything’s where he left it. It would be.']]);
   }
-  save(g);
+  // (A story one's kept by whoever asked for it, once it's written down who won)
+  if (!scenes || how === 'lost') keep();
   return how;
 }
 
 // Scenes, talking to people, and opening things --------------------------------------------------------------------------------
 const theatre: Theatre = {
   travel: (map, x, z, way) => go(map, x, z, way),
-  get g() { return g; }, field: () => field!, dark, light, go: enter, save: () => save(g),
+  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep,
   flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
   async fight(foes, where, o) {
+    // Won it, and then went off before the end of the scene: nobody has to do that twice
+    const beat = `beat:${g.map}:${foes.join('+')}`;
+    if (g.flags[beat]) { await dark(300); await light(500); return true; }
     const how = await battle(foes, where, o);
     if (how === 'lost') return false;
+    g.flags[beat] = true; keep();
     if (!foes.some((f) => FOES[f].boss)) await light(300); else { stage.fade = 1; void sleep(60).then(() => { if (stage.fade === 1) void light(600); }); }
     document.body.classList.add('scene');
     return true;
@@ -120,13 +148,14 @@ const theatre: Theatre = {
 };
 const cue = new Cue(theatre);
 async function scene(f: Scene): Promise<void> {
-  busy = true; field!.free = false; field!.hide();
+  busy = true; scenes++; field!.free = false; field!.hide();
   document.body.classList.add('scene');
   try { await f(cue); } catch (e) { if (!(e instanceof Lost)) throw e; } finally {
+    scenes--;
     document.body.classList.remove('scene');
     field!.shot = null; field!.loose = false;
     if (stage.fade > 0) await light(300);
-    field!.keep(); save(g);
+    field!.keep(); keep();
   }
 }
 
@@ -147,7 +176,7 @@ async function use(): Promise<void> {
   else if (n.what === 'door' && !THINGS[n.id]) { noise('deflect', 0.6, 0.4); await scene((c) => c.say(['', NOBODY[knocks++ % NOBODY.length]])); }
   else if (SHOPS.has(n.id)) await shop();
   else await scene(THINGS[n.id] ?? (async () => undefined));
-  save(g);
+  keep();
   free();
 }
 const SHOPS = new Set(['dot', 'vi', 'brew', 'shopidea', 'honesty']), BEDS = new Set(['inn_bed', 'inn_bed2', 'n_bed']);
@@ -176,7 +205,7 @@ async function chest(id: string): Promise<void> {
   if (c.note) { g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
 }
 async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
-async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; save(g); await sleep(350); await light(600); await say([['', `${text} (Saved.)`]]); }
+async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; keep(); await sleep(350); await light(600); await say([['', text]]); }
 /** Where the Hauler goes. */
 const ROUTES: readonly (readonly [flag: string, map: string])[] = [['', 'halfway'], ['ch2', 'harbour'], ['ch3', 'junction'], ['ch4', 'back']];
 async function drive(): Promise<void> {
@@ -213,14 +242,14 @@ async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
-  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), save: () => { field!.keep(); save(g); } });
-  if (how === 'title') { await dark(); void title(); return; }
+  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), save: () => { field!.keep(); return keep(); } });
+  if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }
 
 // The beginning --------------------------------------------------------------------------------------------------------------------
 async function title(): Promise<void> {
-  busy = true;
+  busy = true; playing = false; due = 0;
   const was = load();
   g = newGame(); g.flags.gate = g.flags.pip = true; join(g, 'pip');
   enter('halfway', 19, 18.2, 's');
@@ -231,8 +260,8 @@ async function title(): Promise<void> {
   if (was && i === 1 && (await ask('Start again? The old one goes.', [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) { t.remove(); void title(); return; }
   await dark(500);
   t.remove();
-  if (was && i === 0) { g = was; enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
-  g = newGame();
+  if (was && i === 0) { g = was; playing = true; marked = news(); enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
+  g = newGame(); marked = '';
   const c = el('crawl');
   let skip = false;
   const off = listen(() => { skip = true; }), tap = () => { skip = true; };
@@ -244,6 +273,7 @@ async function title(): Promise<void> {
   c.remove();
   if (!skip) await cue.card('CHAPTER ONE', 'THE LONG WAY ROUND');
   enter('halfway', g.x, g.z, 's'); hush(0.1);
+  playing = true;
   await scene(opening);
   tune();
   place('HALFWAY');
@@ -261,6 +291,7 @@ function tick(now: number): void {
   last = now;
   pollPad(dt);
   g.secs += field?.free ? dt : 0;
+  sign();
   stage.still += ((field?.still && !fight ? 1 : 0) - stage.still) * (1 - Math.exp(-dt * 2));
   if (!busy && field?.free) { const { x, z } = field.pos, s = SPOTS.find((o) => o.map === g.map && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.when(g.flags)); if (s) void scene(s.run).then(free); }
   if (fight) { fight.update(dt); stage.focus = { at: fight.focus, range: 2.6, soft: 7 }; stage.render(fight.world.scene, fight.cam, raw); }
@@ -280,7 +311,7 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   for (const f of (q.get('flags') ?? '').split(',')) if (f) g.flags[f] = true;
   if (q.has('lv')) gain(g, xpFor(+q.get('lv')!));
   for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
-  rest(g); g.once = +(q.get('once') ?? 0);
+  playing = true; rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
   if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();

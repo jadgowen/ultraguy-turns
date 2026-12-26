@@ -15,7 +15,8 @@ export interface About {
   notes: readonly { name: string; text: string }[];
   /** Things you're carrying that aren't for using. */
   keys: readonly { name: string; text: string }[];
-  save(): void;
+  /** Whether it took. */
+  save(): boolean;
 }
 const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
 const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
@@ -188,16 +189,16 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   tell(); party(); goal();
   let how: 'close' | 'title' = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean }[] = [{ text: 'ITEMS' }, { text: 'SKILLS' }, { text: 'EQUIP' }, { text: 'STATUS' }, { text: 'NOTES', no: !about.notes.length }, { text: 'OPTIONS' }, { text: 'SAVE' }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
-    at = await choose(tabs, all, { at });
-    if (at < 0 || at === 8) break;
-    if (at === 7) { about.save(); how = 'title'; break; }
+    const all: readonly { text: string; no?: boolean }[] = [{ text: 'ITEMS' }, { text: 'SKILLS' }, { text: 'EQUIP' }, { text: 'STATUS' }, { text: 'NOTES', no: !about.notes.length }, { text: 'OPTIONS' }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    at = await choose(tabs, all, { at, moved: (i) => (i === 6 ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
+    if (at < 0 || at === 7) break;
+    if (at === 6) { how = 'title'; break; }
     // Which one you're in stays lit, while you're in it
     const crumb = el('menu crumb', all.map((x, i) => `<button tabindex="-1" class="${i === at ? 'on' : 'off'}">${x.text}</button>`).join(''), tabs);
-    if (at === 6) { about.save(); noise('checkpoint'); party(); say('Saved. (It does it by itself, too.)'); crumb.remove(); continue; }
     await [items, skills, equip, status, notes, options][at]();
     crumb.remove(); party(); tell(); goal();
   }
+  about.save();
   w.remove();
   return how;
 }
