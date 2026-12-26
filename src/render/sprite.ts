@@ -60,8 +60,9 @@ export class Sprite {
     };
     this.mesh = new THREE.Mesh(plane, m);
     this.mesh.castShadow = true;
-    this.mesh.scale.set(sheet.w * PX, sheet.h * PX * stand, 1);
-    this.blob.scale.set(sheet.w * PX * 0.72, 1, 0.55);
+    const z = sheet.scale ?? 1;
+    this.mesh.scale.set(sheet.w * PX * z, sheet.h * PX * stand * z, 1);
+    this.blob.scale.set(sheet.w * PX * 0.72 * z, 1, 0.55 * z);
     this.blob.position.y = 0.02;
     this.blob.renderOrder = 1;
     this.root.add(this.mesh, this.blob);

@@ -104,7 +104,9 @@ export const rivet = (): Sheet => person(32, 34, (p, { dir, step, pose, blink })
 
 // PIP ---------------------------------------------------------------------------------------------------------------------
 const MINT: Ramp = ['#d8fff0', '#8af0c8', '#4ab8a0', '#2a7a70'];
-export const pip = (): Sheet => person(26, 26, (p, { dir, step, pose, blink }) => {
+/** It'd fit in a rucksack. Smaller than ULTRAGUY, always. */
+export const pip = (): Sheet => ({ ...pipDrawn(), scale: 0.7 });
+const pipDrawn = (): Sheet => person(26, 26, (p, { dir, step, pose, blink }) => {
   const flap = (step % 2 || pose === 'idle1' ? 2 : 0) + (pose === 'win' ? -3 : 0), cy = pose === 'down' ? 19 : 11, cx = 13;
   if (pose !== 'down') p.part(poly([10.5, 19], [15.5, 19], [13 + (pose === 'attack' ? -3 : 0), 24 + (step % 2)]), ['#ffffff', '#d8f8ff', '#8ae0ff', '#5ab0f0'], { glow: true, line: false }).part(box(10, 17, 16, 20, 1), DTEAL);
   p.line(9, cy - 8, 7, cy - 10.5, '#8a8fa8').px(6, cy - 11, '#ffe14a', 2, 2, true).line(15, cy - 8, 17, cy - 10, '#8a8fa8').px(17, cy - 11, '#2a7a70', 2, 2);
