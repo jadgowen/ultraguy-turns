@@ -190,7 +190,7 @@ const down: Scene = async (c) => {
   c.set('sofaed');
   await c.t.travel('sofa', 17.5, 30.6, 'n');
 };
-const hoover = boss({ id: 'hoover', done: 'hoovered', at: [14.5, 9.2], look: [14.5, 7], arena: 'sofa',
+const hoover = boss({ id: 'hoover', done: 'hoovered', at: [14.5, 8.6], look: [14.5, 7], arena: 'sofa',
   met: async (c) => {
     await c.say(['hoover', 'MIND YOUR FEET.'], ['', 'It’s been round everything. There’s a clean stripe behind it, dead straight, all the way back into the dark.'], ['hoover', '“JUST GIVE IT A QUICK GO ROUND,” THEY SAID. “I’LL NOT BE LONG.”'], ['hoover', 'I HAVE BEEN ROUND. I HAVE BEEN ROUND THE LOT. EVERYTHING ANYBODY EVER LOST. IT’S ALL IN HERE. IT’S ALL TIDY.']);
     await c.emote('ultraguy', '!', 900);

@@ -137,11 +137,15 @@ kbd:empty { display: none; } kbd svg { width: .8em; height: .8em; fill: none; st
 #pads button { all: unset; pointer-events: auto; position: absolute; width: 3.6em; height: 3.6em; border-radius: 50%; display: grid; place-items: center; background: #ffffff26; border: .12em solid #fff8; right: 1em; bottom: 42%; } #pads button[data-b='back'] { right: 5.2em; bottom: calc(42% - 2.4em); } #pads button[data-b='menu'] { right: 1em; bottom: auto; top: 1em; width: 2.6em; height: 2.6em; }
 /* With a window up you tap that instead, and B's only for changing your mind */
 body:has(.win) #pads button { display: none; } body:has(.win .menu) #pads button[data-b='back'] { display: grid; left: 1em; right: auto; top: 4.6em; bottom: auto; width: 2.6em; height: 2.6em; }
+/* In the shop it's up in the corner, and the shop starts underneath it */
+body:has(.win.sheet .menu) #pads button[data-b='back'] { left: auto; right: 1em; top: calc(.7em + env(safe-area-inset-top)); } .touch .sheet { top: calc(4em + env(safe-area-inset-top)); transform: translateX(-50%); } .touch .sheet > :first-child { max-height: calc(100dvh - 14em); }
 body:has(.full):has(.win .menu) #pads button[data-b='back'] { top: auto; left: auto; right: 1em; bottom: calc(1.2em + env(safe-area-inset-bottom)); z-index: 5; }
 .touch .info { padding-right: 5em; }
 #pads .nub { position: absolute; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 2px solid #fff8; background: #ffffff18; opacity: 0; }
 /* (Next to the menu, not behind it: names go on top) */
 @media (max-width: 640px) { .party { width: calc(100vw - 16.4em); min-width: 0; padding-left: .5em; padding-right: .5em; box-sizing: border-box; } .party .row { grid-template-columns: 1fr 1fr; gap: 0 .5em; } .party .row > b { grid-column: 1 / -1; font-size: .62em; line-height: 1.1; } .party .goes { position: absolute; right: .9em; top: .25em; font-size: .42em; } .cmd { width: 14em; left: .5em; } .party { right: .5em; } .cmd .hint { min-height: 3.95em; } .corner { display: none; } }
+/* The shop on a phone: what you've got goes along the top, so there's room for what things cost */
+@media (max-width: 640px) { .sheet { grid-template-columns: minmax(0, 1fr); gap: .7em; } .sheet > :nth-child(2) { order: -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1em .9em; font-size: .85em; } .sheet > :first-child { max-height: calc(100dvh - 17em) !important; } }
 /* The menu on a phone: held upright it's stacked, and on its side there's less of everything */
 @media (max-width: 640px) { .full { grid-template: 'tabs' auto 'page' 1fr 'tip' auto 'info' auto / 1fr; } .tabs { container-type: normal; } .tabs .menu { font-size: 1em; grid-template-columns: 1fr 1fr 1fr; } .tabs .menu button { padding: .12em 0 .12em 1.6em; } .tabs .menu button.on::before { width: 1.35em; height: 1.1em; top: .2em; } .info { grid-template-columns: auto auto; gap: .1em 1.4em; font-size: .85em; }
   .book-page { grid-template: 'bar' auto 'b' auto 'a' 1fr / minmax(0, 1fr); } .book-page .col { order: -1; height: 36vh; } .book-page .title-bar { order: -2; } .book-page .figure { height: 5.6em; } .book-page .figure canvas { height: 5.2em; }

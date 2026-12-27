@@ -149,6 +149,13 @@ export class Field {
     return true;
   }
 
+  /** Left somewhere he can't move from (by a scene, or an old save): over to the nearest bit he can. */
+  private unstick(): void {
+    const { x, z } = this.pos, d = 0.08;
+    if ([[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].some(([a, b]) => this.free_(x + a, z + b))) return;
+    for (let r = 0.1; r < 3; r += 0.1) for (let i = 0; i < 16; i++) { const u = x + Math.sin((i / 8) * Math.PI) * r, v = z + Math.cos((i / 8) * Math.PI) * r; if (this.free_(u, v)) { this.pos.x = u; this.pos.z = v; return; } }
+  }
+
   // Things you can lean on till they move ---------------------------------------------------------------------------------------
   /** Where each of them's got to. (Come back in, and they're where they were; unless you'd finished) */
   readonly blocks = new Map<string, { x: number; z: number; x0: number; z0: number }>();
@@ -179,6 +186,7 @@ export class Field {
     let x = stick.x || (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), z = stick.y || (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0);
     if (!this.free || !moving) x = z = 0;
     const l = Math.hypot(x, z), going = l > 0.1;
+    if (going) this.unstick();
     if (going) {
       const k = (SPEED * dt * Math.min(1, l)) / l, dx = x * k, dz = z * k, ox = this.pos.x, oz = this.pos.z;
       this.face = Math.abs(x) > Math.abs(z) * 1.05 ? (x > 0 ? 'e' : 'w') : z > 0 ? 's' : 'n';

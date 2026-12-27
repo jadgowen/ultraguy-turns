@@ -87,7 +87,7 @@ const relayIn: Scene = async (c) => {
 };
 /** All five lit, and it doesn't care for it. */
 const answerphone: Scene = async (c) => {
-  await c.walk('ultraguy', 13, 11.9, 3);
+  await c.walk('ultraguy', 13, 12.6, 3);
   c.look(13, 9, 0.8);
   if (!c.is('machine')) {
     c.set('machine');
