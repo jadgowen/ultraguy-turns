@@ -78,6 +78,9 @@ const boss = (k: string) => k.trim().split(' ')[1].split('+').some((f) => FOES[f
 it('is fair all the way through, if you never get the timing right', () => {
   for (const [k, t] of go(ROUTE, 'none')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9);
 }, 120000);
+const asked = (how: 'gentle' | 'hard') => (): Game => ({ ...newGame(), how });
+it('is gentle, on GENTLE', () => { for (const [k, t] of go(ROUTE, 'none', 60, asked('gentle'))) expect(t.won / t.n, k).toBeGreaterThan(0.95); }, 120000);
+it('is hard on HARD, but you can do it', () => { for (const [h, least] of [['some', 0.45], ['good', 0.9], ['auto', 0.9]] as const) for (const [k, t] of go(ROUTE, h, 60, asked('hard'))) expect(t.won / t.n, `${h} ${k}`).toBeGreaterThan(least); }, 200000);
 it('is fair to anybody doing odd jobs, too', () => { for (const [k, t] of go(KIND, 'some')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9); }, 120000);
 /** Somebody who's just been all the way round, and says AND. */
 const after = (round: number, lv: number) => (): Game => { const g = newGame(); g.round = round - 1; g.xp = xpFor(lv); g.bolts = 2500; for (const x of GEAR_IDS) if (GEAR[x].ch < 10) bestow(g, x); for (const id of Object.keys(HEROES) as HeroId[]) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === id).sort((a, b) => worth(b) - worth(a))[0]; if (best) (g.on[id] ??= {})[slot] = best; } return again(g); };

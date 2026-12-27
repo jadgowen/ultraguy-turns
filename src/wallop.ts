@@ -4,7 +4,7 @@ import type { Player, Stagehand } from './duets';
 import { HEROES, type HeroId } from './game/data';
 
 /** How it goes, and what it says while it does. */
-export interface Wallop { name: string; do(h: Stagehand, us: readonly Player[], them: readonly Player[], hit: (t: Player) => void): Promise<void> }
+export interface Wallop { name: string; /** People going in and out of sight, rather quickly. */ flickers?: boolean; do(h: Stagehand, us: readonly Player[], them: readonly Player[], hit: (t: Player) => void): Promise<void> }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (k = 1) => (Math.random() - 0.5) * 2 * k;
 const amid = (of: readonly Player[]): THREE.Vector3 => of.reduce((v, t) => v.add(t.home), V()).multiplyScalar(1 / of.length);
 const colour = (a: Player): string => HEROES[a.u.key as HeroId]?.colour ?? '#ffffff';
@@ -23,7 +23,7 @@ const home = (h: Stagehand, us: readonly Player[]): Promise<unknown> => Promise.
 
 export const WALLOPS: readonly Wallop[] = [
   // All in, and nobody can see a thing
-  { name: 'THIS WON’T TAKE A MINUTE', do: async (h, us, them, hit) => {
+  { name: 'THIS WON’T TAKE A MINUTE', flickers: true, do: async (h, us, them, hit) => {
     const at = amid(them), c = [...us.map(colour), '#ffffff', '#ffe080'];
     for (const a of us) a.pose = 'attack';
     h.noise('whoosh', 0.8);

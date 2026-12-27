@@ -15,6 +15,7 @@ import { type GearId, FOES, HARDLY, ODDS, GEAR, HEROES, ITEMS, PACKS, gearDoes, 
 import { HAD, getMap, hasMap } from './game/maps';
 import { award } from './game/trophies';
 import { again, bestow, count, gain, join, lately, level, newGame, rest, xpFor, type Game } from './game/party';
+import { HOW_NAMES } from './game/tough';
 import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
@@ -372,7 +373,7 @@ async function menu(): Promise<void> {
 const which = (title: string, all: readonly (Game | null)[], ok: (i: number) => boolean, at: number): Promise<number> => ask(title, all.map((s, i) => {
   const c = document.createElement('div');
   c.className = 'save';
-  c.innerHTML = `<b>GAME ${i + 1}</b><span>${s ? getMap(s.map).name : taken(i) ? 'SOMETHING. IT WON’T OPEN' : 'NOBODY YET'}</span><small>${s ? `LEVEL ${level(s)} · ${clock(s.secs)}${s.round ? ` · TIME ROUND ${s.round + 1}` : ''}${s.flags.finished ? ' · FINISHED' : ''}` : ''}</small>`;
+  c.innerHTML = `<b>GAME ${i + 1}</b><span>${s ? getMap(s.map).name : taken(i) ? 'SOMETHING. IT WON’T OPEN' : 'NOBODY YET'}</span><small>${s ? `LEVEL ${level(s)} · ${clock(s.secs)}${s.round ? ` · TIME ROUND ${s.round + 1}` : ''}${s.how ? ` · ${HOW_NAMES[s.how]}` : ''}${s.flags.finished ? ' · FINISHED' : ''}` : ''}</small>`;
   const who = document.createElement('div');
   who.className = 'crew'; who.append(...(s?.party ?? []).map((m) => face(art(m.id, s!.on), 's0', true)));
   c.append(who);
@@ -392,7 +393,7 @@ async function title(): Promise<void> {
   for (;;) {
     const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
     pick.hidden = true;
-    let i = at, old: Game | null = null;
+    let i = at, old: Game | null = null, hard: Game['how'];
     if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
     else if (what === 'ANOTHER GO') {
       const done = all.flatMap((s, k) => (s?.flags.finished ? [k] : []));
@@ -403,6 +404,7 @@ async function title(): Promise<void> {
       const free = all.findIndex((_, k) => !taken(k));
       i = all.some((_, k) => taken(k)) ? await which('Where’s it going?', all, () => true, Math.max(0, free)) : 0;
       if (i >= 0 && taken(i) && (await ask(`Start again in GAME ${i + 1}? The old one goes.`, [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) i = -1;
+      if (i >= 0) { const h = await ask('How hard would you like it? (There’s no wrong answer, and you can change your mind in OPTIONS.)', [{ text: 'GENTLE', side: 'Here for the story' }, { text: 'NORMAL', side: 'As it comes' }, { text: 'HARD', side: 'They mean it' }], true, 1); if (h < 0) i = -1; else hard = ([ 'gentle', undefined, 'hard'] as const)[h]; }
     } else if (what === 'BACK UP' || what === 'BRING A GAME IN') {
       const how = some ? await ask('Keep a copy somewhere safe, or fetch one from somewhere else.', [{ text: 'COPY A GAME OUT' }, { text: 'BRING ONE IN' }]) : 1;
       if (how === 0) { const k = some > 1 ? await which('Which one?', all, (n) => !!all[n], at) : at; if (all[k]) await copyOut(all[k], `taking turns game ${k + 1}`); }
@@ -423,6 +425,7 @@ async function title(): Promise<void> {
     t.remove();
     if (what === 'CONTINUE' || what === 'LOAD GAME') { g = all[i]!; playing = true; marked = news(); enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
     g = old ? again(old) : newGame();
+    if (!old && hard) g.how = hard;
     break;
   }
   await begin();

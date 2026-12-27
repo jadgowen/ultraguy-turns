@@ -8,9 +8,9 @@ import { BOOK, BOOKED } from '../game/book';
 import { TROPHIES, won } from '../game/trophies';
 import { getMap } from '../game/maps';
 import { FRONT, MAX_LEVEL, fits, level, lineUp, duosOf, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
-import { tough } from '../game/tough';
+import { HOW_NAMES, tough } from '../game/tough';
 import { KNACK } from '../game/timing';
-import { by, listen } from '../input';
+import { by, catchOne, does, give as reassign, listen, usual } from '../input';
 import type { Trip } from '../story/roads';
 import { noise, soundOn, speak, toggleSound } from '../sound';
 import { KINDS, dress, hero, wearing, type KindId } from '../art/ug';
@@ -18,10 +18,11 @@ import { rumbles, toggleRumble } from '../rumble';
 import { slot } from '../save';
 import { copyOut } from './backup';
 import { helpName, moreHelp } from './knack';
-import { gearShows, walkovers } from '../prefs';
+import { flashes, gearShows, shaking, textSize, walkovers } from '../prefs';
+import { BUTTONS, called, type Button } from '../pads';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
-import { key } from './keys';
-import { ask, choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
+import { key, shown } from './keys';
+import { anyKey, ask, choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
 
 export interface About {
   /** (`on`: if they'd got that on) */
@@ -458,23 +459,52 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
       }
     } finally { clearInterval(t); }
   }
+  // What does what --------------------------------------------------------------------------------------------------------------------------
+  const DOES: Record<Button, readonly [name: string, tip: string]> = {
+    ok: ['PICK IT', 'Yes, that one. And talking to people, and hitting things.'], back: ['BACK OUT', 'No, not that one. (It’ll do for the timing, as well.)'], menu: ['THE MENU', 'This.'],
+    less: ['ONE LESS', 'Fewer GOES, in a fight. Round to the last page, in here.'], more: ['ONE MORE', 'More GOES, in a fight. Round to the next page, in here.'],
+    up: ['UP', 'Away from you.'], down: ['DOWN', 'Towards you.'], left: ['LEFT', 'That way.'], right: ['RIGHT', 'The other way.'],
+  };
+  async function buttons(): Promise<void> {
+    for (let at = 0; ; ) {
+      const p = fresh('list-page', 'WHAT DOES WHAT'), using = by();
+      if (using === 'touch') { el('none', 'There’s only the two, and they’re drawn on. (Plug something in, press a button on it, and come back.)', p); await anyKey(); return; }
+      const rows = [...BUTTONS.map((b) => { const o = document.createElement('span'), says = called(using, does(using).first[b]) ?? '?'; o.className = 'does'; o.innerHTML = `<span>${DOES[b][0]}</span><kbd>${shown(says)}</kbd>`; return { text: '', el: o }; }), { text: 'BACK TO HOW THEY WERE' }];
+      at = await choose(el('scroll', '', p), rows, { at, moved: (i) => say(BUTTONS[i] ? DOES[BUTTONS[i]][1] : 'All of them, on whatever you’re holding.'), keep: true });
+      if (at < 0) return;
+      const b = BUTTONS[at];
+      if (!b) { usual(); noise('pickup'); continue; }
+      say(`${DOES[b][0]}: press whatever you’d like for that. (Or leave it, and it’ll leave it.)`);
+      p.querySelectorAll('.does kbd')[at].innerHTML = '...';
+      const got = await new Promise<readonly ['keys' | 'pad', string] | null>((done) => { const off = catchOne((k, code) => { clearTimeout(t); done([k, code]); }), t = setTimeout(() => { off(); done(null); }, 6000); });
+      if (!got) { noise('undo'); continue; }
+      if (called(got[0] === 'keys' ? 'keys' : by(), got[1]) === null) { no('Not that one. Something else wants it.'); await pause(); continue; }
+      reassign(got[0], got[1], b); noise('pickup');
+    }
+  }
   async function options(): Promise<void> {
     const onOff = (b: boolean): string => (b ? 'ON' : 'OFF');
-    const all: readonly { text: string; tip: string; side?: () => string; go: () => unknown }[] = [
-      { text: 'MUSIC', tip: 'The tunes.', side: () => onOff(soundOn('music')), go: () => toggleSound('music') },
+    const HOWS = [undefined, 'hard', 'gentle'] as const;
+    const all: readonly { text: string; tip: string; head?: string; side?: () => string; go: () => unknown }[] = [
+      { text: 'MUSIC', head: 'WHAT YOU HEAR', tip: 'The tunes.', side: () => onOff(soundOn('music')), go: () => toggleSound('music') },
       { text: 'SFX', tip: 'Clangs and beeps.', side: () => onOff(soundOn('sfx')), go: () => { toggleSound('sfx'); noise('select'); } },
       { text: 'VOICES', tip: 'What people shout, in a fight. (Not ULTRAGUY. He’s never been one for it.)', side: () => onOff(soundOn('voice')), go: () => { toggleSound('voice'); speak('rivet', 'win'); } },
-      { text: 'RUMBLE', tip: 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', side: () => onOff(rumbles()), go: toggleRumble },
+      { text: 'HOW HARD', head: 'FIGHTS', tip: 'GENTLE: they don’t hit so hard, and there’s less of them. HARD: they mean it, and you’ll want to be good at the timing.', side: () => HOW_NAMES[g.how ?? 'normal'], go: () => { g.how = HOWS[(HOWS.indexOf(g.how) + 1) % HOWS.length]; if (!g.how) delete g.how; } },
       { text: 'TIMING', tip: 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', side: helpName, go: moreHelp },
       { text: 'WALKOVERS', tip: 'When it’s not going to be a fight, everybody just piles in. Or you can still do it all BY HAND.', side: walkovers.is, go: walkovers.next },
+      { text: 'TEXT SIZE', head: 'EASIER ON YOU', tip: 'How big all the words are.', side: textSize.is, go: textSize.next },
       { text: 'TALKING', tip: 'How quickly people talk.', side: speedName, go: nextSpeed },
-      { text: 'WINDOWS', tip: 'What colour all this is, and what goes round it.', side: () => READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN', go: windows },
+      { text: 'SHAKING', tip: 'How much the picture shakes, when something lands.', side: shaking.is, go: shaking.next },
+      { text: 'FLASHES', tip: 'SOFTER: nothing goes white, nothing flickers, and fights come in out of the dark.', side: flashes.is, go: flashes.next },
+      { text: 'RUMBLE', tip: 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', side: () => onOff(rumbles()), go: toggleRumble },
+      { text: 'BUTTONS', tip: 'What does what.', go: buttons },
+      { text: 'WINDOWS', head: 'HOW IT LOOKS', tip: 'What colour all this is, and what goes round it.', side: () => READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN', go: windows },
       { text: 'ULTRAGUY', tip: 'There’s four of him. He doesn’t mind which.', side: () => HIM[wearing()][0], go: him },
       { text: 'GEAR', tip: 'Whether you can see what everybody’s got on. Some of it’s knitted.', side: gearShows.is, go: () => { gearShows.next(); about.changed(false); } },
-      { text: 'BACK UP', tip: 'A copy of your game, to keep somewhere safe or take to something else.', go: () => { about.save(); return copyOut(g, `taking turns game ${slot() + 1}`); } },
+      { text: 'BACK UP', head: 'YOUR GAME', tip: 'A copy of your game, to keep somewhere safe or take to something else.', go: () => { about.save(); return copyOut(g, `taking turns game ${slot() + 1}`); } },
     ];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), all.map((x) => ({ text: x.text, side: x.side?.() })), { at, moved: (i) => say(all[i].tip) });
+      at = await choose(el('scroll sorted', '', fresh('list-page', 'HOW YOU LIKE IT')), all.map((x) => ({ text: x.text, side: x.side?.(), head: x.head })), { at, moved: (i) => say(all[i].tip) });
       if (at < 0) return;
       await all[at].go();
     }
@@ -490,6 +520,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     if (!all[at].go) { how = 'title'; break; }
     // Which one you're in stays lit, while you're in it
     const crumb = el('menu crumb', all.map((x, i) => `<button tabindex="-1" class="${i === at ? 'on' : 'off'}">${x.text}</button>`).join(''), tabs);
+    crumb.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     const off = await all[at].go!();
     if (off) { how = off; break; }
     crumb.remove(); party(); tell(); goal();

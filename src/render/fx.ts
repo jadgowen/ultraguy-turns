@@ -1,6 +1,7 @@
 // Sparks, rings, beams and flashes. Everything's little square pixels, brighter than white where it counts.
 import * as THREE from 'three';
 import { rumble } from '../rumble';
+import { soft } from '../prefs';
 
 interface Bit { p: THREE.Vector3; v: THREE.Vector3; c: THREE.Color; s: number; life: number; max: number; g: number; drag: number }
 interface Shape { o: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; max: number; step(k: number, o: THREE.Mesh): void }
@@ -27,7 +28,7 @@ export class Fx {
     scene.add(this.mesh, this.light);
   }
   bit(p: THREE.Vector3, v: THREE.Vector3, c: THREE.ColorRepresentation, o: Burst = {}): void {
-    if (this.bits.length < MAX) this.bits.push({ p: p.clone(), v, c: new THREE.Color(c).multiplyScalar(o.glow ?? 2), s: (o.size ?? 0.1) * (0.6 + Math.random() * 0.8), life: 0, max: (o.life ?? 0.6) * (0.6 + Math.random() * 0.8), g: o.g ?? 0, drag: o.drag ?? 1.5 });
+    if (this.bits.length < MAX) this.bits.push({ p: p.clone(), v, c: new THREE.Color(c).multiplyScalar((o.glow ?? 2) * (soft() ? 0.55 : 1)), s: (o.size ?? 0.1) * (0.6 + Math.random() * 0.8), life: 0, max: (o.life ?? 0.6) * (0.6 + Math.random() * 0.8), g: o.g ?? 0, drag: o.drag ?? 1.5 });
   }
   burst(at: THREE.Vector3, colours: readonly string[], o: Burst = {}): void {
     const sp = o.speed ?? 4;
@@ -37,9 +38,9 @@ export class Fx {
       this.bit(at.clone().add(new THREE.Vector3(R(o.spread ?? 0.1), R(o.spread ?? 0.1), R(0.1))), v, colours[Math.floor(Math.random() * colours.length)], o);
     }
   }
-  flash(at: THREE.Vector3, c: string, k = 60): void { this.light.position.copy(at).add(new THREE.Vector3(0, 0.6, 1)); this.light.color.set(c); this.lit = k; }
+  flash(at: THREE.Vector3, c: string, k = 60): void { this.light.position.copy(at).add(new THREE.Vector3(0, 0.6, 1)); this.light.color.set(c); this.lit = soft() ? Math.min(k * 0.2, 14) : k; }
   private shape(g: THREE.BufferGeometry, c: string, glow: number, max: number, step: Shape['step']): THREE.Mesh {
-    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(glow), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(glow * (soft() ? 0.5 : 1)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     o.renderOrder = 7;
     this.scene.add(o);
     this.shapes.push({ o, t: 0, max, step });

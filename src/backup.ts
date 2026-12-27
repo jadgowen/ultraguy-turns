@@ -50,6 +50,7 @@ export function proper(x: unknown): Game | null {
   if (o.been) g.been = arr(o.been).filter((m): m is string => typeof m === 'string' && hasMap(m)); else delete g.been;
   g.flags = Object.fromEntries(Object.entries(obj(o.flags)).filter(([k, v]) => v === true && k.length < 160)) as Record<string, boolean>;
   g.map = `${o.map}`; g.x = num(o.x, 500, g.x); g.z = num(o.z, 500, g.z);
+  if (o.how === 'gentle' || o.how === 'hard') g.how = o.how;
   const f = obj(o.fire); if (hasMap(`${f.map}`)) g.fire = { map: `${f.map}`, x: num(f.x, 500), z: num(f.z, 500) };
   if (g.party.every((m) => !m.hp)) rest(g);
   return mend(g);

@@ -5,10 +5,13 @@ import { recall } from './book';
 
 export type Worn = Partial<Record<HeroId, Partial<Record<Slot, GearId>>>>;
 export interface Member { id: HeroId; hp: number; en: number }
+export type How = 'gentle' | 'hard';
 export interface Game {
   v: 2;
   /** How much of it there was, when this was last saved (`MADE`). */
   made?: number;
+  /** How hard you've asked for it to be. (Not there: as it comes) */
+  how?: How;
   party: Member[];
   xp: number;
   bolts: number;
@@ -118,7 +121,7 @@ export const wares = (g: Game, ch: number, all: readonly GearId[]): GearId[] => 
 /** All of it again, from the top. You're as good as you were, with everything you had. So's everybody else. */
 export function again(g: Game): Game {
   const n = newGame(), keep = Object.keys(g.flags).filter((k) => /^(weak|taught|trophy|did):/.test(k));
-  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, odd: g.odd, book: g.book, notes: g.notes, been: g.been, inked: g.inked, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
+  Object.assign(n, { round: (g.round ?? 0) + 1, how: g.how, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, odd: g.odd, book: g.book, notes: g.notes, been: g.been, inked: g.inked, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
   join(n, 'ultraguy');
   return n;
 }

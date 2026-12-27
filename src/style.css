@@ -1,4 +1,4 @@
-:root { --u: clamp(15px, min(1.72vw, 3vh), 36px); --ink: #fff8ec; --dim: #a8b0d8; --gold: #ffd86a; --edge: #e8ecff; --line: #6a7ac0; --well: #0d1030; --head: #1c2560; --note: #11153edd; }
+:root { --u: calc(clamp(15px, min(1.72vw, 3vh), 36px) * var(--big, 1)); --ink: #fff8ec; --dim: #a8b0d8; --gold: #ffd86a; --edge: #e8ecff; --line: #6a7ac0; --well: #0d1030; --head: #1c2560; --note: #11153edd; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
 body { font: 400 var(--u)/1.22 'Jersey 15', monospace; color: var(--ink); text-shadow: 0 .12em 0 #0a0c24; letter-spacing: .02em; }
@@ -244,3 +244,21 @@ body::before { top: 0; transform: translateY(-101%); } body::after { bottom: 0; 
 .equip-page .figure { height: 6.4em; } .equip-page .figure canvas { height: 5.8em; } .mug.whole { width: 3.8em; height: 3.8em; padding: .15em; }
 @media (max-height: 480px) { .equip-page .col:has(.figure) { flex-direction: row; } .equip-page .col .stats { flex: 1; } .equip-page .figure { width: 5em; height: 6em; } .equip-page .figure canvas { height: 4.2em; } .mug.whole { width: 2.6em; height: 2.6em; } }
 @media (max-width: 640px) { .equip-page .figure { height: 5.4em; } .equip-page .figure canvas { height: 5em; } }
+/* What does what, and (SOFTER) nothing going on and off */
+.does { display: flex; flex: 1; justify-content: space-between; align-items: center; gap: 1em; } .does kbd { min-width: 2.2em; }
+body.soft .tag.lost .grip, body.soft .row .dot, body.soft .tag.aim::before { animation: none; }
+/* Bigger words: whatever used to squeeze itself up to fit scrolls instead, or there'd be no point */
+body.large .tabs .menu { font-size: .92em; } body.large .party-page .cards { font-size: .86em; }
+@media (min-width: 641px) { body.large .info div:nth-child(1), body.large .info div:nth-child(4) { display: none; } }
+@media (max-width: 640px) { body.large .tabs { max-height: 7em; } body.large .tabs .menu { grid-template-columns: 1fr 1fr; } }
+@media (max-height: 480px) { body.large .party-page .bars small { display: none; } body.large .scroll.two .menu { grid-template-columns: 1fr; } body.large .tip { font-size: .9em; } }
+body.large .equip-page .figure { height: 4em; } body.large .equip-page .figure canvas { height: 3.7em; width: auto; } body.large .equip-page .stats { font-size: .84em; } body.large .list-page .menu button { white-space: normal; }
+@media (max-height: 480px) { body.large .equip-page .figure { display: none; } body.large .equip-page .stats { font-size: .74em; line-height: 1.05; } }
+@media (max-width: 640px) { body.large .equip-page .figure, body.large .head .bars small { display: none; } body.large .equip-page .stats { font-size: .78em; line-height: 1.08; } }
+.sorted .heading { top: -.3em; }
+/* (In a fight, there's only so much bottom of the screen to go round) */
+@media (min-width: 641px) { body.large .party { box-sizing: border-box; width: min(28em, calc(100vw - 20.4em)); padding-left: .7em; padding-right: .7em; } body.large .party .row { grid-template-columns: 5.2em 1fr 1fr 2.6em; gap: .5em; } body.large .party .goes { font-size: .75em; } }
+@media (max-width: 640px) { body.large .cmd { left: .5em; right: .5em; width: auto; } body.large .cmd .hint { min-height: 2.5em; } body.large .cmd .list { max-height: 4.6em; } body.large .party { left: .5em; right: .5em; width: auto; bottom: calc(13em + env(safe-area-inset-bottom)); grid-template-columns: 1fr 1fr; gap: .2em .6em; padding-top: .4em; padding-bottom: .4em; } body.large .party .row > b { font-size: .8em; } body.large .queue { font-size: .8em; } body.large .once { bottom: auto; top: 100%; margin: .35em 0 0; } }
+@media (max-width: 640px) { body.large .cmd .menu:has(> :nth-child(6)) { max-height: 6.1em; overflow-y: auto; scrollbar-width: none; } }
+@media (min-width: 641px) { body.large .trying { font-size: .76em; } }
+@media (min-width: 641px) { body.large .trying { gap: .15em; } }

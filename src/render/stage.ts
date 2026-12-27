@@ -1,6 +1,7 @@
 // The picture: draws a scene, then does to it what makes it look like a model on a table: blurs what's nearer or further than
 // what you're looking at, lets the bright bits bleed, and grades the colour. (The battle swirl's in here too.)
 import * as THREE from 'three';
+import { soft } from '../prefs';
 import type { Mood } from '../game/maps';
 
 export interface Grade { shadows: THREE.ColorRepresentation; lights: THREE.ColorRepresentation; bloom: number; sat: number; exposure: number }
@@ -96,6 +97,8 @@ export class Stage {
   }
   /** 1: stopped. The colour goes out of it. */
   still = 0;
+  /** How dark it's gone instead of flashing. It takes its time, so a quick one's hardly there. */
+  private dim = 0;
   private sat = 1;
   grade(g: Grade): void {
     this.sat = g.sat;
@@ -123,7 +126,8 @@ export class Stage {
     for (let i = 3; i >= 0; i--) { this.up.uniforms.tMap.value = from.texture; this.up.uniforms.tAdd.value = this.levels[i].texture; this.up.uniforms.px.value.set(1 / from.width, 1 / from.height); this.blit(this.up, this.ups[i]); from = this.ups[i]; }
     const l = this.last.uniforms;
     l.tMap.value = this.scene.texture; l.tDof.value = this.half.texture; l.tBloom.value = from.texture;
-    l.swirl.value = this.swirl; l.flash.value = this.flash; l.fade.value = this.fade; l.aspect.value = this.aspect; l.time.value = (l.time.value + 1) % 97; l.sat.value = this.sat * (1 - this.still * 0.62);
+    // (Softer: it goes dark and comes back, with no white and no spinning)
+    const calm = soft(); l.swirl.value = calm ? 0 : this.swirl; l.flash.value = calm ? 0 : this.flash; const dim = Math.min(1, Math.max(this.flash, this.swirl)); this.dim += Math.max(-dt * 2.4, Math.min(dt * 2.4, dim - this.dim)); l.fade.value = calm ? Math.max(this.fade, this.dim) : this.fade; l.aspect.value = this.aspect; l.time.value = (l.time.value + 1) % 97; l.sat.value = this.sat * (1 - this.still * 0.62);
     this.blit(this.last, null);
   }
 }

@@ -1,7 +1,7 @@
 // How hard everything is. Every foe's written for the level you'd be when you first met it (`AT`). Go round again, or go back to one that
 // `grows`, and it's as hard as something you'd meet at THAT level: read off a line drawn through everything else in the game.
 import { FOES, type FoeDef, type FoeId } from './data';
-import { level, type Game } from './party';
+import { level, type Game, type How } from './party';
 
 export const AT: Record<FoeId, number> = {
   bud: 1.5, moth: 1.5, mossback: 3, tout: 2.5, weevil: 3.3, stump: 5, gnome: 7, headtout: 3, grind: 3.5, fingerpost: 5, turnstile: 6, firstcome: 7, firstserved: 7,
@@ -23,8 +23,17 @@ export function levelOf(g: Pick<Game, 'round' | 'xp'>, k: FoeId): number {
   const at = AT[k], r = g.round ?? 0, now = r ? (r > 1 ? 93 + at * 0.1 : 58 + at * 0.6) : at;
   return FOES[k].grows ? Math.max(now, Math.min(99, level(g))) : now;
 }
-/** The foe, as it is for you, now. */
-export function tough(g: Pick<Game, 'round' | 'xp' | 'party'>, k: FoeId): FoeDef {
+export const HOW_NAMES: Record<How | 'normal', string> = { gentle: 'GENTLE', normal: 'NORMAL', hard: 'HARD' };
+/** How much more of them there is, how much harder they hit, how much quicker they are, and what's in their pockets. */
+export const HOW: Record<How, { hp: number; hit: number; spd: number; bolts: number }> = { gentle: { hp: 0.8, hit: 0.6, spd: 0.94, bolts: 1 }, hard: { hp: 1.25, hit: 1.85, spd: 1.1, bolts: 1.25 } };
+/** The foe, as it is for you, now: as far on as you are, and as hard as you've asked for. */
+export function tough(g: Pick<Game, 'round' | 'xp' | 'party' | 'how'>, k: FoeId): FoeDef {
+  const d = further(g, k), h = g.how && HOW[g.how], n = d.stats;
+  // (HARD waits till there's a few of you before it means it)
+  const hit = h && h.hit > 1 && AT[k] < 8 && !g.round ? 1 + (h.hit - 1) * 0.62 : h?.hit ?? 1;
+  return h ? { ...d, stats: { hp: Math.round(n.hp * h.hp), atk: Math.round(n.atk * hit), mag: Math.round(n.mag * hit), def: n.def, spd: Math.max(1, Math.round(n.spd * h.spd)) }, bolts: Math.round(d.bolts * h.bolts) } : d;
+}
+function further(g: Pick<Game, 'round' | 'xp' | 'party'>, k: FoeId): FoeDef {
   const d = FOES[k], at = AT[k], to = levelOf(g, k), again = Math.max(0, (g.round ?? 0) - 1);
   if (to <= at + 0.01 && !again) return d;
   const by = (l: Line) => on(l, to) / on(l, at), more = 1 + Math.min(again, 5) * 0.14, n = d.stats, many = d.boss ? BOSS : MOB, r = g.round ?? 0;

@@ -80,3 +80,7 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 **Acting out skills:** `src/rehearsal.ts`, which is a real fight on a pretend game, so a new skill turns up there by itself.
 
 **Could be next:** whatever playing it turns up. Then more of the queue to talk to.
+
+**How hard:** `g.how` is GENTLE, HARD, or not there (as it comes); `HOW` in `tough.ts` is what that does to them, and the BESTIARY and walkovers go by it too. Before level 8 or so HARD's a bit less so. `npm run balance` goes all the way round on both. It's asked when you start, kept with the game, and can be changed in OPTIONS whenever.
+
+**Easier on you:** `src/prefs.ts` has TEXT SIZE (`--big`, which everything's measured in), SHAKING (`shaky()`) and FLASHES (`soft()`: no white, no spinning, dimmer lights, and nothing going in and out). If somebody's computer's been asked to keep still, the last two start off that way. BUTTONS is `Keys` in `src/pads.ts`: `assign` never leaves anything with nothing to press, and `KEY`/`key()` always say whatever it is now, so never write a button's name out.

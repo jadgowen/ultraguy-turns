@@ -11,7 +11,7 @@ import { KEY, key } from './ui/keys';
 import { hush, noise as sound, play, speak, warm, type Noise } from './sound';
 import { rumble } from './rumble';
 import { DUETS, SOLOS, type Stagehand } from './duets';
-import { walkovers } from './prefs';
+import { shaky, soft, walkovers } from './prefs';
 import { WALLOPS } from './wallop';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
@@ -219,7 +219,7 @@ export class BattleScene {
       if (f.w > 0 && !this.pointing.includes(u.id)) f.w = Math.max(0, f.w - dt * 4.5); else if (this.pointing.includes(u.id)) a.s.flash('#ffffff', 0.14 + 0.12 * Math.sin(this.t * 9));
     }
     this.fx.update(dt);
-    const e = 1 - Math.exp(-dt * this.brisk), sh = this.fx.shake * this.fx.shake * 0.9;
+    const e = 1 - Math.exp(-dt * this.brisk), sh = this.fx.shake * this.fx.shake * 0.9 * shaky();
     this.look.lerp(this.aim, e); this.zoom += (this.zoomTo - this.zoom) * e; this.round = this.round.map((r, i) => r + (this.roundTo[i] - r) * e);
     const d = DIST * this.zoom * Math.max(1, Math.min(1.7, 1.6 / this.cam.aspect)), jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh, drift = Math.sin(this.t * 0.25) * 0.35;
     const [yaw, roll] = this.round, out = Math.cos(PITCH) * d;
@@ -272,7 +272,7 @@ export class BattleScene {
   }
   /** It isn't going to be one. Nobody has to press anything. */
   private async wallop(): Promise<'won'> {
-    const A = (side: 'us' | 'them') => this.b.alive(side).map((u) => this.actors.get(u.id)!), us = A('us'), them = A('them'), all = WALLOPS.filter((w) => w !== lately), how = (lately = all[Math.floor(Math.random() * all.length)]);
+    const A = (side: 'us' | 'them') => this.b.alive(side).map((u) => this.actors.get(u.id)!), us = A('us'), them = A('them'), all = WALLOPS.filter((w) => w !== lately && !(w.flickers && soft())), how = (lately = all[Math.floor(Math.random() * all.length)]);
     warm(us.map((a) => a.u.key));
     this.bars(true); await sleep(260);
     this.banner(how.name, 1300); speak(us[Math.floor(Math.random() * us.length)].u.key, 'big');

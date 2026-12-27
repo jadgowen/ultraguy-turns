@@ -1,6 +1,7 @@
 // Walking about: you, PIP at your shoulder, and whoever and whatever's there. (The others are with you. They'd only be in the way:
 // from up here, a line of people behind you is a line of people in front of you.)
 import * as THREE from 'three';
+import { shaky } from './prefs';
 import { rumble } from './rumble';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
@@ -222,7 +223,7 @@ export class Field {
   snap(): void { this.look.set(Math.max(10.5, Math.min(this.map.w - 10.5, this.pos.x)), this.pos.y, Math.max(4, Math.min(this.map.h - 5.8, this.pos.z))); this.aim(); }
   private aim(): void {
     // Narrow screens stand further back
-    const d = this.focus, j = () => (Math.random() - 0.5) * this.shake * 0.4;
+    const d = this.focus, j = () => (Math.random() - 0.5) * this.shake * shaky() * 0.4;
     this.cam.position.set(this.look.x + j(), this.look.y + j() + 0.9 + Math.sin(PITCH) * d, this.look.z + Math.cos(PITCH) * d);
     this.cam.lookAt(this.look.x, this.look.y + 0.9, this.look.z);
     this.cam.updateMatrixWorld();

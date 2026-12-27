@@ -2,6 +2,7 @@
 // of light along its top edge.
 import * as THREE from 'three';
 import type { Sheet } from '../art/pix';
+import { soft } from '../prefs';
 
 export const PX = 1 / 16;
 export function tex(c: HTMLCanvasElement, repeat = false): THREE.CanvasTexture {
@@ -79,7 +80,7 @@ export class Sprite {
     this.fx.uFlip.value = flip ? -1 : 1;
     return this;
   }
-  flash(c: THREE.ColorRepresentation, a: number): void { const k = new THREE.Color(c); this.fx.uFlash.value.set(k.r, k.g, k.b, a); }
+  flash(c: THREE.ColorRepresentation, a: number): void { const k = new THREE.Color(c); this.fx.uFlash.value.set(k.r, k.g, k.b, soft() ? a * 0.3 : a); }
   get height(): number { return this.mesh.scale.y; }
   get pos(): THREE.Vector3 { return this.root.position; }
   dispose(): void { this.root.removeFromParent(); this.mesh.material.dispose(); this.map.dispose(); this.glow.dispose(); }
