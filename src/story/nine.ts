@@ -17,10 +17,10 @@ const farendIn: Scene = async (c) => {
   await c.say(['', 'The lift goes ting. The doors open. After that, there isn’t any more lift, or any more building. It just stops, a bit wonkily, where somebody’s pencil did.']);
   await c.say(['dash', 'It’s— it’s brown— why’s it CRACKLING—'], ['stile', 'It’s got WRITING on it! Somebody’s written on the ground!']);
   c.look(31, 27.6, 0.72);
-  await c.wait(1400);
+  await c.wait(2300);
   await c.say(['', 'There’s four long lines. You’d have to be a lot further up to read them. They’re backwards, as well. They’ve come through from the other side.']);
   c.look(35, 8, 0.8);
-  await c.wait(1300);
+  await c.wait(2600);
   await c.say(['', 'And there’s a stamp.']);
   c.look();
   await c.wait(500);
