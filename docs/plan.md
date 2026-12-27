@@ -1,6 +1,6 @@
 # What's built, and what's next
 
-**Built:** the whole first half, five chapters, NEW GAME to the credits. Then the second half: Chapter Six starts when you sleep at the INN afterwards. Nine's written down in `story.md`, and not built.
+**Built:** all of it, nine chapters, NEW GAME to THE END, with a comma on. The second half starts when you sleep at the INN after Chapter Five. Then ODD JOBS, and ANOTHER GO.
 
 | | Where | Joins | Boss |
 |---|---|---|---|
@@ -13,6 +13,16 @@
 | 7 | LOST PROPERTY, THE STACKS, THE COUNTING ROOM | nobody. (CULL's crossed out) | THE AUDIT |
 | 8 | THE OVERFLOW (two houses), THE TICKET HALL, WINDOWS 1 TO 999 | STILE. (PIP's turned to stone, and NEXT stays with it) | WINDOW NINE, THE BOARD |
 | 9 | THE FAR END, INSIDE THE ENVELOPE, THE CORNER, and all the way home | RIVET, then PIP, then everybody | THE SEAL, GUY, THE FULL STOP |
+
+**One more place in every chapter** (`src/story/more.ts`), each with a puzzle and a boss: the short cut and THE FINGERPOST (1), the lighthouse and THE FRET (2), the sidings and the LEAVES (3), a page of rhymes and
+WRITER'S BLOCK (4), the window sill and the SPIDER PLANT (5), dead letters and the CHAIN LETTER (6), lost marbles and somebody's TEMPER (7), the canteen and the VENDING MACHINE (8), the basket and the BAG FOR LIFE (9).
+
+**Four at a time** (`FRONT` in `party.ts`). Anybody after that's on the bench: `lineUp` out of a fight, SWAP in one. THE FULL STOP seals people away (`dot`, then gone), so you have to send somebody else on. It can't do ULTRAGUY: he never had a turn to come to the end of.
+
+**ODD JOBS** (`src/story/odd.ts`): nine gnomes, a marrow, a fish, three clocks, six letters, a door, a full BESTIARY, and THE HOOVER, down the back of NAN's sofa, which is the hardest thing there is. Each gives the best thing there is for somebody. `ODD_AT` gets first go when you talk to anybody, and `jobs` is
+the page in the menu. The marrow, the fish, the door and THE HOOVER say `grows`: they're never easier than your level.
+
+**ANOTHER GO:** `again` in `party.ts` keeps your level, your things and your BESTIARY, and forgets the story. `round` counts up. `tough.ts` works out how hard everybody is from it. `GEAR` has a `+`, `++` and `+++` of everything, made up from the first one, and `bestow` swaps yours for it.
 
 **Timing** is in every fight: dodging, PUSHING IN, and a knack for each hero. Bosses get goes oftener the more of you there are (`pace` in `battle.ts`), each a bit softer, and can only be shoved so far between goes, so there's always something coming to dodge. A foe has it if it says `timed` in `data.ts`, and a
 fight has it if everybody in it does. They all do. An attack can be several blows: give it `beats` (the gaps between them) and each gets its own ring and its own press. The weevils have one, and
@@ -36,5 +46,5 @@ from the title to the end, with everybody kept on full life and the foes on a si
 **Sound:** all this game's own, made by `scripts/audio.mjs`: the words each piece was made from are in there. To have another go at one,
 `npm run audio -- wood`. Nobody talks out loud yet.
 
-**Could be next:** whatever playing it turns up. Then two heroes doing something together, and bosses that break the rules. After that: things to do on the side in each place, foes that only turn up once,
+**Could be next:** whatever playing it turns up. Then two heroes doing something together, and bosses that break the rules. After that: foes that only turn up once,
 more of the queue to talk to.
