@@ -255,11 +255,11 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     await choose(l, about.notes.map((x) => ({ text: x.name })), { moved: (i) => { shown?.remove(); shown = paper(i); p.append(shown); say('Somebody screwed it up, and somebody smoothed it out again.'); }, other: () => false });
   }
   async function options(): Promise<void> {
-    const text = ['Music, and noises.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.'];
+    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.'];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'SOUND', side: soundOn() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }], { at, moved: (i) => say(text[i]) });
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }], { at, moved: (i) => say(text[i]) });
       if (at < 0) return;
-      if (at === 0) toggleSound(); else if (at === 1) moreHelp(); else nextSpeed();
+      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) moreHelp(); else nextSpeed();
     }
   }
 

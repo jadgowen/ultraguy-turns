@@ -4,7 +4,11 @@ const NOISES = ['move', 'select', 'undo', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell
 export type Noise = (typeof NOISES)[number];
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;
 let ctx: AudioContext | null = null, music: GainNode, noises: GainNode;
-let on = localStorage.getItem('ug-turns-sound') !== 'off';
+export type Sort = 'music' | 'sfx';
+const LOUD: Record<Sort, number> = { music: 0.5, sfx: 0.62 };
+// (It used to be one switch for the both of them. If that was off, they both start off)
+const was = (k: Sort): boolean => (localStorage.getItem(`ug-turns-${k}`) ?? localStorage.getItem('ug-turns-sound')) !== 'off';
+const on: Record<Sort, boolean> = { music: was('music'), sfx: was('sfx') };
 const bufs = new Map<string, Promise<AudioBuffer>>();
 let now: { key: string; src: AudioBufferSourceNode; gain: GainNode } | null = null, want: { name: Tune; loop: boolean; still: boolean } | null = null;
 
@@ -17,7 +21,7 @@ function start(): void {
   if (s) s.type = 'playback';
   ctx = new AudioContext();
   music = ctx.createGain(); noises = ctx.createGain();
-  music.gain.value = on ? 0.5 : 0; noises.gain.value = on ? 0.62 : 0;
+  music.gain.value = on.music ? LOUD.music : 0; noises.gain.value = on.sfx ? LOUD.sfx : 0;
   music.connect(ctx.destination); noises.connect(ctx.destination);
   if (want) { const w = want; want = null; play(w.name, w.loop, w.still); }
   // Ready before they're wanted: a clang's no good late
@@ -51,17 +55,17 @@ export function noise(n: Noise, rate = 1, vol = 1): void {
 let last = 0;
 /** Somebody talking: a soft round note every few letters, at their own pitch. (It comes up over a few thousandths of a second. Started flat out, it clicks.) */
 export function blip(pitch: number): void {
-  if (!ctx || !on || ctx.currentTime - last < 0.06) return;
+  if (!ctx || !on.sfx || ctx.currentTime - last < 0.06) return;
   last = ctx.currentTime;
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
   o.type = 'sine'; o.frequency.value = Math.max(120, Math.min(430, 90 + pitch * 0.4)) * (0.95 + Math.random() * 0.1);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.008); g.gain.setTargetAtTime(0, t + 0.012, 0.018);
   o.connect(g).connect(noises); o.start(); o.stop(t + 0.12);
 }
-export function toggleSound(): boolean {
-  on = !on;
-  localStorage.setItem('ug-turns-sound', on ? 'on' : 'off');
-  if (ctx) { music.gain.value = on ? 0.5 : 0; noises.gain.value = on ? 0.62 : 0; }
-  return on;
+/** One or the other, on or off. */
+export function toggleSound(k: Sort): void {
+  on[k] = !on[k];
+  localStorage.setItem(`ug-turns-${k}`, on[k] ? 'on' : 'off');
+  if (ctx) (k === 'music' ? music : noises).gain.value = on[k] ? LOUD[k] : 0;
 }
-export const soundOn = (): boolean => on;
+export const soundOn = (k: Sort): boolean => on[k];
