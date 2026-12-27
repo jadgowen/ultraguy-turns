@@ -51,6 +51,10 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **The map:** `src/game/atlas.ts` has where everywhere is, what's inside it and how it joins up; `src/art/atlas.ts` draws it. A new place needs a line in the first and a picture in the second, or the tests say so. `been` in the save is where you've been; an older save has it guessed from how far you've got.
 
+**Straight there:** pick somewhere on the map, and you're off. `src/story/roads.ts` only offers what you could walk to this minute without anything happening on the way, so it can't get you past the story. Anything new you have to *ask* to take you somewhere (a lift, a train) wants a line in `ASKED`.
+
+**By the fire:** `src/story/fires.ts`, one each time you sit down. `when` ones only make sense for a while, so they're said first.
+
 **What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included, unless whoever's playing has picked another in OPTIONS. `?ug=knight` tries one on while it's being made.
 
 **Copies:** `src/backup.ts` squashes a whole game into a bit of text you can keep (`UGTT1.…`), and looks it over on the way back in. BACK UP, on the title and in OPTIONS. Anything new in `Game` needs a line in `proper`, or it won't come back (the test'll say).

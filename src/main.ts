@@ -21,7 +21,9 @@ import { SLOTS, latest, load, save as write, taken, useSlot } from './save';
 import { hush, noise, play, type Tune } from './sound';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
 import { HOLDS } from './story/nine';
+import { saying } from './story/fires';
 import { ODD_AT, jobs } from './story/odd';
+import { ROUTES, roads } from './story/roads';
 import { SHOPS } from './story/shops';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { AGAIN, CRAWL, opening } from './story/one';
@@ -193,7 +195,7 @@ async function use(): Promise<void> {
     if (SHOPS[n.npc.id] && four === !!g.flags.four) await openShop(g, SHOPS[n.npc.id], f.map.ch, art);
   } else if (CHESTS[n.id]) await chest(n.id);
   else if ((n.what === 'switch' || n.what === 'drawer') && puzzleOf(n.id)) await lever(n.id);
-  else if (n.what === 'fire') await camp('Sat by the fire. Everybody’s mended.');
+  else if (n.what === 'fire') { await camp('Sat by the fire. Everybody’s mended.'); await round(); }
   else if (n.what === 'hauler') await (HAD(g.flags) ? scene(THINGS.hauler6) : g.flags.ch2 ? drive() : scene(THINGS.hauler));
   else if (BEDS.has(n.id)) { const was = g.map; if (THINGS[n.id]) await scene(THINGS[n.id]); if (g.map === was) await camp('Had a lie down. Everybody’s mended.'); }
   else if (FINDS[n.id]) await search(n.id);
@@ -287,8 +289,13 @@ async function chest(id: string): Promise<void> {
 }
 async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
 async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; keep(); await sleep(350); await light(600); await say([['', text]]); }
-/** Where the Hauler goes. */
-const ROUTES: readonly (readonly [flag: string, map: string])[] = [['', 'halfway'], ['ch2', 'harbour'], ['ch3', 'junction'], ['ch4', 'back']];
+/** Somebody's got something to say, and there's nothing else to do. */
+async function round(): Promise<void> {
+  const x = saying(g), who = x?.who.find((w) => w !== 'ultraguy');
+  if (!x || !who) return;
+  if ((await ask(x.who.length > 3 ? 'Nobody’s in a hurry to get up.' : `${HEROES[who].name}’s got something to say.`, [{ text: 'STAY A BIT' }, { text: 'GET GOING' }])) !== 0) return;
+  await scene(async (c) => { await c.out('s'); await c.wait(250); await c.say(...x.say); g.flags[`fire:${x.id}`] = true; await c.in(); });
+}
 async function drive(): Promise<void> {
   const to = ROUTES.filter(([f, m]) => (!f || g.flags[f]) && hasMap(m) && getMap(m).stop);
   if (!g.party.some((m) => m.id === 'rivet')) { await say([['', 'RIVET’s got the keys.']]); return; }
@@ -313,7 +320,8 @@ async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
-  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, changed, save: () => { field!.keep(); return keep(); } });
+  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, changed, roads: () => roads(g, { map: g.map, x: field!.pos.x, z: field!.pos.z }, SPOTS, ENTER), save: () => { field!.keep(); return keep(); } });
+  if (typeof how === 'object') { noise('whoosh', 0.8, 0.7); return go(how.map, how.x, how.z, how.face); }
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }

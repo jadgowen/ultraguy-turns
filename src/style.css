@@ -223,3 +223,4 @@ body.scene #ui::before, body.scene #ui::after { height: 7vh; }
 .backup textarea { width: 100%; box-sizing: border-box; height: 5em; resize: none; margin-bottom: .5em; padding: .4em .5em; border: .1em solid var(--line); border-radius: .3em; background: #0008; color: #dfe6ff; font: 13px/1.25 ui-monospace, Menlo, monospace; word-break: break-all; user-select: text; -webkit-user-select: text; pointer-events: auto; } .backup textarea:focus { outline: .1em solid var(--gold); }
 .figure.him { height: min(13em, 40vh); } .figure.him canvas { height: min(11.5em, 36vh); }
 @media (max-height: 480px) { .backup textarea { height: 3.2em; } }
+.over { z-index: 7; }

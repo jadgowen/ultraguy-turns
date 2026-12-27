@@ -9,7 +9,8 @@ import { getMap } from '../game/maps';
 import { FRONT, MAX_LEVEL, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
-import { listen } from '../input';
+import { by, listen } from '../input';
+import type { Trip } from '../story/roads';
 import { noise, soundOn, toggleSound } from '../sound';
 import { KINDS, dress, hero, wearing, type KindId } from '../art/ug';
 import { rumbles, toggleRumble } from '../rumble';
@@ -17,7 +18,8 @@ import { slot } from '../save';
 import { copyOut } from './backup';
 import { helpName, moreHelp } from './knack';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
-import { choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
+import { key } from './keys';
+import { ask, choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
 
 export interface About {
   art(id: string): Sheet;
@@ -32,6 +34,8 @@ export interface About {
   rehearse(): { el: HTMLElement; show(who: HeroId, what: SkillId | null): void; stop(): void };
   /** Whether it took. */
   save(): boolean;
+  /** Everywhere you could get to from here. */
+  roads(): Promise<Map<string, Trip>>;
   /** He's got something else on. */
   changed(): void;
 }
@@ -41,8 +45,8 @@ const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and
 const NUMBER = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
 const bar = (n: number, x: number, k: string): string => `<div class="bar ${k === 'EN' ? 'en' : ''}"><span><small>${k}</small>${n}/${x}</span><i><u style="width:${(100 * n) / x}%"></u></i></div>`;
 
-/** Hands back whether you want the title. */
-export async function openMenu(g: Game, about: About): Promise<'close' | 'title'> {
+/** Hands back whether you want the title, or you're off somewhere. */
+export async function openMenu(g: Game, about: About): Promise<'close' | 'title' | Trip> {
   const w = el('full'), tabs = el('win tabs', '', w), page = el('win page', '', w), info = el('win info', '', w), tip = el('win tip', '', w), lv = (): number => level(g), of = (m: Member) => stats(m.id, lv(), g.on);
   const say = (t: string) => { tip.textContent = t; }, goal = () => { tip.innerHTML = `<small>WHAT NOW</small>${about.goal}`; };
   const tell = () => { info.innerHTML = `<div><small>WHERE</small>${about.place}</div><div><small>LEVEL</small>${lv()}</div><div><small>BOLTS</small>${g.bolts}</div><div><small>TIME</small>${clock(g.secs)}</div>${g.round ? `<div><small>TIME ROUND</small>${g.round + 1}</div>` : ''}`; };
@@ -282,8 +286,8 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
 
   // Where you've been ----------------------------------------------------------------------------------------------------------
   const BY_WAY: Record<Way, string> = { path: '', hauler: ' (in the HAULER)', train: ' (on the 5:04)', post: ' (by post)', lift: ' (in the lift)' };
-  async function map(): Promise<void> {
-    const been = beenTo(g), heard = heardOf(been), all = [...been, ...heard], here = spotOf(g.map) ?? been[0], done = Math.min(g.inked ?? 0, been.length), chart = new Chart(been.slice(0, done), been.slice(done), heard);
+  async function map(): Promise<Trip | void> {
+    const been = beenTo(g), heard = heardOf(been), all = [...been, ...heard], here = spotOf(g.map) ?? been[0], done = Math.min(g.inked ?? 0, been.length), chart = new Chart(been.slice(0, done), been.slice(done), heard), roads = await about.roads();
     const p = fresh('map-page', `THE MAP <small>${been.length === 1 ? 'ONE PLACE' : `${NUMBER[been.length] ?? been.length} PLACES`}, SO FAR</small>`), view = el('chart', '', p), sheet = el('sheet', '', view), what = el('where', '', p);
     const you = el('you', '', sheet), ring = el('ringed', '', sheet);
     sheet.prepend(chart.canvas); you.append(face(about.art(g.party[0].id), 's0', true));
@@ -295,7 +299,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     const show = (): void => {
       const s = all[at], known = been.includes(s), next = LINKS.flatMap(([a, b, by]): [string, Way][] => (a === s.id ? [[b, by]] : b === s.id ? [[a, by]] : [])).flatMap(([id, by]) => { const o = been.find((q) => q.id === id); return o ? [`${o.name}${BY_WAY[by]}`] : []; }), rooms = (s.in ?? []).filter((r) => g.been?.includes(r)).map((r) => getMap(r).name);
       spot(ring, s); go();
-      what.innerHTML = known ? `<div><b>${s.name}</b><small>${s === here ? 'YOU’RE HERE' : `CHAPTER ${NUMBER[s.ch]}`}</small></div>${next.length ? `<p><small>NEXT DOOR</small>${next.join(' · ')}</p>` : ''}${rooms.length ? `<p><small>INSIDE</small>${rooms.join(' · ')}</p>` : ''}` : `<div><b>...</b><small>NOT YET</small></div><p><small>FROM</small>${next.join(' · ')}</p>`;
+      what.innerHTML = known ? `<div><b>${s.name}</b><small>${s === here ? 'YOU’RE HERE' : roads.has(s.id) ? (by() === 'touch' ? 'TAP IT AGAIN TO GO' : `${key('ok')} GO THERE`) : `CHAPTER ${NUMBER[s.ch]}`}</small></div>${next.length ? `<p><small>NEXT DOOR</small>${next.join(' · ')}</p>` : ''}${rooms.length ? `<p><small>INSIDE</small>${rooms.join(' · ')}</p>` : ''}` : `<div><b>...</b><small>NOT YET</small></div><p><small>FROM</small>${next.join(' · ')}</p>`;
       say(known ? s.text : 'There’s a way there. Nobody’s been down it to see.');
     };
     spot(you, here); size(); show();
@@ -308,10 +312,20 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
       g.inked = been.length;
     }
     const to = (i: number): void => { if (i < 0 || i === at) return; at = i; noise('move', 1, 0.8); show(); };
-    await new Promise<void>((over) => {
+    const trip = await new Promise<Trip | void>((over) => {
+      let asking = false;
+      const set = async (): Promise<void> => {
+        const s = all[at], t = roads.get(s.id);
+        if (asking) return;
+        if (!t || s === here) { if (s !== here) { noise('deflect', 0.8, 0.4); say(been.includes(s) ? 'There’s no getting there from here. Not just now.' : 'Nobody’s been there yet. You’ll have to walk it, the first time.'); } return; }
+        asking = true;
+        const i = await ask(`Off to ${s.name}?`, [{ text: 'OFF WE GO' }, { text: 'NOT JUST YET' }], true, 0, 'over');
+        asking = false;
+        if (i === 0) { off(); over(t); }
+      };
       const off = listen((b) => {
         if (b === 'back' || b === 'menu') { off(); noise('undo'); over(); }
-        else if (b === 'ok') to(all.indexOf(here));
+        else if (b === 'ok') void set();
         else if (b === 'less' || b === 'more') to((at + (b === 'more' ? 1 : all.length - 1)) % all.length);
         else {
           const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[b as 'left'] ?? [0, 0], s = all[at];
@@ -322,12 +336,13 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
       view.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY, x0, y0]; dragged = false; view.setPointerCapture(e.pointerId); });
       view.addEventListener('pointermove', (e) => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; if (dragged || Math.hypot(x, y) > 7) { dragged = true; put(from[2] + x, from[3] + y); } });
       view.addEventListener('pointerup', (e) => {
-        if (from && !dragged) { const r = view.getBoundingClientRect(), x = (e.clientX - r.left - x0) / k, y = (e.clientY - r.top - y0) / k; let best = 20, hit = -1; all.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - 4 - y); if (d < best) { best = d; hit = i; } }); to(hit); }
+        if (from && !dragged) { const r = view.getBoundingClientRect(), x = (e.clientX - r.left - x0) / k, y = (e.clientY - r.top - y0) / k; let best = 20, hit = -1; all.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - 4 - y); if (d < best) { best = d; hit = i; } }); if (hit === at && been.includes(all[at]) && all[at] !== here) void set(); else to(hit); }
         from = null;
       });
       view.addEventListener('pointercancel', () => { from = null; });
     });
     seen.disconnect();
+    return trip;
   }
 
   /** Nobody's in a hurry for any of it. */
@@ -435,16 +450,17 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   }
 
   tell(); party(); goal();
-  let how: 'close' | 'title' = 'close';
+  let how: 'close' | 'title' | Trip = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'MAP', go: map }, { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    const all: readonly { text: string; no?: boolean; go?: () => Promise<void | Trip> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'MAP', go: map }, { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
     tabs.style.setProperty('--rows', `${all.length}`);
     at = await choose(tabs, all, { at, moved: (i) => (all[i].text === 'TITLE SCREEN' ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
     if (at < 0 || at === all.length - 1) break;
     if (!all[at].go) { how = 'title'; break; }
     // Which one you're in stays lit, while you're in it
     const crumb = el('menu crumb', all.map((x, i) => `<button tabindex="-1" class="${i === at ? 'on' : 'off'}">${x.text}</button>`).join(''), tabs);
-    await all[at].go!();
+    const off = await all[at].go!();
+    if (off) { how = off; break; }
     crumb.remove(); party(); tell(); goal();
   }
   about.save();
