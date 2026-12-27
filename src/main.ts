@@ -109,7 +109,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
   document.body.classList.remove('scene');
   field!.free = false; field!.hide(); field!.keep();
   play(o.tune ?? 'battle');
-  noise('glitch', 1.2, 0.7);
+  noise('encounter', 1, 0.9);
   await over(130, (k) => { stage.flash = Math.sin(k * Math.PI) * 0.8; });
   await over(720, (k) => { stage.swirl = k * k; stage.flash = Math.max(0, k - 0.75) * 4; });
   const mood = getMap(`arena_${where}`).mood;

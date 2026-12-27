@@ -52,7 +52,7 @@ const NOISES = {
   enemyDie: ['defeated monster dissolving away, soft airy disintegrating shimmer falling in pitch', 0.9], die: ['party member falls in battle, low thump and descending sad tone', 1], pickup: ['small item found, quick bright two-note sparkle', 0.6], door: ['heavy wooden door opening and closing, clunk', 0.8],
   checkpoint: ['healing spell, warm rising chime with sparkles', 1.1], whoosh: ['quick swing through the air, light swoosh', 0.5], deflect: ['sword blocked by a metal shield, short bright clang', 0.5],
   pip_chirp: ['tiny cute robot chirp, one short round electronic bwee', 0.5], pip_trill: ['tiny cute robot happy trill, a quick rising run of three electronic chirps', 0.8], powerUp: ['power gathering, quick rising energy charge', 0.9], powerDown: ['power draining away, falling tone winding down', 1],
-  punch: ['heavy hammer blow on metal, solid clank with a deep thump', 0.5], glitch: ['reality tearing for a moment, short distorted digital swirl, battle about to start', 0.9], crumble: ['stone guard breaking apart, sharp crack then rubble', 0.8], bell: ['single clear brass bell strike, short ring', 1.2],
+  punch: ['heavy hammer blow on metal, solid clank with a deep thump', 0.5], glitch: ['reality tearing for a moment, short distorted digital swirl', 0.9], crumble: ['stone guard breaking apart, sharp crack then rubble', 0.8], bell: ['single clear brass bell strike, short ring', 1.2],
   splash: ['water spell, one big splash', 0.8], wind: ['gust of freezing wind sweeping past', 1.3], laser: ['sweeping bright laser beam', 0.7],
   push: ['huge perfect parry, loud heavy ringing sword clash with a powerful bass impact and a long bright metallic shimmer', 1], dodge: ['quick nimble sidestep, soft airy swish and a light foot tap', 0.5], perfect: ['perfect timing chime, one bright high sparkling ding', 0.6],
 };
@@ -60,20 +60,47 @@ const NOISES = {
 /** The ones you hear all day: a soft knock on a wooden bar, worked out here instead of asked for, so there's nothing sharp in it.
  *  [Hz, when it starts (s), how loud, how long it rings (s)] */
 const KNOCKS = { move: [[349, 0, 0.5, 0.03]], select: [[349, 0, 0.5, 0.045], [523, 0.055, 0.5, 0.07]], undo: [[349, 0, 0.45, 0.04], [262, 0.055, 0.5, 0.06]] };
-function knock(notes) {
-  const R = 44100, n = Math.round(R * (Math.max(...notes.map(([, t, , d]) => t + d * 6)) + 0.02)), wav = Buffer.alloc(44 + n * 2);
+function wave(long, at) {
+  const R = 44100, n = Math.round(R * long), wav = Buffer.alloc(44 + n * 2);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(R, 24); wav.writeUInt32LE(R * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) {
-    let v = 0;
-    for (const [hz, at, k, d] of notes) { const t = i / R - at; if (t < 0) continue; const up = t < 0.006 ? 0.5 - 0.5 * Math.cos((t / 0.006) * Math.PI) : 1; v += up * k * (Math.sin(6.2832 * hz * t) * Math.exp(-t / d) + 0.12 * Math.sin(6.2832 * hz * 3 * t) * Math.exp(-t / (d * 0.3))); }
-    wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32000), 44 + i * 2);
-  }
+  for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, at(i / R))) * 32000), 44 + i * 2);
   return wav;
+}
+function knock(notes) {
+  return wave(Math.max(...notes.map(([, t, , d]) => t + d * 6)) + 0.02, (now) => {
+    let v = 0;
+    for (const [hz, at, k, d] of notes) { const t = now - at; if (t < 0) continue; const up = t < 0.006 ? 0.5 - 0.5 * Math.cos((t / 0.006) * Math.PI) : 1; v += up * k * (Math.sin(6.2832 * hz * t) * Math.exp(-t / d) + 0.12 * Math.sin(6.2832 * hz * 3 * t) * Math.exp(-t / (d * 0.3))); }
+    return v;
+  });
+}
+/** A fight starting, timed to the screen in `battle()` (main.ts): a struck note on the flash, a swirl winding up with the picture, and a boom as it goes white.
+ *  Everything in it slides. Anything that starts and stops quickly crackles, and the last one sounded like somebody eating an apple. */
+function encounter() {
+  const FLASH = 0.13, WHITE = 0.85, R = 44100, tau = 2 * Math.PI, turn = [0, 0, 0, 0, 0, 0], soft = (x) => x * x * (3 - 2 * x);
+  let seed = 7, low = 0, band = 0, low2 = 0, band2 = 0, boom = 0;
+  const hiss = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+  return wave(1.6, (t) => {
+    const k = Math.min(1, Math.max(0, (t - FLASH) / (WHITE - FLASH))), up = t < WHITE ? soft(k) : Math.exp(-(t - WHITE) / 0.07), come = Math.min(1, t / 0.008);
+    // The wind of it: hiss through a gap that climbs, and goes round faster as it does
+    const round = Math.sin(tau * (3 * k + 5 * k * k)), hz = 320 * 2 ** (3.1 * k * k + 0.45 * round * (1 - k * 0.5)), f = 2 * Math.sin((Math.PI * hz) / R);
+    low += f * band; band += f * (hiss() - low - 0.32 * band); low2 += f * band2; band2 += f * (band * 0.32 - low2 - 0.4 * band2);
+    // Fifths and octaves, sliding up two octaves, a hair out of tune with each other
+    let tones = 0;
+    [1, 1.006, 1.5, 1.507, 2, 2.991].forEach((r, i) => { turn[i] += (tau * 110 * r * 2 ** (2 * k * k)) / R; tones += (Math.sin(turn[i]) + 0.35 * Math.sin(2 * turn[i]) + 0.14 * Math.sin(3 * turn[i])) / (1 + i * 0.35); });
+    // The struck note: low brass, gone nearly as soon as it's there
+    let hit = 0;
+    for (const [note, loud] of [[110, 1], [164.8, 0.7], [220, 0.6]]) for (let h = 1; h < 6; h++) hit += (loud / h) * Math.sin(tau * note * h * t) * Math.exp(-t * (7 + h * 3));
+    // And the boom
+    const b = t - WHITE; let thud = 0;
+    if (b > 0) { boom += (tau * (46 + 60 * Math.exp(-b / 0.06))) / R; thud = Math.sin(boom) * Math.min(1, b / 0.006) * Math.exp(-b / 0.2); }
+    const end = Math.min(1, (1.6 - t) / 0.2), v = come * hit * 0.3 + up * (1 + 0.25 * round) * (band2 * 1.5 + tones * 0.12) + thud * 0.85;
+    return Math.tanh(v * 1.1) * 0.8 * end;
+  });
 }
 
 const args = process.argv.slice(2), only = args.filter((a) => !a.startsWith('--')), ready = args.includes('--ready');
 const file = `${homedir()}/.elevenlabs_api_key`, key = process.env.ELEVENLABS_API_KEY || (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
-if (!key && !ready && !only.every((n) => n in KNOCKS)) { console.error('Set ELEVENLABS_API_KEY, or put it in ~/.elevenlabs_api_key.'); process.exit(1); }
+if (!key && !ready && !only.every((n) => n in KNOCKS || n === 'encounter')) { console.error('Set ELEVENLABS_API_KEY, or put it in ~/.elevenlabs_api_key.'); process.exit(1); }
 mkdirSync(RAW, { recursive: true }); mkdirSync(OUT, { recursive: true });
 
 async function post(path, body) {
@@ -110,6 +137,7 @@ const jobs = [
   ...Object.entries(JINGLES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/music', { prompt: what, music_length_ms: s * 1000, force_instrumental: true, model_id: 'music_v1' }), fix: (a, b) => once(a, b, -15) })),
   ...Object.entries(NOISES).map(([n, [what, s]]) => ({ n, f: `sfx_${n}`, make: () => post('/sound-generation', { text: `${what}. ${FX}`, duration_seconds: s, prompt_influence: 0.6 }), fix: noise })),
   ...Object.entries(KNOCKS).map(([n, notes]) => ({ n, f: `sfx_${n}`, make: () => knock(notes), fix: (a, b) => ff('-i', a, '-ac', '1', '-b:a', '96k', b) })),
+  { n: 'encounter', f: 'sfx_encounter', make: encounter, fix: (a, b) => ff('-i', a, '-ac', '1', '-b:a', '96k', b) },
 ].filter((j) => (only.length ? only.includes(j.n) : ready || !existsSync(`${RAW}${j.f}.mp3`) || !existsSync(`${OUT}${j.f}.mp3`)));
 let bad = 0;
 async function work() {
