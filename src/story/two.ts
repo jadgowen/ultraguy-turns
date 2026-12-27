@@ -107,7 +107,7 @@ const answerphone: Scene = async (c) => {
   await c.emote('ultraguy', '...', 1000);
   await c.say(['', 'He presses the button marked KEEP. The little red light goes out. It looks as if it’s been wanting to do that for a while.']);
   c.f.leave('answerphone'); c.noise('crumble', 0.8, 0.6); await c.in(); c.look();
-  await c.got('Up at the top of the cliff, a gate goes clunk.');
+  await c.got('Across the road, a gate goes clunk. There’s a path to the LIGHTHOUSE. Its lamp’s out. The last gate, at the top, hasn’t gone anywhere.');
   c.tune('cliff');
 };
 
@@ -301,6 +301,6 @@ export const TWO: Chapter = {
     [(f) => !!f.cull && !f.cliffin, 'Up the cliff road, east of the harbour, to the EXCHANGE.'],
     [(f) => !!f.cliffin && !f.sluice, 'The cliff road’s gated off. There’s a cave, on the left on the way up, and the sluices for the gates are in it. The sign says what order.'],
     [(f) => !!f.sluice && !f.answered, 'The way up’s open. There’s a RELAY hut, by the fire at the top, and it’s got hold of everybody’s line. Light all five at once.'],
-    [(f) => !!f.answered && !f.operator, 'Right up to the top of the cliff. THE OPERATOR.'],
+    [(f) => !!f.lit && !f.operator, 'Right up to the top of the cliff. THE OPERATOR.'],
   ],
 };

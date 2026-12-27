@@ -10,7 +10,7 @@ import { Field } from './field';
 import { type GearId, FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { HAD, getMap, hasMap } from './game/maps';
 import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
-import { hold, gone, PUZZLES, padded, pull, puzzleOf } from './game/puzzles';
+import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
 import { GRADES, Stage } from './render/stage';
@@ -38,6 +38,7 @@ const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: st
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
   guy: ['GUY', 230], nought: ['NOUGHT', 380], cross: ['CROSS', 290], shopping: ['A SHOPPING LIST', 360], lady: ['A LADY ON A STAMP', 420], moggy: ['HALF A CAT', 610], seal: ['THE SEAL', 180], fullstop: ['THE FULL STOP', 60, 'cull'], comma: ['THE COMMA', 300],
+  fingerpost: ['THE FINGERPOST', 310], fret: ['THE SEA FRET', 540], leaves: ['LEAVES ON THE LINE', 430], writersblock: ['WRITER’S BLOCK', 105, 'cull'], spiderplant: ['THE SPIDER PLANT', 240], chainletter: ['THE CHAIN LETTER', 88, 'cull'], temper: ['LOST TEMPER', 460], vending: ['THE VENDING MACHINE', 120, 'cull'], bagforlife: ['BAG FOR LIFE', 135, 'cull'],
   stile: ['STILE', 600], ogden: ['OGDEN', 165], ida: ['IDA', 370], tuppence: ['TUPPENCE', 720], maude: ['MAUDE', 340], bert: ['BERT', 200], des: ['DES', 250], fern: ['FERN', 410], board: ['THE BOARD', 95, 'cull'], jobsworth: ['WINDOW NINE', 150, 'cull'], misslay: ['MISS LAY', 330], bill: ['BILL', 700], audit: ['THE AUDIT', 85, 'cull'], dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : id === 'guy' ? ['red', 'blue', 'green', 'yellow'].filter((k) => g.flags[`scarf_${k}`]).map((k) => `guy_${k}`)[0] ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
@@ -196,10 +197,14 @@ async function lever(id: string): Promise<void> {
   const r = pull(g, id);
   if (r.how === 'already') { noise('deflect', 0.7, 0.4); await scene((c) => c.say(['', g.flags[p.id] ? 'It’s done what it’s for.' : 'That one’s down already.'])); return; }
   if (p.how === 'gates') return rolls(id);
+  if (p.how === 'tune') {
+    f.world.flip(id, true); noise('bell', pitch(p, id), 0.8); await sleep(240); if (r.how !== 'done') f.world.flip(id, false);
+    if (r.how === 'on') return;
+  }
   if (p.look) { f.world.flip(id, true); noise('door', 1.6, 0.6); await sleep(320); await scene((c) => c.say(['', p.look![id]])); }
-  for (const s of r.moved) f.world.flip(s, !!g.flags[`on:${s}`]);
+  for (const s of r.moved) f.world.flip(s, !!g.flags[`on:${s}`] || (p.how === 'tune' && r.how === 'done'));
   f.lines();
-  noise('door', 1.5, 0.7); if (r.how !== 'wrong') noise('select', 1 + p.of.indexOf(id) * 0.12, 0.6);
+  noise('door', 1.5, 0.7); if (r.how !== 'wrong' && p.how !== 'tune') noise('select', 1 + p.of.indexOf(id) * 0.12, 0.6);
   await sleep(260);
   if (r.how === 'wrong') { noise('powerDown', 1.2, 0.6); f.shake = 0.3; await scene((c) => c.say(['', p.wrong ?? 'Clunk. They’ve all gone back.'])); }
   if (r.how === 'done') await opened(p.id);

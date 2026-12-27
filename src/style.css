@@ -72,6 +72,8 @@ kbd:empty { display: none; } kbd svg { width: .8em; height: .8em; fill: none; st
 .goes { display: flex; gap: .18em; justify-content: flex-end; } .goes u { width: .8em; height: .8em; transform: rotate(45deg) scale(.8); background: #0a0c28; border: .1em solid #5a68a8; } .goes u.on { background: #ffd86a; border-color: #fff4c0; box-shadow: 0 0 .5em #ffc040; } .goes u.use { background: #ff7a3a; border-color: #ffe0c0; box-shadow: 0 0 .7em #ff7a3a; }
 .cmd { left: 1em; bottom: calc(1em + env(safe-area-inset-bottom)); width: 18em; box-sizing: border-box; }
 .cmd .list { max-height: 9em; overflow-y: auto; scrollbar-width: none; }
+/* (Six of them, and they'd be stood in front of what it's weak to) */
+.cmd .menu:has(> :nth-child(6)) { gap: 0; } .cmd .menu:has(> :nth-child(6)) button { padding-top: 0; padding-bottom: 0; line-height: 1.24; }
 .cmd .who { color: var(--gold); margin-bottom: .15em; display: flex; justify-content: space-between; gap: 1.4em; } .cmd .who small { color: var(--dim); }
 .cmd .hint { margin-top: .25em; padding-top: .25em; border-top: .08em solid #6a7ac0; color: #d8e0ff; font-size: .85em; line-height: 1.2; min-height: 2.75em; white-space: normal; }
 .tag { transform: translate(-50%, 0); text-align: center; font-size: .8em; line-height: 1.15; white-space: nowrap; transition: opacity .15s; }

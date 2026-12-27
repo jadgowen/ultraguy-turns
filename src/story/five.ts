@@ -57,7 +57,7 @@ const folder: Scene = async (c) => {
   await c.say(['tock', 'So they didn’t know either.'], ['rivet', 'They’d not forgotten it. They’d just... not made their mind up. And they went to have a cup of tea about it.'], ['cull', 'WE CANNOT TELL IT THAT.'], ['rivet', 'I think it’s the only thing we CAN tell it, love.']);
   await c.in();
   c.noise('crumble', 0.8, 0.7);
-  await c.got('Up on the desk, a long way off, a row of pencils rolls out of the way.');
+  await c.got('Up on the desk, something green’s got hold of one of the pencils. It gives it a waggle. It’s coming from THE WINDOW SILL.');
 };
 
 export const COLOURS = ['orange', 'blue', 'green', 'pink'] as const;

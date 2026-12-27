@@ -10,6 +10,8 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
   const m = getMap(p.map), things = p.of.map((id) => m.things.find((t) => t.id === id)!), flags: Record<string, boolean> = {};
   // Whatever's done before it is done
   for (const q of PUZZLES) if (q.id === p.id) break; else flags[q.id] = true;
+  // (And whoever's in the way of it's been seen to)
+  for (const t of m.things) if (t.kind === 'bars' && !PUZZLES.some((q) => q.id === t.until) && !m.things.some((r) => r.kind === 'roller' && r.until!.split('|').includes(t.until!))) flags[t.until!] = true;
   it('is all there, and you can get to it', () => {
     const got = reach(m, ...FROM[p.map], p.how === 'gates' || p.how === 'hold' ? undefined : flags);
     things.forEach((t, i) => { expect(t, p.of[i]).toBeTruthy(); expect(near(m, got, ...middle(t)), t.id).toBe(true); });
@@ -20,6 +22,9 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
       const g = { flags: { ...flags } };
       expect(p.of.map((s) => pull(g, s).how).at(-1)).toBe('done');
       const h = { flags: { ...flags } }; pull(h, p.of[0]); expect(pull(h, p.of.at(-1)!).how).toBe('wrong'); expect(h.flags[`on:${p.of[0]}`]).toBe(false);
+    } else if (p.how === 'tune') {
+      const g = { flags: { ...flags } }; expect(p.song!.every((s) => p.of.includes(s))).toBe(true); expect(new Set(p.song).size).toBe(p.of.length);
+      expect(pull(g, p.song![0]).how).toBe('on'); expect(pull(g, p.of.find((s) => s !== p.song![1])!).how).toBe('wrong'); expect(p.song!.map((s) => pull(g, s).how).at(-1)).toBe('done');
     } else if (p.how === 'lights') {
       let best = 99;
       for (let n = 1; n < 1 << p.of.length; n++) { const g = { flags: { ...flags } }, seq = p.of.filter((_, i) => n & (1 << i)); let how = ''; for (const s of seq) how = pull(g, s).how; if (how === 'done') best = Math.min(best, seq.length); }
@@ -29,6 +34,7 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
       expect(p.of.map((s) => pull(g, s).how).at(-1)).toBe('done'); for (const s of p.of) expect(p.look![s]).toBeTruthy();
     } else if (p.how === 'gates') gates(m, p.of, p.to!, flags);
     else if (p.how === 'hold') holds(m, p.of, p.to!, flags);
+    else if (m.things.some((t) => t.rolls)) rolls(m, things, flags);
     else pads(m, things, flags);
   });
 });
@@ -99,10 +105,26 @@ function pads(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], 
   }
   throw new Error('It can’t be done');
 }
+/** They go on going till something stops them. It can be done, and it's never quick, and nobody's ever boxed in by one. */
+function rolls(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], flags: Record<string, boolean>): void {
+  const want = new Set(plates.map((p) => p.z * m.w + p.x)), D = [1, -1, m.w, -m.w], [sx, sz] = FROM[m.id], S = sz * m.w + sx;
+  const floor = (k: number) => { const c = m.at(k % m.w, Math.floor(k / m.w)); return !!c && !c.solid && !m.shut?.((k % m.w) + 0.5, Math.floor(k / m.w) + 0.5, flags); }, tile = (k: number) => floor(k) && m.at(k % m.w, Math.floor(k / m.w))!.kind === 'tile';
+  const walk = (at: number, bs: readonly number[]) => { const got = new Set([at]); for (const k of got) for (const d of D) if (!got.has(k + d) && floor(k + d) && !bs.includes(k + d)) got.add(k + d); return got; };
+  const q = [{ at: S, bs: m.things.filter((t) => t.kind === 'block').map((t) => t.z * m.w + t.x).sort((a, b) => a - b), n: 0 }], seen = new Set<string>(), key = (r: Set<number>, bs: readonly number[]) => `${Math.min(...r)}:${bs.join()}`;
+  let best = -1, shut = 0;
+  for (const s of q) {
+    const r = walk(s.at, s.bs), k = key(r, s.bs); if (seen.has(k)) continue; seen.add(k); if (seen.size > 25000) break;
+    if (s.bs.every((b) => want.has(b))) { if (best < 0) best = s.n; continue; }
+    let out = r.has(S);
+    for (const b of s.bs) if (!want.has(b)) for (const d of D) { if (!r.has(b - d) || !tile(b + d) || s.bs.includes(b + d)) continue; let to = b + d; while (!want.has(to) && tile(to + d) && !s.bs.includes(to + d)) to += d; out = true; q.push({ at: b, bs: s.bs.map((x) => (x === b ? to : x)).sort((a, c) => a - c), n: s.n + 1 }); }
+    if (!out) shut++;
+  }
+  expect(best).toBeGreaterThan(4); expect(best).toBeLessThan(12); expect(shut).toBe(0);
+}
 describe('bars', () => {
   const all = placeIds().flatMap((id) => getMap(id).things.filter((t) => t.kind === 'bars').map((t) => [id, t] as const));
   it.each(all)('in %s are in the way of something', (id, t) => {
-    const m = getMap(id), n = (f: Record<string, boolean>) => reach(m, ...FROM[id], f).size, every = Object.fromEntries(all.map(([, x]) => [x.until!, true]));
+    const m = getMap(id), from = (f: Record<string, boolean>, a: number, b: number) => reach(m, a, b, f).size, n = (f: Record<string, boolean>) => (from(f, ...FROM[id]) + from(f, t.x, t.z + 1)), every = Object.fromEntries(all.map(([, x]) => [x.until!, true]));
     expect(t.id).toBeTruthy();
     expect(n({ ...every, [t.until!]: false })).toBeLessThan(n(every));
   });

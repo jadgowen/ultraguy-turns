@@ -163,9 +163,15 @@ export class Field {
   private async shove(id: string, dx: number, dz: number): Promise<void> {
     const b = this.blocks.get(id)!, x = b.x + dx + 0.5, z = b.z + dz + 0.5, c = this.map.at(x, z);
     if (!c || c.solid || c.kind === 'stairs' || this.map.shut?.(x, z, this.g.flags) || this.blockAt(x, z) || [...this.npcs.values()].some((n) => Math.hypot(n.x - x, n.z - z) < 0.8)) return;
-    b.x += dx; b.z += dz; noise('move', 0.6, 1);
-    const t0 = performance.now();
-    for (;;) { const k = Math.min(1, (performance.now() - t0) / 190); this.world.shift(id, b.x - b.x0 - dx * (1 - k), b.z - b.z0 - dz * (1 - k)); if (k >= 1) break; await sleep(12); }
+    // Some of them only go the once you push them. Some of them go on going
+    const rolls = this.map.things.find((t) => t.id === id)?.rolls, hole = (u: number, v: number) => this.map.things.some((t) => t.kind === 'plate' && t.x === u && t.z === v);
+    if (rolls && (c.kind !== 'tile' || hole(b.x, b.z))) return;
+    let n = 1;
+    if (rolls) while (!hole(b.x + dx * n, b.z + dz * n)) { const u = b.x + dx * (n + 1), v = b.z + dz * (n + 1), o = this.map.at(u, v); if (!o || o.solid || o.kind !== 'tile' || this.blockAt(u + 0.5, v + 0.5)) break; n++; }
+    b.x += dx * n; b.z += dz * n; noise('move', rolls ? 1.3 : 0.6, 1);
+    const t0 = performance.now(), ms = rolls ? 60 + n * 85 : 190;
+    for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); this.world.shift(id, b.x - b.x0 - dx * n * (1 - k), b.z - b.z0 - dz * n * (1 - k)); if (k >= 1) break; await sleep(12); }
+    if (rolls) noise(hole(b.x, b.z) ? 'pickup' : 'deflect', 1.2, 0.5);
     this.on.moved?.();
   }
 
@@ -187,7 +193,7 @@ export class Field {
       this.through = st?.id;
       const kind = this.map.danger(this.pos.x, this.pos.z, this.g.flags);
       if (kind && (this.toFight -= d) < 0) { this.reset(); this.on.fight(kind); }
-      for (const e of this.map.exits) if ((!e.need || (this.face === e.need && z < -0.1)) && this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
+      for (const e of this.map.exits) if ((!e.when || e.when(this.g.flags)) && (!e.need || (this.face === e.need && z < -0.1)) && this.pos.x >= e.x0 && this.pos.x <= e.x1 && this.pos.z >= e.z0 && this.pos.z <= e.z1 && this.free) { this.free = false; this.on.exit(e.to, e.x, e.z, e.face); break; }
     }
     else this.lean = 0;
     this.pos.y = this.map.height(this.pos.x, this.pos.z);

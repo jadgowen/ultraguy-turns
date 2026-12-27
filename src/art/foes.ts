@@ -77,6 +77,92 @@ const boards = (n9: '4' | '5' | '0') => foe(108, 96, (p, pose, y) => {
 });
 /** `guy` is ULTRAGUY's own sheet, gone over: main.ts puts him in, once that's loaded. */
 export const FOE_ART: Record<Exclude<FoeId, 'guy'> | 'board5' | 'board0', () => Sheet> = {
+  // One more in every chapter
+  fingerpost: foe(84, 92, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, t = pose === 'attack' ? 5 : y;
+    p.part(ell(42, 88, 17, 4), MOSS).part(box(37 + x * 0.4, 12 + y, 47 + x * 0.4, 88, 2), BARK);
+    // A board for every way there is, and nothing on any of them
+    const board = (cy: number, dir: number, len: number, tilt: number) => { const a = 42 + x * 0.6 - dir * 6, b = a + dir * len; p.part(poly([a, cy - 5 + y], [b, cy - 5 + tilt + y], [b + dir * 7, cy + tilt + y], [b, cy + 5 + tilt + y], [a, cy + 5 + y]), PAPER).line(a + dir * 5, cy + 1 + y, b - dir * 4, cy + 1 + tilt + y, '#d8c8a8'); };
+    board(22, 1, 28, t); board(36, -1, 30, -t); board(62, 1, 24, -t); board(73, -1, 21, t);
+    p.part(ell(42 + x, 49 + y, 12, 9), BARK); eyes(p, pose, 38 + x, 47 + x, 48 + y, 3.4); p.px(39 + x, 55 + y, K, 7, pose === 'attack' ? 3 : 1);
+    p.part(poly([33 + x * 0.4, 13 + y], [42 + x * 0.4, 3 + y], [51 + x * 0.4, 13 + y]), REDS);
+  }),
+  fret: foe(96, 78, (p, pose, y) => {
+    // It's got hold of its own face
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -4 : 0, FOG: Ramp = ['#ffffff', '#dce6f4', '#a8b8d4', '#7888ac'];
+    for (const [a, b, r] of [[16, 56, 13], [80, 55, 13], [30, 64, 12], [64, 65, 13], [47, 67, 11], [22, 38, 14], [74, 36, 14]]) p.part(ell(a + x * 0.5, b + y * (a % 2 ? 1 : -1), r * 1.2, r), FOG);
+    p.part(ell(48 + x, 36 + y, 27, 26), FOG).part(ell(36 + x, 15 + y, 11, 8), FOG).part(ell(56 + x, 13 + y, 12, 9), FOG);
+    if (pose === 'hurt') p.px(35 + x, 33 + y, K, 8, 2).px(53 + x, 33 + y, K, 8, 2); else for (const e of [39, 57]) p.part(ell(e + x, 34 + y, 6, 7), SHEET).part(ell(e + x + 1, 36 + y, 2.4, 3), DARK, { line: false });
+    p.line(31 + x, 25 + y, 41 + x, 21 + y, '#5a6a90').line(55 + x, 21 + y, 65 + x, 25 + y, '#5a6a90').part(ell(48 + x, 50 + y, pose === 'attack' ? 7 : 4, pose === 'attack' ? 6 : 3), DARK);
+    p.part(cap(25 + x, 58 + y, 39 + x, 51 + y, 5, 4), FOG).part(cap(71 + x, 58 + y, 57 + x, 51 + y, 5, 4), FOG);
+  }),
+  leaves: foe(104, 78, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, r = seeded(17), C: Ramp[] = [['#ffd890', '#f0a040', '#b86a28', '#74401c'], ['#ffb890', '#e06a38', '#a84428', '#6a281c'], ['#fff0a0', '#e8c840', '#a88828', '#6a541c'], BARK];
+    p.part(poly([4, 74], [22 + x, 36 + y], [44 + x, 14 + y], [62 + x, 13 + y], [84 + x, 38 + y], [100, 74]), C[3]);
+    for (let i = 0; i < 74; i++) { const v = r(), u = (r() - 0.5) * (0.26 + v * 0.74), a = 52 + u * 90 + x * (1 - v), b = 14 + v * 58 + y * (1 - v), s = 4 + r() * 3; p.part(poly([a - s, b], [a, b - s * 0.7], [a + s, b], [a, b + s * 0.7]), C[i % 3], { line: i % 2 === 0 }); }
+    p.part(ell(43 + x, 38 + y, 8, 9), DARK).part(ell(62 + x, 38 + y, 8, 9), DARK); eyes(p, pose, 44 + x, 63 + x, 39 + y, 3.6);
+    p.part(poly([38 + x, 54 + y], [68 + x, 52 + y], [62 + x, (pose === 'attack' ? 68 : 60) + y], [44 + x, (pose === 'attack' ? 68 : 60) + y]), DARK);
+    // Somebody'd started raking it up
+    const [hx, hy] = pose === 'attack' ? [100, 40] : [92, 12]; p.part(cap(74, 70, hx, hy, 1.6), BRASS).part(box(hx - 9, hy - 3, hx + 5, hy, 1), IRON); for (let i = 0; i < 4; i++) p.px(hx - 8 + i * 4, hy, '#a8b0c8', 1, 5);
+  }),
+  writersblock: foe(92, 84, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, sq = pose === 'attack' ? 3 : 0;
+    // It's a block. There's a go at the first line on every side of it
+    p.part(poly([8 + x, 22 + y + sq], [22 + x, 8 + y + sq], [88 + x, 8 + y + sq], [76 + x, 22 + y + sq]), SHEET).part(poly([76 + x, 22 + y + sq], [88 + x, 8 + y + sq], [88, 66], [76, 82]), STONE).part(box(8 + x * 0.6, 22 + y + sq, 76 + x * 0.6, 82, 2), SHEET);
+    for (let i = 0; i < 5; i++) { p.line(15 + x, 62 + i * 4, 40 + ((i * 13) % 26) + x, 62 + i * 4, '#8f98c0'); p.line(14 + x, 60 + i * 4, 44 + ((i * 13) % 26) + x, 64 + i * 4, '#e8505a'); }
+    p.part(ell(30 + x, 39 + y + sq, 8, 7), PAPER).part(ell(55 + x, 39 + y + sq, 8, 7), PAPER); if (pose === 'hurt') p.px(26 + x, 39 + y, K, 9, 2).px(51 + x, 39 + y, K, 9, 2); else p.part(ell(32 + x, 41 + y + sq, 3), DARK).part(ell(57 + x, 41 + y + sq, 3), DARK);
+    p.part(box(21 + x, 30 + y + sq, 39 + x, 35 + y + sq, 1), INK).part(box(46 + x, 30 + y + sq, 64 + x, 35 + y + sq, 1), INK).px(34 + x, 53 + y + sq, K, 18, 2);
+    // And a pencil behind its ear. It hasn't got an ear
+    p.part(cap(66 + x, 12 + y, 88 + x, 28 + y, 2.4), BRASS).part(ell(65 + x, 11 + y, 3), PINK);
+  }),
+  spiderplant: foe(104, 92, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -4 : 0, G: Ramp = ['#e8ffb0', '#98cc58', '#4e8c3c', '#285830'], a = pose === 'attack';
+    // Every leaf with a stripe, and going brown at the ends
+    for (const [ex, ey, m] of [[4, 40, -30], [14, 18, -20], [34, 4, -8], [70, 3, 8], [90, 16, 20], [101, 38, 30], [22, 58, -26], [84, 58, 26]]) { const mx = 52 + m + x, my = ey - 6 + y, tx = ex + (a ? Math.sign(ex - 52) * 2 : 0), ty = ey + y * (ex % 3 ? 1 : -1) + (a ? 8 : 0); p.part(cap(52 + x, 58, mx, my, 5, 4), G).part(cap(mx, my, tx, ty, 4, 1.4), G).line(52 + x, 57, mx, my, '#f4ffd8').line(mx, my, tx, ty, '#f4ffd8').part(ell(tx, ty, 2), BARK, { line: false }); }
+    p.part(ell(52 + x, 48 + y * 0.5, 15, 13), G); eyes(p, pose, 47 + x, 59 + x, 46 + y * 0.5, 4); p.part(poly([43 + x, 54], [62 + x, 53], [57 + x, a ? 62 : 58], [48 + x, a ? 62 : 58]), DARK);
+    p.part(poly([30, 62], [74, 62], [68, 89], [36, 89]), RUST).part(box(27, 58, 77, 66, 2), RUST).px(40, 74, '#fff0d8', 22, 8).px(42, 77, '#a84a2c', 17, 1);
+    // Eleven little ones. They've got its eyes
+    for (const [bx, by] of [[12, 70], [92, 72]]) { p.line(bx < 50 ? 30 : 74, 50, bx, by - 8, '#98cc58'); for (const q of [-6, 0, 6]) p.part(cap(bx, by, bx + q, by - 6, 1.8, 1), G); p.part(ell(bx, by + y, 5, 4), G); if (pose !== 'hurt') p.px(bx - 2, by - 1 + y, '#ffe14a', 2, 2, true).px(bx + 2, by - 1 + y, '#ffe14a', 2, 2, true); }
+  }),
+  chainletter: foe(94, 84, (p, pose, y) => {
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -4 : 0, a = pose === 'attack';
+    // A letter, and what it's been dragging about
+    for (let i = 0; i < 8; i++) { const cx = 10 + i * 10.5, cy = 72 + Math.sin(i * 1.1 + y) * 5; p.part(ell(cx, cy, 6.4, 4), IRON).part(ell(cx, cy, 3, 1.6), DARK, { line: false }); }
+    p.part(poly([16 + x, 16 + y], [76 + x, 10 + y], [80 + x, 60 + y * 0.5], [20 + x, 66 + y * 0.5]), PAPER).part(poly([16 + x, 16 + y], [76 + x, 10 + y], [48 + x, (a ? 26 : 36) + y]), ['#fffaf0', '#f0e4cc', '#cbb894', '#948068']);
+    eyes(p, pose, 38 + x, 58 + x, 42 + y, 4.2); p.line(31 + x, 36 + y, 43 + x, 39 + y, K).line(53 + x, 39 + y, 65 + x, 34 + y, K).part(poly([36 + x, 51 + y], [62 + x, 49 + y], [58 + x, (a ? 62 : 55) + y], [40 + x, (a ? 63 : 56) + y]), DARK);
+    for (let i = 0; i < 5; i++) p.px(39 + i * 5 + x, 51 + y, '#ffffff', 2, 3);
+    p.part(ell(48 + x, (a ? 24 : 33) + y, 6), REDS).px(22 + x, 59 + y * 0.5, '#b02838', 12, 2);
+    for (const [ax, ay, bx, by] of [[18, 40, 5, a ? 30 : 52], [80, 36, a ? 92 : 89, a ? 22 : 50]]) { for (let i = 0; i < 4; i++) p.part(ell(ax + x + ((bx - ax) * i) / 3, ay + y + ((by - ay) * i) / 3, 3.6, 3), IRON); }
+  }),
+  temper: foe(54, 56, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, HOT: Ramp = ['#ffc088', '#f04a30', '#b02020', '#681020'], a = pose === 'attack';
+    // Not very big. There's a lot of it, for the size
+    for (const [fx, fy, h] of [[14, 20, 13], [22, 15, 15], [31, 14, 16], [40, 20, 12]]) p.part(poly([fx - 5 + x, fy + y], [fx + (a ? 3 : 0) + x, fy - h + y * 2], [fx + 5 + x, fy + y]), FLAME, { glow: true, line: false });
+    p.part(cap(18 + x, 44, 16, 52, 3.6), HOT).part(cap(36 + x, 44, 38 + (a ? 5 : 0), a ? 46 : 52, 3.6), HOT).part(ell(27 + x, 31 + y, 18, 17), HOT);
+    if (pose === 'hurt') p.px(17 + x, 28 + y, K, 7, 2).px(31 + x, 28 + y, K, 7, 2); else p.part(ell(21 + x, 29 + y, 4, 4.4), SHEET).part(ell(35 + x, 29 + y, 4, 4.4), SHEET).px(21 + x, 29 + y, K, 3, 3).px(35 + x, 29 + y, K, 3, 3);
+    p.part(cap(14 + x, 21 + y, 26 + x, 26 + y, 1.8), DARK).part(cap(42 + x, 21 + y, 30 + x, 26 + y, 1.8), DARK).part(poly([18 + x, 39 + y], [38 + x, 39 + y], [35 + x, (a ? 47 : 43) + y], [21 + x, (a ? 47 : 43) + y]), DARK); for (let i = 0; i < 4; i++) p.px(21 + i * 4 + x, 39 + y, '#ffffff', 2, 2);
+    p.part(ell(6 + x, (a ? 20 : 35) + y, 5), HOT).part(ell(48 + x, (a ? 18 : 35) - y, 5), HOT);
+  }),
+  vending: foe(80, 96, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -4 : 0, C: Ramp = ['#a8d0ff', '#4a70c8', '#2c4488', '#1a2650'], a = pose === 'attack', col = ['#e8505a', '#f0c050', '#5cc870', '#ff9a4a', '#b088e0'];
+    p.part(box(8, 88, 18, 95, 1), IRON).part(box(60, 88, 70, 95, 1), IRON).part(box(4 + x, 4 + y, 74 + x, 90, 4), C).part(box(9 + x, 8 + y, 69 + x, 17 + y, 2), REDS, { glow: true }).px(18 + x, 11 + y, '#ffffff', 40, 3, true);
+    p.part(box(9 + x, 21 + y, 52 + x, 68 + y, 1), ['#3a4468', '#28304e', '#1c2238', '#1c2238']);
+    // Everything there is, in rows. That one's been like that since it was put in
+    for (let r = 0; r < 4; r++) { p.px(10 + x, 31 + r * 11 + y, '#a8b0c8', 42, 1); for (let i = 0; i < 4; i++) { const stuck = r === 1 && i === 2; p.part(box(13 + i * 10 + x, 24 + r * 11 + y + (stuck ? 4 : 0), 19 + i * 10 + x, 30 + r * 11 + y + (stuck ? 5 : 0), 1), [col[(r + i) % 5], col[(r + i) % 5], col[(r + i) % 5], '#2a2440']); } }
+    eyes(p, pose, 24 + x, 39 + x, 40 + y, 5); p.part(box(56 + x, 22 + y, 70 + x, 34 + y, 1), DARK).px(58 + x, 25 + y, '#7af0a0', 10, 2, true);
+    for (let i = 0; i < 9; i++) p.part(box(57 + (i % 3) * 4.4 + x, 38 + Math.floor(i / 3) * 5 + y, 60 + (i % 3) * 4.4 + x, 41 + Math.floor(i / 3) * 5 + y, 0), PAPER, { line: false });
+    p.part(box(59 + x, 56 + y, 67 + x, 58 + y, 0), IRON).part(box(14 + x, 73 + y, 64 + x, 85, 2), DARK); for (let i = 0; i < 7; i++) p.part(poly([17 + i * 7 + x, 73 + y], [23 + i * 7 + x, 73 + y], [20 + i * 7 + x, (a ? 81 : 78) + y]), PAPER);
+  }),
+  bagforlife: foe(92, 90, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, G: Ramp = ['#d8ffb8', '#7ac058', '#468a40', '#24543a'], a = pose === 'attack', up = a ? 10 : 0;
+    // Handles
+    for (const c of [30, 60]) { p.part(cap(c - 9 + x, 26 + y, c - 7 + x, 7 + y - up, 2.6), G).part(cap(c + 9 + x, 26 + y, c + 7 + x, 7 + y - up, 2.6), G).part(cap(c - 7 + x, 7 + y - up, c + 7 + x, 7 + y - up, 2.6), G); }
+    // What's sticking out of the top of it
+    p.part(cap(24 + x, 26 + y, 14 + x, 8 + y, 5, 4), ['#ffe8b8', '#e0a860', '#a87038', '#6a4424']).part(box(40 + x, 12 + y, 52 + x, 30 + y, 1), SHEET).px(42 + x, 18 + y, '#4a80e0', 9, 4).part(ell(70 + x, 23 + y, 7), REDS);
+    p.part(poly([10 + x, 26 + y], [80 + x, 26 + y], [86, 86], [4, 86]), G).line(24 + x, 30 + y, 20, 84, '#468a40').line(66 + x, 30 + y, 70, 84, '#468a40');
+    eyes(p, pose, 35 + x, 57 + x, 44 + y, 5); p.part(poly([27 + x, 56 + y], [65 + x, 56 + y], [58 + x, (a ? 76 : 66) + y], [34 + x, (a ? 76 : 66) + y]), DARK); for (let i = 0; i < 6; i++) p.part(poly([30 + i * 6 + x, 56 + y], [35 + i * 6 + x, 56 + y], [32.5 + i * 6 + x, 61 + y]), PAPER, { line: false });
+    p.part(ell(46 + x, 80, 9, 4), PAPER).px(42 + x, 79, '#468a40', 8, 2);
+  }),
   // NINE: whatever's at the end of things
   dots: foe(62, 38, (p, pose, y) => {
     const a = pose === 'attack', x = pose === 'hurt' ? -3 : 0;
