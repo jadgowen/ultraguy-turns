@@ -1,6 +1,7 @@
 // ULTRAGUY: TAKING TURNS. Starts it all up, and says what comes after what.
 import '@fontsource/jersey-15/400.css';
 import './style.css';
+import { kept, wear } from './ui/look';
 import { FOLK, cull, dash, guy, pip, rivet, stile, tock, ultraguy } from './art/cast';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
@@ -27,6 +28,7 @@ import { openMenu } from './ui/menu';
 import { openShop } from './ui/shop';
 import { VOICES, anyKey, ask, choose, el, face, place, say, sleep } from './ui/ui';
 hand();
+wear(kept());
 
 const stage = new Stage(document.getElementById('stage')!);
 let field: Field | null = null, fight: BattleScene | null = null, g: Game = newGame();

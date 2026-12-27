@@ -9,6 +9,7 @@ import { KNACK } from '../game/timing';
 import { listen } from '../input';
 import { noise, soundOn, toggleSound } from '../sound';
 import { helpName, moreHelp } from './knack';
+import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
 import { choose, el, face, nextSpeed, speedName, type Option } from './ui';
 
 export interface About {
@@ -285,12 +286,75 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     let shown: HTMLElement | null = null;
     await choose(l, about.notes.map((x) => ({ text: x.name })), { moved: (i) => { shown?.remove(); shown = paper(i); p.append(shown); say('Somebody screwed it up, and somebody smoothed it out again.'); }, other: () => false });
   }
-  async function options(): Promise<void> {
-    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.'];
+  // The windows, and what they look like -----------------------------------------------------------------------------------------
+  const CORNERS = ['TOP LEFT', 'TOP RIGHT', 'BOTTOM LEFT', 'BOTTOM RIGHT'] as const;
+  const span = (html: string): HTMLElement => { const r = document.createElement('span'); r.className = 'pick'; r.innerHTML = html; return r; };
+  /** Somebody saying something, to see what it's like when they do; and the corners, to prod. */
+  const sample = (p: HTMLElement, l: Look, on: number, prod?: (i: number) => void): void => {
+    const side = el('col', '', p), s = el('win sample', '<div class="face"></div><div><b>ULTRAGUY</b><p>...</p><p><small>(He likes it.)</small></p></div>', side);
+    s.firstElementChild!.append(pic('ultraguy'));
+    const c = el('corners', '', side);
+    l.corners.forEach((q, i) => { const b = document.createElement('button'); b.tabIndex = -1; b.textContent = CORNERS[i]; b.style.background = swatch(q); b.classList.toggle('on', i === on || on === 4); if (prod) b.addEventListener('click', () => prod(i)); c.append(b); });
+  };
+  async function windows(): Promise<void> {
+    const next = <T,>(of: readonly T[], x: T, by: number): T => of[(of.indexOf(x) + by + of.length) % of.length], pats = Object.keys(PATTERNS) as PatternId[], edges = Object.keys(BORDERS) as BorderId[];
+    const text = ['Some we did earlier.', 'What’s on them, if you look closely.', 'What goes round the outside.', 'What colour that is.', ...CORNERS.map(() => 'A colour in each corner, and they run into each other.'), 'The same all over.', 'Back to the blue one. You know where you are with the blue one.'];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }], { at, moved: (i) => say(text[i]) });
+      const l = kept(), n = READY.findIndex(([, x]) => same(x, l)), p = fresh('look-page', 'WINDOWS');
+      let by = 1;
+      const list = el('scroll', '', p), chip = (name: string, q: Paint, dimmed = true) => span(`${name}<i style="background:${swatch(q, dimmed)}"></i>`), pick = (name: string, v: string) => span(`${name}<small>${v}</small>`);
+      const rows = [pick('READY-MADE', READY[n]?.[0] ?? 'YOUR OWN'), pick('PATTERN', PATTERNS[l.pattern].name), pick('BORDER', BORDERS[l.border].name), chip('BORDER COLOUR', l.edge, false), ...l.corners.map((q, i) => chip(CORNERS[i], q)), span('ALL FOUR CORNERS'), span('PUT IT BACK')];
+      sample(p, l, -1, (k) => list.querySelectorAll('button')[4 + k].click());
+      const i = await choose(list, rows.map((r): Option => ({ text: '', el: r })), { at, moved: (k) => say(text[k]), other: (b, k) => { by = b === 'left' || b === 'less' ? -1 : 1; return k < 3; } });
+      if (i < 0) return;
+      at = i;
+      if (i === 0) keep(READY[n < 0 ? (by > 0 ? 0 : READY.length - 1) : (n + by + READY.length) % READY.length][1]);
+      else if (i === 1) keep({ ...l, pattern: next(pats, l.pattern, by) });
+      else if (i === 2) keep({ ...l, border: next(edges, l.border, by) });
+      else if (i === 9) keep(USUAL);
+      else await mixing(i === 3 ? 'BORDER COLOUR' : i === 8 ? 'ALL FOUR CORNERS' : CORNERS[i - 4], i === 3 ? -1 : i - 4);
+      if (i < 3) noise('move');
+    }
+  }
+  /** Red, green and blue, till it's right. `which`: the corner, 4 for the lot, -1 for the edge. */
+  async function mixing(name: string, which: number): Promise<void> {
+    for (let at = 0; ; ) {
+      const l = kept(), was = which < 0 ? l.edge : l.corners[which % 4], p = fresh('look-page', name), list = el('scroll', '', p);
+      let now = was;
+      const tin = (): number => PAINTS.findIndex(([, q]) => q.join() === now.join());
+      const bars = ['RED', 'GREEN', 'BLUE'].map((k, i) => span(`${k}<span class="slide" style="--k:${['#ff6a5a', '#6ae070', '#6a9aff'][i]}"><u></u></span><em></em>`)), mixed = span('READY-MIXED<small></small>');
+      const show = (): void => {
+        bars.forEach((r, i) => { r.querySelector('u')!.style.width = `${(now[i] / 31) * 100}%`; r.querySelector('em')!.textContent = `${now[i]}`; });
+        mixed.querySelector('small')!.textContent = PAINTS[tin()]?.[0] ?? 'YOUR OWN';
+        p.querySelector('.col')?.remove();
+        sample(p, kept(), which);
+      };
+      const put = (q: Paint): void => { if (q.join() === now.join()) return; now = q; const k = kept(); keep(which < 0 ? { ...k, edge: q } : { ...k, corners: k.corners.map((c, i) => (which === 4 || i === which ? q : c)) as unknown as Look['corners'] }); show(); };
+      bars.forEach((r, i) => {
+        const s = r.querySelector<HTMLElement>('.slide')!, to = (e: PointerEvent) => { const b = s.getBoundingClientRect(), v = Math.round(Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * 31); put(now.map((x, k) => (k === i ? v : x)) as unknown as Paint); };
+        s.addEventListener('pointerdown', (e) => { s.setPointerCapture(e.pointerId); to(e); });
+        s.addEventListener('pointermove', (e) => { if (s.hasPointerCapture(e.pointerId)) to(e); });
+        s.addEventListener('click', (e) => e.stopPropagation());
+      });
+      show();
+      const step = (b: string, k: number): void => {
+        const by = b === 'left' || b === 'less' ? -1 : 1;
+        if (k < 3) put(now.map((x, j) => (j === k ? Math.min(31, Math.max(0, x + by * (b === 'less' || b === 'more' ? 4 : 1))) : x)) as unknown as Paint);
+        else if (k === 3) { const n = tin(); put(PAINTS[n < 0 ? (by > 0 ? 0 : PAINTS.length - 1) : (n + by + PAINTS.length) % PAINTS.length][1]); }
+        if (k < 4) noise('move', 1.2, 0.5);
+      };
+      const i = await choose(list, [...bars, mixed, span('THAT’LL DO')].map((r): Option => ({ text: '', el: r })), { at, moved: (k) => say(k < 3 ? (which < 0 ? 'Left for less of it, right for more, or drag it.' : 'Left for less, right for more, or drag it. Too bright to read by, and it turns itself down.') : k === 3 ? 'Out of a tin.' : 'Lovely.'), other: step });
+      if (i < 0 || i === 4) return;
+      if (i === 3) step('right', 3);
+      at = i === 3 ? 3 : i + 1;
+    }
+  }
+  async function options(): Promise<void> {
+    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.'];
+    for (let at = 0; ; ) {
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }], { at, moved: (i) => say(text[i]) });
       if (at < 0) return;
-      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) moreHelp(); else nextSpeed();
+      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) moreHelp(); else if (at === 3) nextSpeed(); else await windows();
     }
   }
 

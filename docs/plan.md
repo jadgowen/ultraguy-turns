@@ -46,5 +46,10 @@ from the title to the end, with everybody kept on full life and the foes on a si
 **Sound:** all this game's own, made by `scripts/audio.mjs`: the words each piece was made from are in there. To have another go at one,
 `npm run audio -- wood`. Nobody talks out loud yet.
 
+**Windows:** `src/ui/look.ts` has the colours, patterns and borders. Shops and paper have their own and don't change. A colour too bright to read
+pale words on is turned down as it's put on, so nobody can lose the menu.
+
+**Acting out skills:** `src/rehearsal.ts`, which is a real fight on a pretend game, so a new skill turns up there by itself.
+
 **Could be next:** whatever playing it turns up. Then two heroes doing something together, and bosses that break the rules. After that: foes that only turn up once,
 more of the queue to talk to.
