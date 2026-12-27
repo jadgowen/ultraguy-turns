@@ -13,7 +13,7 @@ import { listen } from '../input';
 import { noise, soundOn, toggleSound } from '../sound';
 import { helpName, moreHelp } from './knack';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
-import { choose, el, face, nextSpeed, speedName, type Option } from './ui';
+import { choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
 
 export interface About {
   art(id: string): Sheet;
@@ -34,7 +34,6 @@ const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en
 const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.', cull: 'A frame swings across them. Tap when it’s DEAD ON.', tock: 'The ring’s late. WAIT for it, and tap when it gets there.', dash: 'Post as many as you can before the flap comes down: keep tapping.', stile: 'They come along in a line. Tap for each one with a ticket, and leave the ones without.' };
 const NUMBER = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
 const bar = (n: number, x: number, k: string): string => `<div class="bar ${k === 'EN' ? 'en' : ''}"><span><small>${k}</small>${n}/${x}</span><i><u style="width:${(100 * n) / x}%"></u></i></div>`;
-const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 
 /** Hands back whether you want the title. */
 export async function openMenu(g: Game, about: About): Promise<'close' | 'title'> {

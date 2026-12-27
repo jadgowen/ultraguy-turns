@@ -10,13 +10,13 @@ import { BattleScene } from './battleScene';
 import { Field } from './field';
 import { type GearId, FOES, GEAR, HEROES, ITEMS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { HAD, getMap, hasMap } from './game/maps';
-import { again, bestow, gain, join, lately, newGame, rest, xpFor, type Game } from './game/party';
+import { again, bestow, gain, join, lately, level, newGame, rest, xpFor, type Game } from './game/party';
 import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
 import { GRADES, Stage } from './render/stage';
 import { Rehearsal } from './rehearsal';
-import { load, save as write } from './save';
+import { SLOTS, latest, load, save as write, taken, useSlot } from './save';
 import { hush, noise, play, type Tune } from './sound';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
 import { HOLDS } from './story/nine';
@@ -26,7 +26,7 @@ import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { AGAIN, CRAWL, opening } from './story/one';
 import { openMenu } from './ui/menu';
 import { openShop } from './ui/shop';
-import { VOICES, anyKey, ask, choose, el, face, place, say, sleep } from './ui/ui';
+import { VOICES, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
 hand();
 wear(kept());
 
@@ -311,22 +311,51 @@ async function menu(): Promise<void> {
   field.free = true; busy = false;
 }
 
+/** All three of them, and who's in each. */
+const which = (title: string, all: readonly (Game | null)[], ok: (i: number) => boolean, at: number): Promise<number> => ask(title, all.map((s, i) => {
+  const c = document.createElement('div');
+  c.className = 'save';
+  c.innerHTML = `<b>GAME ${i + 1}</b><span>${s ? getMap(s.map).name : taken(i) ? 'SOMETHING. IT WON’T OPEN' : 'NOBODY YET'}</span><small>${s ? `LEVEL ${level(s)} · ${clock(s.secs)}${s.round ? ` · TIME ROUND ${s.round + 1}` : ''}${s.flags.finished ? ' · FINISHED' : ''}` : ''}</small>`;
+  const who = document.createElement('div');
+  who.className = 'crew'; who.append(...(s?.party ?? []).map((m) => face(art(m.id), 's0', true)));
+  c.append(who);
+  return { text: '', el: c, no: !ok(i) };
+}), true, at, 'saves');
+
 // The beginning --------------------------------------------------------------------------------------------------------------------
 async function title(): Promise<void> {
   busy = true; playing = false; due = 0;
-  const was = load(), more = !!was?.flags.finished;
+  const all = Array.from({ length: SLOTS }, (_, k) => load(k)), at = latest(all), was = all[at] ?? null, more = all.some((s) => s?.flags.finished);
   g = newGame(); g.flags.gate = g.flags.pip = true; join(g, 'pip');
   enter('halfway', 19, 18.2, 's');
   play('title');
   void light(1200);
   const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
-  const i = await choose(t.querySelector<HTMLElement>('.pick')!, [...(was ? [{ text: 'CONTINUE' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }], { back: false });
-  if (more && i === 1 && (await ask('Go round again? You keep your level and all your things. Everybody else has been practising.', [{ text: 'NOT JUST YET' }, { text: 'ANOTHER GO' }])) !== 1) { t.remove(); void title(); return; }
-  if (was && i === (more ? 2 : 1) && (await ask('Start again? The old one goes.', [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) { t.remove(); void title(); return; }
-  await dark(500);
-  t.remove();
-  if (was && i === 0) { g = was; playing = true; marked = news(); enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
-  g = more && i === 1 ? again(was!) : newGame();
+  const pick = t.querySelector<HTMLElement>('.pick')!, some = all.filter(Boolean).length;
+  for (;;) {
+    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }], what = opts[await choose(pick, opts, { back: false })].text;
+    pick.hidden = true;
+    let i = at, old: Game | null = null;
+    if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
+    else if (what === 'ANOTHER GO') {
+      const done = all.flatMap((s, k) => (s?.flags.finished ? [k] : []));
+      i = done.length > 1 ? await which('Go round again with which?', all, (k) => done.includes(k), done.includes(at) ? at : done[0]) : done[0];
+      if (i >= 0 && (await ask('Go round again? You keep your level and all your things. Everybody else has been practising.', [{ text: 'NOT JUST YET' }, { text: 'ANOTHER GO' }])) !== 1) i = -1;
+      old = all[i] ?? null;
+    } else if (what === 'NEW GAME') {
+      const free = all.findIndex((_, k) => !taken(k));
+      i = all.some((_, k) => taken(k)) ? await which('Where’s it going?', all, () => true, Math.max(0, free)) : 0;
+      if (i >= 0 && taken(i) && (await ask(`Start again in GAME ${i + 1}? The old one goes.`, [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) i = -1;
+    }
+    pick.hidden = false;
+    if (i < 0) continue;
+    useSlot(i);
+    await dark(500);
+    t.remove();
+    if (what === 'CONTINUE' || what === 'LOAD GAME') { g = all[i]!; playing = true; marked = news(); enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
+    g = old ? again(old) : newGame();
+    break;
+  }
   await begin();
 }
 /** From the top. */

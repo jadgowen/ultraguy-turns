@@ -91,11 +91,12 @@ export function choose(into: HTMLElement, options: readonly Option[], o: { at?: 
     show();
   });
 }
+export const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 /** A question in a window of its own. */
-export async function ask(title: string, options: readonly Option[], back = true): Promise<number> {
-  const w = el('win toast', '');
+export async function ask(title: string, options: readonly Option[], back = true, at?: number, cls = ''): Promise<number> {
+  const w = el(`win toast ${cls}`, '');
   if (title) { const p = document.createElement('div'); p.textContent = title; p.style.marginBottom = '.3em'; w.append(p); }
-  const i = await choose(w, options, { back });
+  const i = await choose(w, options, { back, at });
   w.remove();
   return i;
 }
