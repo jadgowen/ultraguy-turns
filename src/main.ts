@@ -3,7 +3,7 @@ import '@fontsource/jersey-15/400.css';
 import './style.css';
 import { kept, wear } from './ui/look';
 import { FOLK, cull, dash, guy, pip, rivet, stile, tock } from './art/cast';
-import { KINDS, LOOK, hero } from './art/ug';
+import { KINDS, hero, wearing } from './art/ug';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
@@ -25,6 +25,7 @@ import { ODD_AT, jobs } from './story/odd';
 import { SHOPS } from './story/shops';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { AGAIN, CRAWL, opening } from './story/one';
+import { bringIn, copyOut } from './ui/backup';
 import { openMenu } from './ui/menu';
 import { openShop } from './ui/shop';
 import { VOICES, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
@@ -38,8 +39,8 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const UG = KINDS[(import.meta.env.DEV && (new URLSearchParams(location.search).get('ug') as keyof typeof KINDS | null)) || LOOK];
-const CAST: Record<string, () => Sheet> = { ultraguy: () => hero(UG), rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART, guy: () => guy(UG), guy_red: () => guy(UG, '#d8384a'), guy_blue: () => guy(UG, '#3a78e0'), guy_green: () => guy(UG, '#3aa060'), guy_yellow: () => guy(UG, '#f0c030'),
+const ug = () => KINDS[(import.meta.env.DEV && (new URLSearchParams(location.search).get('ug') as keyof typeof KINDS | null)) || wearing()];
+const CAST: Record<string, () => Sheet> = { ultraguy: () => hero(ug()), rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART, guy: () => guy(ug()), guy_red: () => guy(ug(), '#d8384a'), guy_blue: () => guy(ug(), '#3a78e0'), guy_green: () => guy(ug(), '#3aa060'), guy_yellow: () => guy(ug(), '#f0c030'),
   next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
 const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
@@ -68,13 +69,15 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
 }
 // Nobody ever has to think about saving ------------------------------------------------------------------------------------------
 /** `playing`: there's a game to keep (there isn't, on the title). `scenes`: how many deep in one. */
-let playing = false, scenes = 0, marked = '', due = 0;
+let playing = false, scenes = 0, marked = '', due = 0, asked = false;
 /** Keeps it. The little sign only comes up when there's something new worth keeping. */
 const news = (): string => `${g.xp} ${Object.keys(g.flags).length} ${JSON.stringify(g.fire)}`;
 function keep(): boolean {
   if (!playing) return true;
   const ok = write(g), now = news();
   if (ok && now !== marked) { marked = now; due = 1; }
+  // Browsers have a clear out now and then. This asks them not to. (Firefox makes a song and dance of it, so it isn't asked)
+  if (ok && !asked && !/firefox/i.test(navigator.userAgent)) { asked = true; void navigator.storage?.persist?.().catch(() => false); }
   return ok;
 }
 /** Once there's nothing in the way of it. */
@@ -304,11 +307,13 @@ function rehearse(): Rehearsal {
   r.stop = () => { stop.call(r); rehearsal = null; stage.grade(GRADES[field!.map.mood]); stage.still = field!.still ? 1 : 0; };
   return r;
 }
+/** ULTRAGUY's got something else on. So has GUY, since he's him. */
+function changed(): void { for (const k of [...drawn.keys()]) if (/^(ultraguy|guy)/.test(k)) drawn.delete(k); field!.gather(); field!.snap(); }
 async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
-  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, save: () => { field!.keep(); return keep(); } });
+  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, changed, save: () => { field!.keep(); return keep(); } });
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }
@@ -335,7 +340,7 @@ async function title(): Promise<void> {
   const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
   const pick = t.querySelector<HTMLElement>('.pick')!, some = all.filter(Boolean).length;
   for (;;) {
-    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }], what = opts[await choose(pick, opts, { back: false })].text;
+    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
     pick.hidden = true;
     let i = at, old: Game | null = null;
     if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
@@ -348,6 +353,18 @@ async function title(): Promise<void> {
       const free = all.findIndex((_, k) => !taken(k));
       i = all.some((_, k) => taken(k)) ? await which('Where’s it going?', all, () => true, Math.max(0, free)) : 0;
       if (i >= 0 && taken(i) && (await ask(`Start again in GAME ${i + 1}? The old one goes.`, [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) i = -1;
+    } else if (what === 'BACK UP' || what === 'BRING A GAME IN') {
+      const how = some ? await ask('Keep a copy somewhere safe, or fetch one from somewhere else.', [{ text: 'COPY A GAME OUT' }, { text: 'BRING ONE IN' }]) : 1;
+      if (how === 0) { const k = some > 1 ? await which('Which one?', all, (n) => !!all[n], at) : at; if (all[k]) await copyOut(all[k], `taking turns game ${k + 1}`); }
+      else if (how === 1) {
+        const got = await bringIn(), free = all.findIndex((_, k) => !taken(k)), k = !got ? -1 : await which(`Found it: ${getMap(got.map).name}, LEVEL ${level(got)}, ${clock(got.secs)}. Where’s it going?`, all, () => true, Math.max(0, free));
+        if (got && k >= 0 && (!taken(k) || (await ask(`Put it in GAME ${k + 1}? What’s there now goes.`, [{ text: 'KEEP WHAT’S THERE' }, { text: 'PUT IT THERE' }])) === 1)) {
+          useSlot(k);
+          if (write(got)) { noise('checkpoint'); t.remove(); return title(); }
+          useSlot(at); await ask('It can’t save in this window. It’s not gone in.', [{ text: 'OH' }]);
+        }
+      }
+      i = -1;
     }
     pick.hidden = false;
     if (i < 0) continue;

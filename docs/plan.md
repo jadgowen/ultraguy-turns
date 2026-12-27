@@ -51,7 +51,11 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **The map:** `src/game/atlas.ts` has where everywhere is, what's inside it and how it joins up; `src/art/atlas.ts` draws it. A new place needs a line in the first and a picture in the second, or the tests say so. `been` in the save is where you've been; an older save has it guessed from how far you've got.
 
-**What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included. `?ug=knight` tries one on while it's being made.
+**What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included, unless whoever's playing has picked another in OPTIONS. `?ug=knight` tries one on while it's being made.
+
+**Copies:** `src/backup.ts` squashes a whole game into a bit of text you can keep (`UGTT1.…`), and looks it over on the way back in. BACK UP, on the title and in OPTIONS. Anything new in `Game` needs a line in `proper`, or it won't come back (the test'll say).
+
+**Rumble:** `src/rumble.ts`. Whatever shakes the picture shakes the pad.
 
 **Acting out skills:** `src/rehearsal.ts`, which is a real fight on a pretend game, so a new skill turns up there by itself.
 

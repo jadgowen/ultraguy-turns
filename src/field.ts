@@ -1,6 +1,7 @@
 // Walking about: you, PIP at your shoulder, and whoever and whatever's there. (The others are with you. They'd only be in the way:
 // from up here, a line of people behind you is a line of people in front of you.)
 import * as THREE from 'three';
+import { rumble } from './rumble';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
 import { BIG, HAD, HOLD_AT, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
@@ -30,7 +31,9 @@ export class Field {
   /** The camera's looking at this instead. */
   shot: { x: number; z: number; near: number } | null = null;
   private close = 1;
-  shake = 0;
+  private rock = 0;
+  get shake(): number { return this.rock; }
+  set shake(k: number) { if (k > this.rock + 0.05) rumble(k * 0.8); this.rock = k; }
   /** Everything's stopped. */
   still = false;
   /** PIP goes where a scene says, rather than following. */
@@ -210,7 +213,7 @@ export class Field {
     this.find();
     // The camera, keeping off the edges of the world
     const m = this.map, o = this.shot ?? this.pos, tx = Math.max(10.5, Math.min(m.w - 10.5, o.x)), tz = Math.max(4, Math.min(m.h - 5.8, o.z)), k = 1 - Math.exp(-dt * (this.shot ? 2.6 : 6));
-    this.close += ((this.shot?.near ?? 1) - this.close) * (1 - Math.exp(-dt * 2.6)); this.shake = Math.max(0, this.shake - dt * 1.4);
+    this.close += ((this.shot?.near ?? 1) - this.close) * (1 - Math.exp(-dt * 2.6)); this.rock = Math.max(0, this.rock - dt * 1.4);
     this.look.x += (tx - this.look.x) * k; this.look.y += ((this.shot ? m.height(this.shot.x, this.shot.z) : this.pos.y) - this.look.y) * k; this.look.z += (tz - this.look.z) * k;
     this.aim();
     this.world.update(dt, this.look, this.cam, this.pos, this.still);

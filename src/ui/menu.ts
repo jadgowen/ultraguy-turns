@@ -11,6 +11,10 @@ import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { listen } from '../input';
 import { noise, soundOn, toggleSound } from '../sound';
+import { KINDS, dress, hero, wearing, type KindId } from '../art/ug';
+import { rumbles, toggleRumble } from '../rumble';
+import { slot } from '../save';
+import { copyOut } from './backup';
 import { helpName, moreHelp } from './knack';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
 import { choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
@@ -28,6 +32,8 @@ export interface About {
   rehearse(): { el: HTMLElement; show(who: HeroId, what: SkillId | null): void; stop(): void };
   /** Whether it took. */
   save(): boolean;
+  /** He's got something else on. */
+  changed(): void;
 }
 const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
 const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
@@ -401,12 +407,30 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
       at = i === 3 ? 3 : i + 1;
     }
   }
+  // Which of him it is --------------------------------------------------------------------------------------------------------
+  const HIM: Record<KindId, readonly [name: string, text: string]> = { classic: ['CLASSIC', 'Him as he’s always been.'], helmet: ['BIG HELMET', 'Rounder, and shorter, and nearly all visor.'], traveller: ['TRAVELLER', 'A blue cloak, and a bedroll. He’s come a long way round.'], knight: ['KNIGHT', 'Long legs, shoulder pads, and a plume. He found it. He likes it.'] };
+  async function him(): Promise<void> {
+    const ids = Object.keys(KINDS) as KindId[], p = fresh('look-page', 'ULTRAGUY'), list = el('scroll', '', p), side = el('col', '', p), box = el('figure him', '', side), c = document.createElement('canvas'), sheets = new Map<KindId, Sheet>();
+    c.className = 'px'; box.append(c);
+    let at = ids.indexOf(wearing()), n = 0;
+    // Round he goes: towards you, along, and away, and then has a shot at something
+    const STEPS = ['s', 'e', 'n', 'e'].flatMap((d) => [0, 1, 2, 3, 0, 1, 2, 3].map((k) => `${d}${k}`)), FRAMES = [...STEPS, 'idle0', 'idle1', 'idle0', 'cast', 'attack', 'attack', 'idle0', 'win', 'win', 'win'];
+    const step = (): void => { const k = ids[at], s = sheets.get(k) ?? sheets.set(k, hero(KINDS[k])).get(k)!; c.width = 40; c.height = 42; const q = c.getContext('2d')!; q.imageSmoothingEnabled = false; q.drawImage(s.canvas, s.names[FRAMES[n % FRAMES.length]] * s.w, 0, s.w, s.h, (40 - s.w) >> 1, 42 - s.h, s.w, s.h); };
+    const t = setInterval(() => { n++; step(); }, 170);
+    try {
+      for (;;) {
+        const i = await choose(list, ids.map((k) => ({ text: HIM[k][0], side: k === wearing() ? 'ON' : '' })), { at, moved: (k) => { at = k; n = 0; step(); say(HIM[ids[k]][1]); } });
+        if (i < 0) return;
+        if (ids[i] !== wearing()) { dress(ids[i]); about.changed(); noise('pickup'); }
+      }
+    } finally { clearInterval(t); }
+  }
   async function options(): Promise<void> {
-    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.'];
+    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.', 'There’s four of him. He doesn’t mind which.', 'A copy of your game, to keep somewhere safe or take to something else.'];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }], { at, moved: (i) => say(text[i]) });
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'RUMBLE', side: rumbles() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }, { text: 'ULTRAGUY', side: HIM[wearing()][0] }, { text: 'BACK UP' }], { at, moved: (i) => say(text[i]) });
       if (at < 0) return;
-      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) moreHelp(); else if (at === 3) nextSpeed(); else await windows();
+      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) toggleRumble(); else if (at === 3) moreHelp(); else if (at === 4) nextSpeed(); else if (at === 5) await windows(); else if (at === 6) await him(); else { about.save(); await copyOut(g, `taking turns game ${slot() + 1}`); }
     }
   }
 

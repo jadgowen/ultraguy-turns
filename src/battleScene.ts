@@ -9,6 +9,7 @@ import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
 import { hush, noise as sound, play, type Noise } from './sound';
+import { rumble } from './rumble';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
@@ -74,7 +75,7 @@ export class BattleScene {
     this.world = new World(getMap(`arena_${where}`), 1 / Math.cos(PITCH));
     // Stood further back than when you're walking about, so the mist is too
     Object.assign(this.world.scene.fog!, { near: 27, far: 54 });
-    this.fx = new Fx(this.world.scene);
+    this.fx = new Fx(this.world.scene); this.fx.quiet = !!o.show;
     this.b = new Battle(g, foes, g.bag, Math.random, o.rescue ?? []);
     this.wide = Math.min(FRONT, g.party.length + (o.rescue ?? []).filter((id) => !g.party.some((m) => m.id === id)).length);
     for (const u of this.b.units) this.enter(u);
@@ -329,7 +330,7 @@ export class BattleScene {
     };
     const on = (i: number, g: Guard | null) => {
       if (g) this.g.tally[g]++;
-      if (g === 'push') { noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
+      if (g === 'push') { rumble(0.9, 90, true); noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
       else if (g) { noise('dodge'); hop(i); for (const a of at) this.pop(a, 'DODGED', 'word'); }
       else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
     };

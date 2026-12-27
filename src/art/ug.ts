@@ -1,4 +1,4 @@
-// ULTRAGUY. There are four of him, all drawn by the same hand: LOOK says which one's in the game, and that's all there is to change.
+// ULTRAGUY. There are four of him, all drawn by the same hand: LOOK says which one's in the game, till somebody picks another (OPTIONS, in the menu).
 // (To try one on while it's being made: ?ug=traveller)
 import { K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
 const ORANGE: Ramp = ['#ffe4b0', '#ffae4c', '#ee8226', '#a84e1c'], DORANGE: Ramp = ['#ffb868', '#e07c28', '#b0561c', '#743612'], SUIT: Ramp = ['#8c84b4', '#564e7c', '#3a3358', '#241f3c'], STEEL: Ramp = ['#eef2fa', '#b8c0d0', '#8a8fa8', '#55607a'];
@@ -102,4 +102,9 @@ export const KINDS = {
   /** Long legs, shoulder pads and a plume. */
   knight: { w: 34, h: 40, hx: 6.6, hy: 6.2, hr: 3.6, bx: 6.6, by: 11.5, leg: 13, foot: 4, stride: 5, arm: 1.9, crest: true, pads: true },
 } satisfies Record<string, Kind>;
-export const LOOK: keyof typeof KINDS = 'helmet';
+export type KindId = keyof typeof KINDS;
+export const LOOK: KindId = 'helmet';
+const KEY = 'ug-turns-ug';
+/** Which one it is, on this machine. */
+export const wearing = (): KindId => { let k: string | null = null; try { k = localStorage.getItem(KEY); } catch { /* The usual, then */ } return k && Object.hasOwn(KINDS, k) ? (k as KindId) : LOOK; };
+export function dress(k: KindId): void { try { localStorage.setItem(KEY, k); } catch { /* It'll have forgotten by next time */ } }

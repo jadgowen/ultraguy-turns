@@ -1,5 +1,6 @@
 // Sparks, rings, beams and flashes. Everything's little square pixels, brighter than white where it counts.
 import * as THREE from 'three';
+import { rumble } from '../rumble';
 
 interface Bit { p: THREE.Vector3; v: THREE.Vector3; c: THREE.Color; s: number; life: number; max: number; g: number; drag: number }
 interface Shape { o: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; max: number; step(k: number, o: THREE.Mesh): void }
@@ -13,7 +14,12 @@ export class Fx {
   private readonly mesh: THREE.InstancedMesh;
   private readonly light = new THREE.PointLight('#fff', 0, 16, 1.2);
   private lit = 0;
-  shake = 0;
+  private rock = 0;
+  /** It's only for show, so nobody's hands need to know. */
+  quiet = false;
+  get shake(): number { return this.rock; }
+  /** (Whatever shakes the picture shakes the pad as well) */
+  set shake(k: number) { if (k > this.rock + 0.05 && !this.quiet) rumble(k * 0.8); this.rock = k; }
   constructor(readonly scene: THREE.Scene) {
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), MAX);
     this.mesh.setColorAt(0, new THREE.Color());
@@ -83,6 +89,6 @@ export class Fx {
       return false;
     });
     this.lit = Math.max(0, this.lit - this.lit * 6 * dt - dt * 4); this.light.intensity = this.lit;
-    this.shake = Math.max(0, this.shake - dt * 1.6);
+    this.rock = Math.max(0, this.rock - dt * 1.6);
   }
 }
