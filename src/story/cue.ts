@@ -22,6 +22,7 @@ export interface Theatre {
   /** Off somewhere else, properly: whatever happens there on arriving, happens. */
   travel(map: string, x: number, z: number, way: 's' | 'n'): Promise<void>;
 }
+const BIT_OF: Partial<Record<Tune, Tune>> = { windows: 'muzak', stacks: 'lost', dead: 'post', corner: 'farend', caves: 'ruin' };
 /** Thrown when a fight's lost in the middle of a scene: there's no rest of it. */
 export class Lost extends Error {}
 
@@ -37,7 +38,8 @@ export class Cue {
   say = (...lines: Line[]): Promise<void> => say(lines);
   wait = sleep;
   noise(n: Noise, rate = 1, vol = 1): void { noise(n, rate, vol); }
-  tune(t: Tune | null): void { if (t) play(t, true, this.f.still && t === this.f.map.music); else hush(); }
+  /** (Asking for the tune of somewhere gets you the one for whichever bit of it you're in.) */
+  tune(t: Tune | null): void { const here = this.f.map.music as Tune; if (t && BIT_OF[here] === t) t = here; if (t) play(t, true, this.f.still && t === here); else hush(); }
   async pick(title: string, ...options: string[]): Promise<number> { return ask(title, options.map((text) => ({ text })), false); }
 
   /** Everybody who's with you steps out from behind him, for a talk. */

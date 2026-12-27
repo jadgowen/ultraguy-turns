@@ -163,7 +163,7 @@ const ROOMS: Record<string, () => Room> = {
     ],
     npcs: [{ who: 'guy', x: 13, z: 9.2, id: 'guy', face: 's', when: (f) => !f.called }] }),
   // EIGHT
-  berts: () => ({ w: 12, d: 8, paper: '#c89a80', windows: [2.4, 9.6], rug: [11, 10, 4, 3], out: ['overflow', 7, 13.9], ch: 8, music: 'muzak',
+  berts: () => ({ w: 12, d: 8, paper: '#c89a80', windows: [2.4, 9.6], rug: [11, 10, 4, 3], out: ['overflow', 7, 13.9], ch: 8, music: 'snug',
     things: [
       { kind: 'hearth', x: 7, z: 6, id: 'bt_hearth' }, { kind: 'dresser', x: 10, z: 6, id: 'bt_dresser' }, { kind: 'shelf', x: 13, z: 6, id: 'bt_shelf' }, { kind: 'bed', x: 17, z: 6, id: 'bt_bed' }, { kind: 'bed', x: 18, z: 6 }, { kind: 'table', x: 8, z: 10, id: 'bt_table' }, { kind: 'trunk', x: 16, z: 11, id: 'bt_trunk' }, { kind: 'plant', x: 18, z: 13 }, { kind: 'jar', x: 7, z: 13, id: 'bt_jar' },
     ] }),
@@ -173,7 +173,7 @@ const ROOMS: Record<string, () => Room> = {
     ],
     npcs: [{ who: 'fern', x: 9.5, z: 7.2, id: 'fern', face: 's', over: 1.6 }] }),
   // TWO
-  bandb: () => ({ w: 12, d: 8, paper: '#7a9ab0', windows: [2.4, 9.6], rug: [11, 10, 4, 3], out: ['harbour', 8, 19.9], ch: 2, still: TWO, music: 'sea',
+  bandb: () => ({ w: 12, d: 8, paper: '#7a9ab0', windows: [2.4, 9.6], rug: [11, 10, 4, 3], out: ['harbour', 8, 19.9], ch: 2, still: TWO, music: 'snug',
     things: [
       { kind: 'dresser', x: 7, z: 6, id: 'bb_dresser' }, { kind: 'shelf', x: 10, z: 6, id: 'bb_shelf' }, { kind: 'bed', x: 15, z: 6, id: 'bb_bed' }, { kind: 'bed', x: 17, z: 6 }, { kind: 'pot', x: 18, z: 9, id: 'bb_pot' }, { kind: 'table', x: 8, z: 10, id: 'bb_table' }, { kind: 'plant', x: 18, z: 13 }, { kind: 'trunk', x: 7, z: 13, id: 'bb_trunk' },
     ],
@@ -197,7 +197,7 @@ const ROOMS: Record<string, () => Room> = {
     ],
     npcs: [{ who: 'answerphone', x: 13, z: 7.4, id: 'answerphone', awake: true, size: 0.72, when: (f) => !f.answered }] }),
   // THREE
-  tearoom: () => ({ w: 14, d: 7, kind: 'tile', paper: '#c88a80', windows: [2.5, 7, 11.5], out: ['junction', 35.5, 19.9], ch: 3, still: THREE_, music: 'station',
+  tearoom: () => ({ w: 14, d: 7, kind: 'tile', paper: '#c88a80', windows: [2.5, 7, 11.5], out: ['junction', 35.5, 19.9], ch: 3, still: THREE_, music: 'snug',
     things: [
       { kind: 'counter', x: 8, z: 8, id: 'te_counter' }, { kind: 'stove', x: 7, z: 6, id: 'te_urn' }, { kind: 'shelf', x: 9, z: 6, id: 'te_cakes' }, { kind: 'table', x: 14, z: 8, id: 'te_table' }, { kind: 'table', x: 17, z: 10, id: 'te_table2' }, { kind: 'jar', x: 6, z: 11, id: 'te_jar' }, { kind: 'plant', x: 19, z: 6 }, { kind: 'trunk', x: 18, z: 12, id: 'te_lost' },
     ],
@@ -226,7 +226,7 @@ const ROOMS: Record<string, () => Room> = {
     ],
     npcs: [{ who: 'idea', x: 14.5, z: 9.5, id: 'halfidea', face: 's' }] }),
   // The back wall's at 6, and the front at 6 and however deep it is. Across, 13's the middle
-  inn: () => ({ w: 12, d: 8, paper: '#a8584a', windows: [3, 9], rug: [11, 10, 4, 3], out: ['halfway', 8, 14.9], ch: 1, still: STILL, music: 'halfway',
+  inn: () => ({ w: 12, d: 8, paper: '#a8584a', windows: [3, 9], rug: [11, 10, 4, 3], out: ['halfway', 8, 14.9], ch: 1, still: STILL, music: 'snug',
     things: [
       { kind: 'dresser', x: 7, z: 6, id: 'inn_dresser' }, { kind: 'hearth', x: 12, z: 6, id: 'inn_hearth' }, { kind: 'clockcase', x: 15, z: 6, id: 'inn_clock' }, { kind: 'counter', x: 7, z: 8, id: 'inn_counter' },
       { kind: 'bed', x: 16, z: 6, id: 'inn_bed' }, { kind: 'bed', x: 18, z: 6, id: 'inn_bed2' }, { kind: 'pot', x: 18, z: 10, id: 'inn_pot' }, { kind: 'pot', x: 7, z: 13, id: 'inn_pot2' }, { kind: 'table', x: 15, z: 11, id: 'inn_table' }, { kind: 'sack', x: 8, z: 13, id: 'inn_sack' }, { kind: 'plant', x: 18, z: 13 },
@@ -524,7 +524,7 @@ function caves(): GameMap {
     M: (x, z) => ({ who: 'tarry', x: x + 0.5, z: z + 0.5, id: 'tarry', face: 's', when: (f) => !f.operator, awake: true }),
   });
   return make('caves', 'UNDER THE CLIFF', l, {
-    season: 'coast', mood: 'ruin', music: 'ruin', ch: 2, still: TWO, arena: 'caves', houses: [], things, npcs,
+    season: 'coast', mood: 'ruin', music: 'caves', ch: 2, still: TWO, arena: 'caves', houses: [], things, npcs,
     exits: [{ x0: 14.5, z0: 27.6, x1: 17.5, z1: 29, to: 'cliff', x: 12.5, z: 39.4, face: 's' }, { x0: 30.6, z0: 0, x1: 33.4, z1: 1.2, to: 'cliff', x: 28.5, z: 23.6, face: 's' }],
     danger: (x, z) => (z < 8 || (z > 23 && x > 11) ? null : 'caves'),
   });
@@ -710,7 +710,7 @@ function drafts(): GameMap {
     '          ,,,         ',
     '          ,,,         ',
   ], 'path', { n: (x, z) => ({ kind: 'papers', x, z, id: 'envelope' }), A: plate('ink_a'), B: plate('ink_b'), 1: block('iw_a'), 2: block('iw_b'), p: (x, z) => ({ kind: 'pencil', x, z, h: 2.6 }) });
-  return make('drafts', 'EARLIER GOES', l, { season: 'blank', mood: 'blank', music: 'tender', ch: 4, houses: [], arena: 'blank', things,
+  return make('drafts', 'EARLIER GOES', l, { season: 'blank', mood: 'blank', music: 'desk', ch: 4, houses: [], arena: 'blank', things,
     npcs: [...npcs, { who: 'drafta', x: 6.5, z: 22.6, id: 'drafta', face: 'e' }, { who: 'draftb', x: 15.6, z: 22.6, id: 'draftb', face: 'w' }, { who: 'draftc', x: 17.4, z: 14.6, id: 'draftc', face: 'w' }],
     exits: [{ x0: 10, z0: 28.8, x1: 13, z1: 30, to: 'back', x: 26.5, z: 22.4, face: 's' }], danger: () => null });
 }
@@ -721,7 +721,7 @@ function desk(): GameMap {
   l.clear(16, 15, 13, 12).road([[16, 15], [16, 30]], 4);
   l.each((c) => { if (c.tree) c.bare = true; c.tree = false; }).clear(16, 9, 6, 3.4, 'path').rect(22, 17, 24, 20, (c) => { c.solid = false; });
   return make('desk', 'THE DESK', l, {
-    season: 'blank', mood: 'desk', music: 'tender', ch: 4, houses: [], arena: 'desk',
+    season: 'blank', mood: 'desk', music: 'desk', ch: 4, houses: [], arena: 'desk',
     things: [
       { kind: 'lamp', x: 8, z: 7 }, { kind: 'lamp', x: 23, z: 7 }, { kind: 'pencil', x: 6, z: 11, h: 3 }, { kind: 'pencil', x: 25, z: 10, h: 2.4 }, { kind: 'pencil', x: 27, z: 14, h: 3.2 }, { kind: 'papers', x: 5, z: 15 }, { kind: 'papers', x: 10, z: 5 }, { kind: 'papers', x: 22, z: 4 }, { kind: 'papers', x: 26, z: 18 },
       { kind: 'arch', x: 6, z: 18 }, { kind: 'bars', x: 1, z: 15, h: 30, id: 'dk_bars', until: 'watered', colour: '#e8b040' }, { kind: 'arch', x: 23, z: 18 }, { kind: 'bars', x: 22, z: 19, h: 3, id: 'dk_bars2', until: 'folder', colour: '#5ab04a' }, { kind: 'sign', x: 9, z: 20, id: 'sign_drawer' }, { kind: 'papers', x: 25, z: 19, id: 'dk_papers' }, { kind: 'phone', x: 26, z: 17, id: 'dk_phone' }, { kind: 'fire', x: 21, z: 22, id: 'fire' }, { kind: 'cup', x: 16, z: 8, when: (f) => !!f.commaed },
@@ -762,7 +762,7 @@ function drawer(): GameMap {
     g: lock('lk_hill', '#5ab04a'), k: lock('lk_ground', '#d08a3a'), h: lock('lk_hat', '#e85060'), r: lock('lk_river', '#2a5ac0'), t: lock('lk_sky', '#a0d8ff'),
     a: (x, z) => ({ kind: 'chest', x, z, id: 'c_drawer' }), b: (x, z) => ({ kind: 'papers', x, z, id: 'dw_bills' }), f: (x, z) => ({ kind: 'papers', x, z, id: 'folder' }),
     c: (x, z) => ({ kind: 'sack', x, z, id: 'dw_bands' }), d: (x, z) => ({ kind: 'trunk', x, z, id: 'dw_tin' }), e: (x, z) => ({ kind: 'jar', x, z, id: 'dw_jar' }), o: (x, z) => ({ kind: 'crate', x, z, id: 'dw_crate' }) });
-  return make('drawer', 'THE BOTTOM DRAWER', l, { season: 'home', mood: 'desk', music: 'tender', ch: 4, houses: [], arena: 'desk', things,
+  return make('drawer', 'THE BOTTOM DRAWER', l, { season: 'home', mood: 'desk', music: 'desk', ch: 4, houses: [], arena: 'desk', things,
     npcs: [...npcs, { who: 'stapler', x: 13, z: 5.4, id: 'stapler', awake: true, size: 0.6, when: (f) => !f.stapled }],
     exits: [{ x0: 11, z0: 21.8, x1: 16, z1: 23, to: 'desk', x: 6.5, z: 19.6, face: 's' }], danger: () => null });
 }
@@ -937,7 +937,7 @@ function stacks(): GameMap {
   const roll = (id: string, x: number, z: number, until: string, colour: string): Thing => ({ kind: 'roller', x, z, h: 3, id, until, colour });
   things.push(roll('ro_a', 5, 24, 'on:cr_blue', BLUE), roll('ro_b', 15, 24, 'on:cr_yellow', GOLD), roll('ro_c', 25, 24, 'on:cr_red', RED), roll('ro_d', 5, 13, 'on:cr_red', RED), roll('ro_e', 15, 13, '!on:cr_yellow', GOLD), roll('ro_f', 25, 13, '!on:cr_red', RED), roll('ro_g', 16, 6, '!on:cr_blue', BLUE));
   things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'st_bars', until: 'temper', colour: '#e8505a' }, { kind: 'sign', x: 29, z: 3, id: 'sign_marbles' });
-  return make('stacks', 'THE STACKS', l, { season: 'home', mood: 'home', music: 'lost', ch: 7, arena: 'stacks', calm: 2.2, houses: [], things, danger: (_x, z) => (z > 24 || z < 7 ? null : 'stacks'),
+  return make('stacks', 'THE STACKS', l, { season: 'home', mood: 'home', music: 'stacks', ch: 7, arena: 'stacks', calm: 2.2, houses: [], things, danger: (_x, z) => (z > 24 || z < 7 ? null : 'stacks'),
     npcs: [...npcs, { who: 'bill', x: 20.6, z: 17.6, id: 'bill', face: 's', when: (f) => !f.culled }],
     exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'count', x: 15, z: 19.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'lost', x: 18, z: 2.4, face: 's' }, { x0: 34.2, z0: 4, x1: 36, z1: 6, to: 'marbles', x: 9, z: 22.4, face: 'n' }] });
 }
@@ -972,7 +972,7 @@ function count(): GameMap {
   const { l, things, npcs } = drawn(COUNT, 'floor', { l: lampAt, q: (x, z) => ({ kind: 'papers', x, z, id: 'ct_ledger' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_count' }), v: (x, z) => ({ kind: 'hatch', x, z, id: 'lift' }) });
   racked(COUNT, l, things);
   things.push({ kind: 'sign', x: 10, z: 17, id: 'sign_count' }, { kind: 'sign', x: 8, z: 10, id: 'sign_cull', when: (f) => !!f.culled && !f.redrawn });
-  return make('count', 'THE COUNTING ROOM', l, { season: 'home', mood: 'desk', music: 'lost', ch: 7, arena: 'stacks', houses: [], things, npcs: [...npcs, { who: 'audit', x: 15, z: 5, id: 'audit', face: 's' }, { who: 'bill', x: 6.4, z: 10.9, id: 'bill7', face: 's', when: (f) => !!f.culled && !f.redrawn }], danger: () => null,
+  return make('count', 'THE COUNTING ROOM', l, { season: 'home', mood: 'desk', music: 'stacks', ch: 7, arena: 'stacks', houses: [], things, npcs: [...npcs, { who: 'audit', x: 15, z: 5, id: 'audit', face: 's' }, { who: 'bill', x: 6.4, z: 10.9, id: 'bill7', face: 's', when: (f) => !!f.culled && !f.redrawn }], danger: () => null,
     exits: [{ x0: 12.6, z0: 22, x1: 17.4, z1: 23, to: 'stacks', x: 18, z: 2.4, face: 's' }] });
 }
 
@@ -1124,7 +1124,7 @@ function windows(): GameMap {
   });
   things.push(stile('sl_0', 12, 4, 'w'), stile('sl_1', 21, 4, 'w', 'wn_blue'), stile('sl_2', 21, 10, 'w'), stile('sl_3', 25, 7, 'n', 'wn_blue'), stile('sl_4', 7, 13, 's', 'wn_blue'), stile('sl_5', 25, 13, 'n', 'wn_red'), stile('sl_6', 16, 19, 's', 'wn_red'), stile('sl_7', 25, 19, 's'));
   things.push({ kind: 'bars', x: 4, z: 21, h: 26, id: 'wn_bars', until: 'fed', colour: '#e8e0c4' });
-  return make('windows', 'WINDOWS 1 TO 999', l, { season: 'home', mood: 'works', music: 'muzak', ch: 8, arena: 'hall', calm: 2.2, houses: [], things, danger: (x, z) => (z > 20 || (z < 7 && x > 12 && x < 21) ? null : 'windows'),
+  return make('windows', 'WINDOWS 1 TO 999', l, { season: 'home', mood: 'works', music: 'windows', ch: 8, arena: 'hall', calm: 2.2, houses: [], things, danger: (x, z) => (z > 20 || (z < 7 && x > 12 && x < 21) ? null : 'windows'),
     npcs: [...npcs, { who: 'jobsworth', x: 17, z: 3, id: 'jobsworth', face: 's', size: 0.8 }],
     exits: [{ x0: 14.6, z0: 27.4, x1: 19.4, z1: 29, to: 'serving', x: 26, z: 23.4, face: 's' }, { x0: 32.1, z0: 22, x1: 34, z1: 24, to: 'canteen', x: 14, z: 18.4, face: 'n' }] });
 }
@@ -1207,7 +1207,7 @@ function corner(): GameMap {
   const l = new Land(30, 28, 67);
   l.clear(14, 14, 10.5, 8.6).road([[13, 28], [13, 16], [13, 9]], 2, 'path', 1);
   l.each((c, x, z) => { if (x > 22 + noise(z / 2, 1, 5) * 1.6) Object.assign(c, { kind: 'void', h: -5, tree: false, solid: true, bare: true }); });
-  return make('corner', 'THE CORNER', l, { season: 'manila', mood: 'paper', music: 'farend', ch: 9, arena: 'paper', danger: () => null,
+  return make('corner', 'THE CORNER', l, { season: 'manila', mood: 'paper', music: 'corner', ch: 9, arena: 'paper', danger: () => null,
     houses: [{ x: 10, z: 6, w: 6, d: 3, h: 3, door: 3, wall: 'timber', colour: '#f8ecd0', roof: '#8494c8', to: 'guys' }],
     things: [{ kind: 'lamp', x: 16, z: 10 }, { kind: 'postbox', x: 9, z: 11, id: 'co_post' }, { kind: 'plant', x: 10, z: 9, id: 'co_flowers' }, { kind: 'plant', x: 11, z: 9 }, { kind: 'plant', x: 15, z: 9 }, { kind: 'bench', x: 19, z: 13, id: 'co_bench' }, { kind: 'fire', x: 8, z: 16, id: 'fire' }, { kind: 'chest', x: 6, z: 12, id: 'c_corner' }, { kind: 'pencil', x: 20, z: 9, h: 2.4 }],
     npcs: [], exits: [{ x0: 11, z0: 25, x1: 15, z1: 28, to: 'fold', x: 8, z: 3, face: 's' }] });

@@ -12,7 +12,7 @@ import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { by, listen } from '../input';
 import type { Trip } from '../story/roads';
-import { noise, soundOn, toggleSound } from '../sound';
+import { noise, soundOn, speak, toggleSound } from '../sound';
 import { KINDS, dress, hero, wearing, type KindId } from '../art/ug';
 import { rumbles, toggleRumble } from '../rumble';
 import { slot } from '../save';
@@ -453,11 +453,11 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     } finally { clearInterval(t); }
   }
   async function options(): Promise<void> {
-    const text = ['The tunes.', 'Clangs, beeps, and people talking.', 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.', 'There’s four of him. He doesn’t mind which.', 'A copy of your game, to keep somewhere safe or take to something else.'];
+    const text = ['The tunes.', 'Clangs and beeps.', 'What people shout, in a fight. (Not ULTRAGUY. He’s never been one for it.)', 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.', 'There’s four of him. He doesn’t mind which.', 'A copy of your game, to keep somewhere safe or take to something else.'];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'RUMBLE', side: rumbles() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }, { text: 'ULTRAGUY', side: HIM[wearing()][0] }, { text: 'BACK UP' }], { at, moved: (i) => say(text[i]) });
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'VOICES', side: soundOn('voice') ? 'ON' : 'OFF' }, { text: 'RUMBLE', side: rumbles() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }, { text: 'ULTRAGUY', side: HIM[wearing()][0] }, { text: 'BACK UP' }], { at, moved: (i) => say(text[i]) });
       if (at < 0) return;
-      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) toggleRumble(); else if (at === 3) moreHelp(); else if (at === 4) nextSpeed(); else if (at === 5) await windows(); else if (at === 6) await him(); else { about.save(); await copyOut(g, `taking turns game ${slot() + 1}`); }
+      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) { toggleSound('voice'); speak('rivet', 'win'); } else if (at === 3) toggleRumble(); else if (at === 4) moreHelp(); else if (at === 5) nextSpeed(); else if (at === 6) await windows(); else if (at === 7) await him(); else { about.save(); await copyOut(g, `taking turns game ${slot() + 1}`); }
     }
   }
 

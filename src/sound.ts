@@ -1,14 +1,14 @@
 // Music that fades from one thing to the next, and noises. (scripts/audio.mjs made all of it.)
-export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'nearly' | 'ruin' | 'ending' | 'won' | 'post' | 'lost' | 'muzak' | 'farend';
-const NOISES = ['move', 'select', 'undo', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'encounter', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost'] as const;
+export type Tune = 'title' | 'halfway' | 'wood' | 'sea' | 'cliff' | 'station' | 'works' | 'back' | 'battle' | 'boss' | 'finalboss' | 'tender' | 'nearly' | 'ruin' | 'ending' | 'won' | 'post' | 'lost' | 'muzak' | 'farend' | 'battle2' | 'battle3' | 'boss2' | 'rare' | 'snug' | 'caves' | 'desk' | 'dead' | 'stacks' | 'windows' | 'corner';
+const NOISES = ['move', 'select', 'undo', 'hurt', 'weakHit', 'rpgHit', 'rpgSpell', 'shoot', 'chargeShot', 'zap', 'flame', 'freeze', 'quake', 'explode', 'enemyDie', 'die', 'pickup', 'door', 'checkpoint', 'whoosh', 'deflect', 'pip_chirp', 'pip_trill', 'powerUp', 'powerDown', 'punch', 'clear', 'glitch', 'encounter', 'crumble', 'bell', 'splash', 'wind', 'laser', 'push', 'dodge', 'perfect', 'rest', 'lost', 'pip_hurt', 'pip_down', 'pip_win', 'pip_big'] as const;
 export type Noise = (typeof NOISES)[number];
 const url = (n: string) => `${import.meta.env.BASE_URL}audio/${n}.mp3`;
-let ctx: AudioContext | null = null, music: GainNode, noises: GainNode;
-export type Sort = 'music' | 'sfx';
-const LOUD: Record<Sort, number> = { music: 0.5, sfx: 0.62 };
+let ctx: AudioContext | null = null, music: GainNode, noises: GainNode, voices: GainNode;
+export type Sort = 'music' | 'sfx' | 'voice';
+const LOUD: Record<Sort, number> = { music: 0.5, sfx: 0.62, voice: 0.8 };
 // (It used to be one switch for the both of them. If that was off, they both start off)
 const was = (k: Sort): boolean => (localStorage.getItem(`ug-turns-${k}`) ?? localStorage.getItem('ug-turns-sound')) !== 'off';
-const on: Record<Sort, boolean> = { music: was('music'), sfx: was('sfx') };
+const on: Record<Sort, boolean> = { music: was('music'), sfx: was('sfx'), voice: was('voice') };
 const bufs = new Map<string, Promise<AudioBuffer>>();
 let now: { key: string; src: AudioBufferSourceNode; gain: GainNode } | null = null, want: { name: Tune; loop: boolean; still: boolean } | null = null;
 
@@ -20,7 +20,7 @@ function start(): void {
   const s = (navigator as { audioSession?: { type: string } }).audioSession;
   if (s) s.type = 'playback';
   ctx = new AudioContext();
-  music = ctx.createGain(); noises = ctx.createGain();
+  music = ctx.createGain(); noises = ctx.createGain(); voices = ctx.createGain(); voices.gain.value = on.voice ? LOUD.voice : 0; voices.connect(ctx.destination);
   music.gain.value = on.music ? LOUD.music : 0; noises.gain.value = on.sfx ? LOUD.sfx : 0;
   music.connect(ctx.destination); noises.connect(ctx.destination);
   if (want) { const w = want; want = null; play(w.name, w.loop, w.still); }
@@ -52,6 +52,31 @@ export function noise(n: Noise, rate = 1, vol = 1): void {
   if (!ctx) return;
   load(`sfx_${n}`).then((b) => { const s = ctx!.createBufferSource(), g = ctx!.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(noises); s.start(); }).catch(() => undefined);
 }
+// Talking out loud, a word or two at a time (ULTRAGUY doesn't) --------------------------------------------------------------------
+export type Say = 'go' | 'big' | 'push' | 'hurt' | 'down' | 'win' | 'hello';
+const TALKERS = ['rivet', 'tock', 'dash', 'cull', 'stile'];
+/** Foes who've got something to say for themselves. */
+export const HELLOS = ['tout', 'headtout', 'turnstile', 'firstcome', 'operator', 'tick', 'redpen', 'audit', 'jobsworth', 'board', 'guy'];
+/** How many there are to pick from, and how often anybody bothers. (All the time'd drive you up the wall) */
+const TAKES: Record<Say, readonly [number, number]> = { go: [3, 0.34], big: [1, 1], push: [1, 0.45], hurt: [2, 0.4], down: [1, 1], win: [1, 1], hello: [1, 1] };
+const BWEE: Partial<Record<Say, Noise>> = { big: 'pip_big', push: 'pip_trill', hurt: 'pip_hurt', down: 'pip_down', win: 'pip_win' };
+export const speaks = (who: string): boolean => who === 'pip' || TALKERS.includes(who) || HELLOS.includes(who);
+export const linesOf = (who: string): string[] => (HELLOS.includes(who) ? [`voice_${who}_hello`] : TALKERS.includes(who) ? (Object.keys(TAKES) as Say[]).filter((k) => k !== 'hello').flatMap((k) => Array.from({ length: TAKES[k][0] }, (_, i) => `voice_${who}_${k}${TAKES[k][0] > 1 ? i + 1 : ''}`)) : []);
+/** Whoever's in it, ready for when they are. */
+export function warm(who: readonly string[]): void { if (ctx && on.voice) for (const n of who.flatMap(linesOf)) void load(n).catch(() => undefined); }
+let hushed = 0, was1 = '';
+/** Nobody talks over anybody else, unless it matters. */
+export function speak(who: string, what: Say): void {
+  if (!ctx || !on.voice || !speaks(who) || (what === 'hello') !== HELLOS.includes(who)) return;
+  const [n, odds] = TAKES[what], t = ctx.currentTime, must = odds === 1;
+  if (!must && (t < hushed || Math.random() > odds)) return;
+  if (who === 'pip') { if (BWEE[what]) { hushed = t + 1.5; load(`sfx_${BWEE[what]}`).then((b) => out(b, 0.8)).catch(() => undefined); } return; }
+  const of = linesOf(who).filter((x) => x.startsWith(`voice_${who}_${what}`)), pick = of.filter((x) => n < 2 || x !== was1), name = pick[Math.floor(Math.random() * pick.length)];
+  was1 = name; hushed = t + 3;
+  load(name).then((b) => { if (ctx!.currentTime - t < 0.6) out(b, 1); }).catch(() => undefined);
+}
+let mouth: AudioBufferSourceNode | null = null;
+function out(b: AudioBuffer, vol: number): void { mouth?.stop(); const s = (mouth = ctx!.createBufferSource()), g = ctx!.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(voices); s.start(); s.onended = () => { if (mouth === s) mouth = null; }; }
 let last = 0;
 /** Somebody talking: a soft round note every few letters, at their own pitch. (It comes up over a few thousandths of a second. Started flat out, it clicks.) */
 export function blip(pitch: number): void {
@@ -66,6 +91,6 @@ export function blip(pitch: number): void {
 export function toggleSound(k: Sort): void {
   on[k] = !on[k];
   localStorage.setItem(`ug-turns-${k}`, on[k] ? 'on' : 'off');
-  if (ctx) (k === 'music' ? music : noises).gain.value = on[k] ? LOUD[k] : 0;
+  if (ctx) ({ music, sfx: noises, voice: voices })[k].gain.value = on[k] ? LOUD[k] : 0;
 }
 export const soundOn = (k: Sort): boolean => on[k];

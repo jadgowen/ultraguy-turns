@@ -173,7 +173,7 @@ export function dead(): GameMap {
   ], 'floor', { l: lampAt, X: (x, z) => ({ kind: 'bars', x, z, h: 3, id: 'dl_bars', until: 'address', colour: '#b8484a' }), 1: hole('ad_world', '#4a90e8'), 2: hole('ad_mo', '#f0c040'), 3: hole('ad_wood', '#4e8c38'), 4: hole('ad_house', '#d08a3a'), 5: hole('ad_universe', '#8a60d8'), 6: hole('ad_nearly', '#e8505a'),
     s: thing('sign', 'sign_dead'), k: thing('chest', 'c_dead'), b: thing('jar', 'dl_bottle'), t: thing('sack', 'dl_santa'), p: thing('papers', 'dl_bones') });
   racked(['', '', '', '  Wrrrr______________rrrrW  ', '', '', '', '', '', '', '', '', '', '', '  wrrrr_______s______rrrrw  '], l, things);
-  return make('dead', 'THE DEAD LETTER OFFICE', l, { season: 'home', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, danger: () => null,
+  return make('dead', 'THE DEAD LETTER OFFICE', l, { season: 'home', mood: 'works', music: 'dead', ch: 6, arena: 'office', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'chainletter', x: 13.5, z: 4.4, id: 'chainletter', size: 0.8, when: (f) => !f.chain }],
     exits: [{ x0: 11, z0: 20.9, x1: 17, z1: 22, to: 'sorting', x: 32.2, z: 13.8, face: 's' }] });
 }
@@ -240,7 +240,7 @@ export function canteen(): GameMap {
     '            ::::            ',
   ], 'tile', { l: lampAt, T: (x, z) => ({ kind: 'table', x, z }), 1: pull('vn_a', '#e8505a'), 2: pull('vn_b', '#4a90e8'), 3: pull('vn_c', '#5cc870'), 4: pull('vn_d', '#f0c040'), s: thing('sign', 'sign_menu'),
     k: thing('chest', 'c_canteen'), u: thing('stove', 'cn_urn'), b: thing('pot', 'cn_bin'), h: thing('papers', 'cn_rota') });
-  return make('canteen', 'THE CANTEEN', l, { season: 'home', mood: 'works', music: 'muzak', ch: 8, arena: 'hall', houses: [], things, danger: () => null,
+  return make('canteen', 'THE CANTEEN', l, { season: 'home', mood: 'works', music: 'snug', ch: 8, arena: 'hall', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'vending', x: 14, z: 3, id: 'vending', size: 0.8, face: 's' }],
     exits: [{ x0: 11, z0: 18.9, x1: 17, z1: 20, to: 'windows', x: 31.4, z: 23.4, face: 's' }] });
 }

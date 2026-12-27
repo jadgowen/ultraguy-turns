@@ -44,7 +44,11 @@ from the title to the end, with everybody kept on full life and the foes on a si
 **Not tried yet:** a game pad and a real phone (only a pretend one). Nobody's played it for the difficulty by hand.
 
 **Sound:** all this game's own, made by `scripts/audio.mjs`: the words each piece was made from are in there. To have another go at one,
-`npm run audio -- wood`. Nobody talks out loud yet.
+`npm run audio -- wood`. Anything that comes back silent is refused (one did, and nobody noticed for ages). From Chapter Four the fights have their own tune, and again from
+Seven; bosses change from Six. `c.tune('lost')` in a scene means whichever bit of it you're in (`BIT_OF`, in `src/story/cue.ts`).
+
+**Voices:** a word or two, in fights only. `TALK` in `scripts/audio.mjs` has who sounds like what and every line; `speak()` in `src/sound.ts` has how often. PIP's are noises.
+ULTRAGUY hasn't got one. Foes with something to say are in `HELLOS`. VOICES, in OPTIONS, turns them all off. Nobody's listened to these by ear yet: only that they're there, the right length and the right loudness.
 
 **Windows:** `src/ui/look.ts` has the colours, patterns and borders. Shops and paper have their own and don't change. A colour too bright to read
 pale words on is turned down as it's put on, so nobody can lose the menu.

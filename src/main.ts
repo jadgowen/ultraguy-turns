@@ -143,7 +143,9 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
   busy = true;
   document.body.classList.remove('scene');
   field!.free = false; field!.hide(); field!.keep();
-  play(o.tune ?? 'battle');
+  // Later on, they've all got bigger ideas
+  const ch = field!.map.ch;
+  play(foes.some((k) => FOES[k].off) ? 'rare' : o.tune === 'boss' && ch > 5 ? 'boss2' : o.tune ?? (ch > 6 ? 'battle3' : ch > 3 ? 'battle2' : 'battle'));
   noise('encounter', 1, 0.9);
   await over(130, (k) => { stage.flash = Math.sin(k * Math.PI) * 0.8; });
   await over(720, (k) => { stage.swirl = k * k; stage.flash = Math.max(0, k - 0.75) * 4; });

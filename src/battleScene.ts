@@ -8,7 +8,7 @@ import { FRONT, count, gain, type Game } from './game/party';
 import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
-import { hush, noise as sound, play, type Noise } from './sound';
+import { hush, noise as sound, play, speak, warm, type Noise } from './sound';
 import { rumble } from './rumble';
 import { DUETS, SOLOS, type Stagehand } from './duets';
 import { Fx } from './render/fx';
@@ -236,7 +236,11 @@ export class BattleScene {
     const names = [...new Set([...this.b.alive('them')].map((u) => u.name.replace(/ [ABC]$/, '')))];
     await sleep(500);
     this.banner(`${names.join(' and ')} ${this.b.alive('them').length > 1 ? 'want' : 'wants'} a go!`, 1300);
-    await sleep(1100);
+    // (Whoever's got something to say for themselves says it)
+    warm(this.b.units.map((u) => u.key));
+    await sleep(700);
+    const chat = this.b.alive('them').find((u) => FOES[u.key as FoeId].boss || Math.random() < 0.35); if (chat) speak(chat.key, 'hello');
+    await sleep(400);
     if (this.b.alive('them').some((u) => FOES[u.key as FoeId].off)) { noise('perfect', 1.2, 0.7); this.banner('You hardly ever see one of those! It won’t stop long.', 2100); await sleep(1900); }
     await this.talk('start');
     while (!this.b.over) {
@@ -250,7 +254,7 @@ export class BattleScene {
       // Whoever's come on has the go
       if (c.do === 'swap' && c.out === unit.id) { const { who } = c; await this.act(this.b.act(unit, c)); unit = this.b.unit(who); this.up = who; this.goes = 0; this.sync(); c = await this.command(unit); }
       if (unit.side === 'them' && this.b.timed && c.do === 'skill' && SKILLS[c.skill].power) await this.act(await this.incoming(unit, c), true);
-      else { const { done, ...how } = await this.time(unit, c); if (how.well === 3 && helped() !== 'auto') count(this.g, 'spot'); if (c.do === 'wait') count(this.g, 'wait'); if (c.do === 'once') count(this.g, 'once'); await this.act(this.b.act(unit, c, how), done); }
+      else { if (c.do === 'skill' && SKILLS[c.skill].power) speak(unit.key, SKILLS[c.skill].duo || SOLOS[c.skill] ? 'big' : 'go'); const { done, ...how } = await this.time(unit, c); if (how.well === 3 && helped() !== 'auto') count(this.g, 'spot'); if (c.do === 'wait') count(this.g, 'wait'); if (c.do === 'once') count(this.g, 'once'); await this.act(this.b.act(unit, c, how), done); }
       this.up = null; this.goes = 0;
       while (this.b.short && !this.b.fled) await this.act(this.b.bring(await this.pickNext()));
     }
@@ -354,7 +358,7 @@ export class BattleScene {
     };
     const on = (i: number, g: Guard | null) => {
       if (g) this.g.tally[g]++;
-      if (g === 'push') { rumble(0.9, 90, true); noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
+      if (g === 'push') { if (i === lands.length - 1) speak(at[0].u.key, 'push'); rumble(0.9, 90, true); noise('push', 1 + i * 0.12, 1.4); noise('weakHit', 0.9, 0.5); if (many) for (const a of at) { this.pop(a, ['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!'][i] ?? 'AND!', 'weak'); a.s.flash('#ffe080', 0.7); this.fx.ring(this.mid(a), '#ffe080', 1.6, 0.25, false); this.fx.shake = 0.35; } }
       else if (g) { noise('dodge'); hop(i); for (const a of at) this.pop(a, 'DODGED', 'word'); }
       else { noise('deflect', 0.7, 0.35); this.pop(at[0], 'TOO SOON', 'word'); }
     };
@@ -384,7 +388,7 @@ export class BattleScene {
     a.hp = Math.max(0, a.hp - e.n);
     this.pop(a, `${e.n}${e.halved ? '<small>HALVED</small>' : ''}`, 'us');
     noise('hurt', e.dodged ? 1.3 : 1, e.dodged ? 0.4 : 1);
-    if (!e.dodged) { a.pose = 'hurt'; setTimeout(() => { if (a.pose === 'hurt') a.pose = null; }, 150); a.s.flash('#ffffff', 0.8); this.fx.burst(this.mid(a), ['#ffffff', '#ffc0a0'], { n: 10, speed: 4 }); this.fx.shake = Math.max(this.fx.shake, 0.4); }
+    if (!e.dodged) { speak(a.u.key, 'hurt'); a.pose = 'hurt'; setTimeout(() => { if (a.pose === 'hurt') a.pose = null; }, 150); a.s.flash('#ffffff', 0.8); this.fx.burst(this.mid(a), ['#ffffff', '#ffc0a0'], { n: 10, speed: 4 }); this.fx.shake = Math.max(this.fx.shake, 0.4); }
     this.sync();
   }
 
@@ -535,6 +539,7 @@ export class BattleScene {
         a.hp = Math.max(0, a.hp - e.n);
         if (!us && !this.o.show) { this.g.odd = { ...this.g.odd, hit: Math.max(this.g.odd?.hit ?? 0, e.n) }; if (e.n < 10) count(this.g, 'tickle'); }
         if (e.dodged) { this.pop(a, `${e.n}`, 'us'); noise('hurt', 1.3, 0.4); this.sync(); void this.slide(a, a.home, 200); if (events[i + 1]?.t !== 'hit') await sleep(240); continue; }
+        if (us && !this.o.show) speak(a.u.key, 'hurt');
         a.pose = 'hurt'; a.s.flash(e.weak ? '#ffee90' : '#ffffff', 0.8);
         this.pop(a, `${e.n}${e.weak ? '<small>WEAK!</small>' : e.crit ? '<small>GOOD ONE!</small>' : e.halved ? '<small>HALVED</small>' : ''}`, e.crit ? 'crit' : e.weak ? 'weak' : us ? 'us' : '');
         noise(us ? 'hurt' : e.weak ? 'weakHit' : 'rpgHit', 0.95 + Math.random() * 0.1);
@@ -572,7 +577,7 @@ export class BattleScene {
       } else if (e.t === 'back') { this.banner(`${A(e.who).u.name} gets back in the queue`, 900); this.sync(); await sleep(500); }
       else if (e.t === 'down') {
         const a = A(e.who);
-        if (a.u.side === 'us') { noise('die', 1, 0.6); this.sync(); await sleep(350); }
+        if (a.u.side === 'us') { noise('die', 1, 0.6); speak(a.u.key, 'down'); this.sync(); await sleep(350); }
         else { a.gone = true; a.s.set('hurt'); this.sync(); noise(FOES[a.u.key as FoeId].boss ? 'explode' : 'enemyDie'); await this.dissolve(a); }
       } else if (e.t === 'up') { noise('checkpoint'); this.fx.burst(this.mid(A(e.who)), ['#ffffff', '#ffe080'], { up: 3 }); this.sync(); }
       else if (e.t === 'wait') { me = A(e.who); this.banner('WAITS THEIR TURN', 800); noise('powerUp', 1.1, 0.4); this.fx.ring(me.home, '#8ab8ff', 1.7); me.s.flash('#8ab8ff', 0.8); this.sync(); await sleep(480); }
@@ -709,6 +714,9 @@ export class BattleScene {
 
   private async won(): Promise<void> {
     play('won', false); this.g.tally.won++;
+    // One of them's pleased about it
+    const glad = this.b.alive('us').filter((u) => u.key !== 'ultraguy');
+    if (glad.length) setTimeout(() => speak(glad[Math.floor(Math.random() * glad.length)].key, 'win'), 650);
     for (const a of this.actors.values()) if (a.u.side === 'us' && a.u.hp > 0) a.pose = 'win';
     this.party.style.display = 'none';
     this.aim = V(26.6, 0, 13); this.zoomTo = 0.66;
