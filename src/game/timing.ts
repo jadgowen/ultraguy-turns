@@ -54,6 +54,9 @@ export const atGate = (t: number, k = 1): number => { const i = COMING.reduce((b
 /** Nobody who should've been kept out, and nobody who shouldn't. */
 export const admitted = (wrong: number): number => Math.max(0, 3 - wrong);
 
+/** TWO OF YOU: one for you, one for them, and one for the both of you. When, from the start. It's never quite the same twice. */
+export const PAIRS = [[720, 1240, 1980], [720, 1460, 1980], [720, 1140, 1820]] as const;
+
 /** Whose attacks have a knack to them. */
 export const KNACK: readonly HeroId[] = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash', 'stile'];
 /** How much harder it hits. RIVET's is mostly in the GRIP: all three, and one more of it goes. */

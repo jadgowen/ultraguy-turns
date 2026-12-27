@@ -124,3 +124,20 @@ describe('the party', () => {
     });
   });
 });
+
+describe('two of you', () => {
+  const pair = () => { const g = lots(); g.party.length = 4; return new Battle(g, ['mossback'], undefined, rng(3)); };
+  it('says what whoever’s up can do, and with who', () => {
+    const b = pair(), ug = turnOf(b, 'ultraguy');
+    expect(b.duos(ug).map((d) => [d.skill, d.pal.id])).toEqual([['pipshot', 'pip'], ['overtime', 'rivet'], ['cutout', 'cull']]);
+    b.unit('pip').en = 0; expect(b.duos(ug).find((d) => d.skill === 'pipshot')!.ok).toBe(false);
+    b.unit('pip').hp = 0; expect(b.duos(ug).some((d) => d.skill === 'pipshot')).toBe(false);
+  });
+  it('costs both of them, and it’s longer till the other one’s go', () => {
+    const b = pair(), ug = turnOf(b, 'ultraguy'), pip = b.unit('pip'), was = { a: ug.en, b: pip.en, at: pip.at }, { cost } = SKILLS.pipshot;
+    const ev = b.act(ug, { do: 'skill', skill: 'pipshot', at: 'foe0', goes: 0 });
+    expect([ug.en, pip.en]).toEqual([was.a - cost, was.b - cost]); expect(pip.at).toBeGreaterThan(was.at);
+    expect(ev[0]).toMatchObject({ t: 'act', pal: 'pip' }); expect(ev.some((e) => e.t === 'hit')).toBe(true);
+  });
+  it('is worked out as soon as you’re both good enough', () => { const g = newGame(); join(g, 'pip'); expect(gain(g, xpFor(4)).learned).toContainEqual({ who: 'ultraguy', and: 'pip', skill: 'pipshot' }); });
+});

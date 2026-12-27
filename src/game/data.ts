@@ -54,6 +54,9 @@ export interface Skill {
   seals?: boolean;
   /** Foes: spends a turn winding up to this. */
   winds?: string;
+  /** It takes two: who, and how far on you've got to be. It costs both of them, and the other one's next go is half a go later. */
+  duo?: readonly [HeroId, HeroId];
+  lv?: number;
 }
 
 const S = {
@@ -117,6 +120,21 @@ const S = {
   volley: { name: 'EVERYBODY DUCK', text: 'He doesn’t say it. You can tell, though.', aim: 'foes', look: 'charge', cost: 20, by: 'atk', el: 'shot', power: 2.2, weight: 1.4 },
   chorus: { name: 'BIG BWEE', text: 'The next 3 hits on everybody are halved. It’s ever so loud.', aim: 'allies', look: 'barrier', cost: 13, barrier: 3 },
   straighten: { name: 'STRAIGHTEN UP', text: 'I HAVE GONE ROUND ALL YOUR EDGES. YOU LOOK VERY SMART.', aim: 'allies', look: 'rewind', cost: 14, by: 'mag', heal: 2.6 },
+
+  // It takes two. (How each of them looks is in src/duets.ts)
+  pipshot: { name: 'PIP SHOT', text: 'In it goes. It’s been looking forward to this.', aim: 'foe', look: 'charge', cost: 6, by: 'atk', el: 'spark', power: 2.3, weight: 1.1, duo: ['ultraguy', 'pip'], lv: 4 },
+  flasktoast: { name: 'TEA AND TOAST', text: 'She does the tea. It is, briefly, a toaster.', aim: 'allies', look: 'heal', cost: 8, by: 'mag', heal: 2.7, barrier: 1, duo: ['rivet', 'pip'], lv: 7 },
+  overtime: { name: 'THUMP THE BACK OF IT', text: 'His cannon sticks. She knows where to hit it.', aim: 'foes', look: 'charge', cost: 10, by: 'atk', el: 'shot', power: 1.4, weight: 1.15, duo: ['ultraguy', 'rivet'], lv: 8 },
+  cutout: { name: 'ALONG THE DOTTED LINE', text: 'CULL DOES THE DOTS. HE FOLLOWS THEM. MOSTLY.', aim: 'foes', look: 'crop', cost: 11, by: 'atk', el: 'cut', power: 1.4, weight: 1.15, duo: ['ultraguy', 'cull'], lv: 9 },
+  flashbulb: { name: 'SAY BWEE', text: 'A photograph of everybody over there. They all come out badly, and take half as much again for 2 turns.', aim: 'foes', look: 'storm', cost: 11, by: 'mag', el: 'spark', power: 1, expose: 2, duo: ['pip', 'cull'], lv: 11 },
+  measure: { name: 'MEASURE TWICE', text: 'And cut once. She’s very firm about it.', aim: 'foe', look: 'snip', cost: 13, by: 'atk', el: 'cut', power: 2.8, weight: 1.2, duo: ['rivet', 'cull'], lv: 13 },
+  woundup: { name: 'ALL WOUND UP', text: 'She turns the key till it won’t go any further. Then she lets go of him.', aim: 'foe', look: 'toll', cost: 13, by: 'atk', el: 'clang', power: 2.9, weight: 1.2, duo: ['rivet', 'tock'], lv: 15 },
+  anyminute: { name: 'ANY MINUTE NOW', text: 'He fires. It’ll be along. It’s worth the wait.', aim: 'foe', look: 'charge', cost: 17, by: 'atk', el: 'shot', power: 3.3, shove: 1, weight: 1.4, duo: ['ultraguy', 'tock'], lv: 17 },
+  encore: { name: 'ONCE MORE, WITH BWEE', text: 'Everybody back to where they came in. Gets up anybody down.', aim: 'party', look: 'rewind', cost: 18, by: 'mag', heal: 2.9, revive: true, weight: 1.2, duo: ['pip', 'tock'], lv: 20 },
+  express: { name: 'NEXT DAY DELIVERY', text: 'He’s stamped, and he’s posted. It hardly takes any time.', aim: 'foe', look: 'parcel', cost: 17, by: 'atk', el: 'shot', power: 2.9, weight: 0.8, duo: ['ultraguy', 'dash'], lv: 31 },
+  signed: { name: 'DO NOT BEND', text: 'CULL FOLDS IT. DASH stamps it. It goes two places down the queue.', aim: 'foe', look: 'stamp', cost: 17, by: 'atk', el: 'cut', power: 2.6, shove: 2, weight: 1.15, duo: ['cull', 'dash'], lv: 34 },
+  queuehere: { name: 'THIS WAY, PLEASE', text: 'Everybody over there, into a nice straight line. Then the post arrives.', aim: 'foes', look: 'parcel', cost: 18, by: 'atk', el: 'clang', power: 1.7, shove: 1, weight: 1.2, duo: ['dash', 'stile'], lv: 45 },
+  noafteryou: { name: 'NO, AFTER YOU', text: 'It could go on all day. Everybody else gets a GO out of it, and the next hit’s halved.', aim: 'allies', look: 'hurry', cost: 20, gives: 1, barrier: 1, duo: ['ultraguy', 'stile'], lv: 47 },
 
   // What foes do
   bump: { name: 'BUMP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1, back: 650 },
@@ -343,6 +361,8 @@ const S = {
 } satisfies Record<string, Skill>;
 export type SkillId = keyof typeof S;
 export const SKILLS: Record<SkillId, Skill> = S;
+/** Everything it takes two for, soonest first. */
+export const DUOS = (Object.keys(S) as SkillId[]).filter((k) => SKILLS[k].duo).sort((a, b) => SKILLS[a].lv! - SKILLS[b].lv!);
 
 export const HERO_IDS = ['ultraguy', 'pip', 'rivet', 'cull', 'tock', 'dash', 'stile'] as const;
 export type HeroId = (typeof HERO_IDS)[number];

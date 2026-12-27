@@ -1,6 +1,6 @@
 // What you've got on you: the party, the bag, and how far you've got. All plain data, so it saves as it is.
 import { guess } from './atlas';
-import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, TIERS, baseOf, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
+import { DUOS, GEAR, HEROES, SKILLS, ITEM_IDS, SLOT_IDS, TIERS, baseOf, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
 import { recall } from './book';
 
 export type Worn = Partial<Record<HeroId, Partial<Record<Slot, GearId>>>>;
@@ -74,6 +74,9 @@ export function stats(id: HeroId, lv: number, on: Worn = {}): Stats {
 }
 export const skillsOf = (id: HeroId, lv: number): SkillId[] => HEROES[id].learns.filter(([at]) => at <= lv).map(([, s]) => s);
 
+/** What these can do between them, two at a time. */
+export const duosOf = (who: readonly HeroId[], lv: number): SkillId[] => DUOS.filter((s) => SKILLS[s].lv! <= lv && SKILLS[s].duo!.every((id) => who.includes(id)));
+
 export function join(g: Game, id: HeroId): void {
   if (g.party.some((m) => m.id === id)) return;
   // Anything you've been keeping for them
@@ -119,16 +122,17 @@ export function rest(g: Game): void {
   for (const m of g.party) { const s = stats(m.id, level(g), g.on); m.hp = s.hp; m.en = s.en; }
 }
 /** Adds it up, and says who learned what. Levelling up mends you by what you gained. */
-export function gain(g: Game, xp: number): { from: number; to: number; learned: { who: HeroId; skill: SkillId }[] } {
+export function gain(g: Game, xp: number): { from: number; to: number; learned: { who: HeroId; and?: HeroId; skill: SkillId }[] } {
   const from = level(g);
   g.xp += xp;
-  const to = level(g), learned: { who: HeroId; skill: SkillId }[] = [];
+  const to = level(g), learned: { who: HeroId; and?: HeroId; skill: SkillId }[] = [];
   if (to > from) for (const m of g.party) {
     const a = stats(m.id, from, g.on), b = stats(m.id, to, g.on);
     m.hp = Math.min(b.hp, m.hp + b.hp - a.hp);
     m.en = Math.min(b.en, m.en + b.en - a.en);
     for (const [at, skill] of HEROES[m.id].learns) if (at > from && at <= to) learned.push({ who: m.id, skill });
   }
+  if (to > from) for (const skill of duosOf(g.party.map((m) => m.id), to)) if (SKILLS[skill].lv! > from) { const [who, and] = SKILLS[skill].duo!; learned.push({ who, and, skill }); }
   return { from, to, learned };
 }
 

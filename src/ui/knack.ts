@@ -1,6 +1,6 @@
 // The bits of a fight you do with your hands. It's always the same picture: a ring closes on another ring, and that's when.
 // How close is close enough is in src/game/timing.ts; this is the rings, and the listening.
-import { BLOWS, COMES, COMING, FLAP, HANGS, HOLD, LINES, PASSES, REST, TUNES, admitted, answer, atGate, echoed, grace, held, lined, posted, struck, swing, type Guard } from '../game/timing';
+import { BLOWS, COMES, COMING, FLAP, HANGS, HOLD, LINES, PAIRS, PASSES, REST, TUNES, admitted, answer, atGate, echoed, grace, held, lined, posted, struck, swing, type Guard } from '../game/timing';
 import { tapped, touch } from '../input';
 import { el, sleep } from './ui';
 
@@ -31,8 +31,8 @@ export function drawRings(now = performance.now()): void {
 }
 class Rings {
   private readonly all: Ring[];
-  constructor(spots: readonly Spot[], at: number, ms: number, private word = '') {
-    this.all = spots.map((spot, i) => { const e = el('ring', `<i></i><b></b>${i === 0 && word ? `<span>${word}</span>` : ''}`), r = { e, o: e.querySelector<HTMLElement>('b')!, spot, at, ms, still: false }; rings.add(r); return r; });
+  constructor(spots: readonly Spot[], at: number, ms: number, private word = '', colour = '') {
+    this.all = spots.map((spot, i) => { const e = el('ring', `<i></i><b></b>${i === 0 && word ? `<span>${word}</span>` : ''}`), r = { e, o: e.querySelector<HTMLElement>('b')!, spot, at, ms, still: false }; if (colour) e.style.setProperty('--of', colour); rings.add(r); return r; });
     drawRings();
   }
   run(at: number, ms: number, word = this.word): void { for (const r of this.all) { r.at = at; r.ms = ms; const s = r.e.querySelector('span'); if (s) s.textContent = word; } }
@@ -94,6 +94,19 @@ export async function blows(spots: readonly Spot[], slack: number, on: (i: numbe
   });
   for (let b = 0; b < T.length; b++) { while (i === b && struck(Math.max(0, performance.now() - T[b]), k)) await sleep(8); if (i === b) next(false); }
   off();
+  return n;
+}
+/** TWO OF YOU: a ring round one of you, a ring round the other, and a ring round whoever's getting it. `on` hears each one. */
+export async function both(spots: readonly (readonly Spot[])[], colours: readonly string[], slack: number, on: (i: number, hit: boolean) => void): Promise<number> {
+  const k = ease() * slack, t0 = performance.now(), T = PAIRS[Math.floor(Math.random() * PAIRS.length)].map((t) => t0 + t), rs: Rings[] = [];
+  let i = 0, n = 0;
+  const show = (b: number) => { rs[b] = new Rings(spots[b], T[b], b ? 640 : 720, ['', '', 'TOGETHER'][b], colours[b]); };
+  show(0);
+  const later = [1, 2].map((b) => setTimeout(() => show(b), T[b] - 640 - t0));
+  const next = (hit: boolean) => { if (hit) n++; rs[i]?.end(hit ? 'great' : 'bad'); on(i, hit); i++; };
+  const off = tapped((up) => { if (up || i > 2) return; const d = performance.now() - T[i]; if (struck(d, k)) next(true); else if (d < 0 && d > -260) next(false); });
+  for (let b = 0; b < 3; b++) { while (i === b && (performance.now() < T[b] || struck(performance.now() - T[b], k))) await sleep(8); if (i === b) next(false); }
+  off(); later.forEach(clearTimeout);
   return n;
 }
 /** PIP's: it goes bwee, bwee, bwee, and you say it back. `say` hears each, and whose it was. */

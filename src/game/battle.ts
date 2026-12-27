@@ -13,12 +13,15 @@
 // FOUR AT A TIME. The first four of you are in it, and anybody else is on the `bench`. Whoever's up can SWAP: somebody comes off the
 // bench in their place, and has that go instead. ULTRAGUY doesn't: he isn't in the queue to begin with.
 //
+// TWO OF YOU. Some things take two (`duo`, in data.ts). Whoever's up has the go, it costs both of them EN, and the other one's next go is
+// half a go later than it would've been.
+//
 // TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
 import { tough } from './tough';
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { meet } from './book';
-import { FRONT, join, level, skillsOf, stats, type Game } from './party';
+import { FRONT, duosOf, join, level, skillsOf, stats, type Game } from './party';
 import { harder, type Guard, type Timing } from './timing';
 
 export interface Unit {
@@ -55,7 +58,7 @@ export interface Unit {
 }
 
 export type Event =
-  | { t: 'act'; who: string; skill: SkillId; at: string[]; goes: number }
+  | { t: 'act'; who: string; skill: SkillId; at: string[]; goes: number; /** And who's in it with them. */ pal?: string }
   | { t: 'item'; who: string; item: ItemId; at: string[] }
   | { t: 'wait'; who: string }
   | { t: 'hit'; who: string; n: number; weak: boolean; crit: boolean; el?: El; halved: boolean; dodged?: boolean }
@@ -86,6 +89,8 @@ export type Command = { do: 'skill'; skill: SkillId; at: string; goes: number } 
 
 export const MAX_GOES = 3;
 const SHOVE = 0.35;
+/** What it costs whoever's helping. */
+const HALF = 0.5;
 /** How far back somebody big can be shoved between one go and the next, as a share of a go. Or it'd never get one. */
 const BUDGE = 0.7;
 export const delay = (u: Unit, weight = 1): number => (1000 / u.spd) * u.pace * weight;
@@ -143,6 +148,11 @@ export class Battle {
   get short(): boolean { return this.ready.length > 0 && this.units.filter((u) => u.side === 'us').length < FRONT; }
   /** Whoever's on the bench, and fit to come on. */
   get ready(): Unit[] { return this.bench.filter((u) => u.hp > 0); }
+  /** What whoever's up could do with somebody else, and who with. (They've both got to be up, and have the EN) */
+  duos(u: Unit): { skill: SkillId; pal: Unit; ok: boolean }[] {
+    return duosOf(this.alive('us').map((x) => x.key as HeroId), level(this.g)).filter((s) => SKILLS[s].duo!.includes(u.key as HeroId)).map((skill) => { const pal = this.pal(u, skill)!, { cost } = SKILLS[skill]; return { skill, pal, ok: u.en >= cost && pal.en >= cost }; });
+  }
+  private pal(u: Unit, id: SkillId): Unit | undefined { const other = SKILLS[id].duo?.find((x) => x !== u.key); return other && this.units.find((x) => x.side === 'us' && x.key === other); }
   /** Who could go off, while it's their go: them, or anybody who's down. */
   outs(u: Unit): Unit[] { return u.side === 'us' && this.ready.length ? this.units.filter((x) => x.side === 'us' && x.key !== 'ultraguy' && (x.hp <= 0 || (x === u && this.fresh !== u.id))) : []; }
   /** Into the gap. */
@@ -212,6 +222,8 @@ export class Battle {
       const weak = s.el && t.known.includes(s.el) && !t.lost ? Math.min(hits, t.grip) : 0;
       return { id: t.id, by: this.far(t, weak * SHOVE + (s.shove ?? 0) * SHOVE) + (weak && weak >= t.grip ? 0.8 : 0) };
     }) : [];
+    const pal = this.pal(u, id);
+    if (pal) shoved.push({ id: pal.id, by: HALF });
     return { who: u.id, weight: s.weight ?? 1, shoved, hurried: s.hurry ? at : undefined };
   }
 
@@ -279,7 +291,9 @@ export class Battle {
       u.en -= u.side === 'us' ? s.cost : 0;
       u.goes -= goes;
       weight = s.weight ?? 1;
-      ev.push({ t: 'act', who: u.id, skill: c.skill, at: at.map((t) => t.id), goes });
+      const pal = this.pal(u, c.skill);
+      if (pal) { pal.en -= s.cost; pal.at += delay(pal, HALF); }
+      ev.push({ t: 'act', who: u.id, skill: c.skill, at: at.map((t) => t.id), goes, ...(pal && { pal: pal.id }) });
       if (u.side === 'them' && s.power) {
         hit = at;
         for (blows = 0; blows < 1 + (s.beats?.length ?? 0) && at.some((t) => t.hp > 0); blows++) {
@@ -331,7 +345,9 @@ export class Battle {
   }
 
   private use(u: Unit, id: SkillId, at: Unit[], goes: number, ev: Event[]): void {
-    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6, well = this.well, knack = harder(u.key, well), us = u.side === 'us';
+    const s = SKILLS[id], hits = id === u.fight ? 1 + goes : 1, more = id === u.fight ? 1 : 1 + goes * 0.6, well = this.well, pal = this.pal(u, id), knack = harder(pal ? 'both' : u.key, well), us = u.side === 'us';
+    // Two of you: it's as good as the pair of you are, whatever each of you's good at
+    const best = (x: Unit) => Math.max(x.atk, x.mag), hard = pal ? (best(u) + best(pal)) / 2 : s.by === 'mag' ? u.mag : u.atk, kind = pal ? hard : u.mag;
     if (s.turret) {
       u.turrets = Math.min(3, u.turrets + s.turret + goes);
       ev.push({ t: 'status', who: u.id, what: 'turret' });
@@ -341,14 +357,14 @@ export class Battle {
       if (s.seals) this.seal(t, ev);
       if (s.scan) for (const w of t.weak) this.learn(t, w);
       if (s.scan) ev.push({ t: 'status', who: t.id, what: 'scan' });
-      for (let i = 0; i < hits && us && s.power && t.hp > 0; i++) this.hurt(u, t, s.by === 'mag' ? u.mag : u.atk, s.power * more * knack, s.el, ev);
-      if (u.key === 'rivet' && well >= 3 && s.power && t.hp > 0 && t.side === 'them' && !t.lost) this.loosen(t, ev);
+      for (let i = 0; i < hits && us && s.power && t.hp > 0; i++) this.hurt(u, t, hard, s.power * more * knack, s.el, ev);
+      if ((pal || u.key === 'rivet') && well >= 3 && s.power && t.hp > 0 && t.side === 'them' && !t.lost) this.loosen(t, ev);
       // CULL's got it dead in the middle, so everybody can see it. TOCK's made it as late as he is
-      if (u.key === 'cull' && well >= 3 && s.power && t.hp > 0) { t.exposed = Math.max(t.exposed, 1); ev.push({ t: 'status', who: t.id, what: 'exposed' }); }
-      if (u.key === 'tock' && well >= 3 && s.power && !s.shove && t.hp > 0 && !t.lost) { if (this.back(t, SHOVE * 0.3)) ev.push({ t: 'shove', who: t.id }); }
+      if (!pal && u.key === 'cull' && well >= 3 && s.power && t.hp > 0) { t.exposed = Math.max(t.exposed, 1); ev.push({ t: 'status', who: t.id, what: 'exposed' }); }
+      if (!pal && u.key === 'tock' && well >= 3 && s.power && !s.shove && t.hp > 0 && !t.lost) { if (this.back(t, SHOVE * 0.3)) ev.push({ t: 'shove', who: t.id }); }
       if (s.shove && us && t.hp > 0 && !t.lost) { this.back(t, SHOVE * s.shove); ev.push({ t: 'shove', who: t.id }); }
-      if (s.revive && t.hp <= 0) this.raise(t, Math.round(u.mag * (s.heal ?? 2) * more), ev);
-      else if (s.heal) this.mend(t, Math.round(u.mag * s.heal * more * (0.95 + this.rnd() * 0.1)), ev);
+      if (s.revive && t.hp <= 0) this.raise(t, Math.round(kind * (s.heal ?? 2) * more * (pal ? knack : 1)), ev);
+      else if (s.heal) this.mend(t, Math.round(kind * s.heal * more * (pal ? knack : 1) * (0.95 + this.rnd() * 0.1)), ev);
       if (s.barrier) { t.barrier = Math.max(t.barrier, s.barrier + goes); ev.push({ t: 'status', who: t.id, what: 'barrier' }); }
       if (s.expose) { t.exposed = Math.max(t.exposed, s.expose + goes); ev.push({ t: 'status', who: t.id, what: 'exposed' }); }
       if (s.gives) { t.goes = Math.min(MAX_GOES, t.goes + s.gives); ev.push({ t: 'status', who: t.id, what: 'go' }); }

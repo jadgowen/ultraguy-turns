@@ -5,7 +5,7 @@ import type { Sheet } from './art/pix';
 import { dummy } from './art/foes';
 import { BattleScene } from './battleScene';
 import { getMap } from './game/maps';
-import type { HeroId, SkillId } from './game/data';
+import { SKILLS, type HeroId, type SkillId } from './game/data';
 import type { Game } from './game/party';
 import { GRADES, type Stage } from './render/stage';
 
@@ -14,6 +14,7 @@ export class Rehearsal {
   private readonly to = document.createElement('canvas');
   private readonly scene: BattleScene;
   private who: HeroId;
+  private pal?: HeroId;
   private what: SkillId | null | undefined;
   constructor(private readonly g: Game, where: string, art: (id: string) => Sheet, private readonly stage: Stage) {
     this.el.className = 'rehearsal'; this.el.append(this.to);
@@ -23,12 +24,13 @@ export class Rehearsal {
     stage.grade(GRADES[getMap(`arena_${where}`).mood]); stage.still = 0;
   }
   /** Nothing that happens in here happened. Whoever it is, and a couple of the others to try it on. */
-  private pretend(id: HeroId): Game { const g = structuredClone(this.g); return { ...g, flags: {}, party: [...g.party.filter((m) => m.id === id), ...g.party.filter((m) => m.id !== id).slice(0, 2)] }; }
+  private pretend(id: HeroId, pal?: HeroId): Game { const g = structuredClone(this.g); return { ...g, flags: {}, party: [...g.party.filter((m) => m.id === id), ...g.party.filter((m) => m.id !== id).sort((a, b) => +(b.id === pal) - +(a.id === pal)).slice(0, 2)] }; }
   /** Nothing: they just stand there. */
   show(who: HeroId, what: SkillId | null): void {
     if (who === this.who && what === this.what) return;
-    if (who !== this.who) this.scene.recast(this.pretend(who));
-    this.who = who; this.what = what;
+    const pal = what ? SKILLS[what].duo?.find((x) => x !== who) : undefined;
+    if (who !== this.who || pal !== this.pal) this.scene.recast(this.pretend(who, pal));
+    this.who = who; this.what = what; this.pal = pal;
     void this.scene.rehearse(what);
   }
   get on(): boolean { return this.el.isConnected; }

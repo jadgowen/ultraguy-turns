@@ -10,10 +10,11 @@ import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
 import { hush, noise as sound, play, type Noise } from './sound';
 import { rumble } from './rumble';
+import { DUETS, SOLOS, type Stagehand } from './duets';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
-import { blows, clearRings, drawRings, frame, guard, helped, hold, late, line, post, tune } from './ui/knack';
+import { blows, both, clearRings, drawRings, frame, guard, helped, hold, late, line, post, tune } from './ui/knack';
 import { anyKey, choose, el, face, say, sleep as nap, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
@@ -30,6 +31,8 @@ interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: numbe
 const teach = (what: string): readonly Line[] => {
   const thumb = by() === 'touch', press = thumb ? 'Tap anywhere' : `Press ${KEY.ok}`;
   return ({
+    duo: [['', 'Two of you can do something together now. It’s under TOGETHER, and there’s different ones for different pairs of you.'], ['', 'It costs both of you EN, and whoever’s helping has to wait a bit longer for their next go.']],
+    both: [['', 'One ring round you. One ring round whoever’s helping. Then one more, for the pair of you.'], ['', `${press} each time one shuts. Get all three, and it knocks off one more bit of GRIP.`]],
     swap: [['', 'There’s more than four of you now, and four’s as many as get to go at once. Whoever’s left over is sat out, ready.'], ['', 'SWAP brings one of them on, and they have the go instead. It doesn’t cost anything. ULTRAGUY can’t: he’s always in it.'], ['', '(LINE-UP, in the menu, is who starts.)']],
     dot: [['', 'There’s a full stop hanging over somebody. Next time it goes, that’s them finished.'], ['', 'SWAP them off before it does, and it’ll land on nobody. Or make it LOSE ITS PLACE, and it’ll have to start again.']],
     guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
@@ -56,6 +59,9 @@ export class BattleScene {
   private aim = MID.clone();
   private zoom = 1;
   private zoomTo = 1;
+  /** Round to one side, and leaning over. Only for the big ones. */
+  private brisk = 5;
+  private round = [0, 0]; private roundTo = [0, 0];
   private t = 0;
   private goes = 0;
   private now: SkillId | null = null;
@@ -105,7 +111,8 @@ export class BattleScene {
       for (const u of this.b.units) Object.assign(u, { hp: u.side === 'us' && s && s.heal ? Math.ceil(u.maxHp * 0.4) : u.maxHp, en: u.maxEn, grip: u.maxGrip, goes: 0, barrier: 0, exposed: 0, turrets: 0, budged: 0, known: [], lost: false, waiting: false });
       if (s && (s.aim === 'fallen' || s.aim === 'party') && pal !== me) pal.hp = 0;
       for (const a of this.actors.values()) { Object.assign(a, { hp: a.u.hp, en: a.u.en, pose: null, wind: 0, lift: 0 }); a.s.pos.copy(a.home); a.s.mesh.scale.x = Math.abs(a.s.mesh.scale.x); }
-      this.aim = MID.clone(); this.zoomTo = 1;
+      for (const a of this.actors.values()) a.s.root.visible = true;
+      this.aim = MID.clone(); this.zoomTo = 1; this.roundTo = [0, 0];
     };
     set();
     if (!id || !s) return;
@@ -201,11 +208,13 @@ export class BattleScene {
       if (f.w > 0 && !this.pointing.includes(u.id)) f.w = Math.max(0, f.w - dt * 4.5); else if (this.pointing.includes(u.id)) a.s.flash('#ffffff', 0.14 + 0.12 * Math.sin(this.t * 9));
     }
     this.fx.update(dt);
-    const e = 1 - Math.exp(-dt * 5), sh = this.fx.shake * this.fx.shake * 0.9;
-    this.look.lerp(this.aim, e); this.zoom += (this.zoomTo - this.zoom) * e;
+    const e = 1 - Math.exp(-dt * this.brisk), sh = this.fx.shake * this.fx.shake * 0.9;
+    this.look.lerp(this.aim, e); this.zoom += (this.zoomTo - this.zoom) * e; this.round = this.round.map((r, i) => r + (this.roundTo[i] - r) * e);
     const d = DIST * this.zoom * Math.max(1, Math.min(1.7, 1.6 / this.cam.aspect)), jx = (Math.random() - 0.5) * sh, jy = (Math.random() - 0.5) * sh, drift = Math.sin(this.t * 0.25) * 0.35;
-    this.cam.position.set(this.look.x + drift + jx, this.look.y + Math.sin(PITCH) * d + jy, this.look.z + Math.cos(PITCH) * d);
+    const [yaw, roll] = this.round, out = Math.cos(PITCH) * d;
+    this.cam.position.set(this.look.x + drift + jx + Math.sin(yaw) * out, this.look.y + Math.sin(PITCH) * d + jy, this.look.z + Math.cos(yaw) * out);
     this.cam.lookAt(this.look.x + jx, this.look.y + jy, this.look.z);
+    if (roll) this.cam.rotateZ(roll);
     this.cam.updateMatrixWorld();
     this.world.update(dt, V(22, 0, 12), this.cam);
     drawRings();
@@ -258,20 +267,27 @@ export class BattleScene {
   }
   /** Whatever your hands have to do with it, before it happens. `done`: it's been acted out already, all but the hitting. */
   private async time(u: Unit, c: Command): Promise<Timing & { done?: boolean }> {
-    if (!this.b.timed || u.side === 'them' || c.do !== 'skill' || !SKILLS[c.skill].power) return {};
+    if (!this.b.timed || u.side === 'them' || c.do !== 'skill' || (!SKILLS[c.skill].power && !SKILLS[c.skill].duo)) return {};
     const s = SKILLS[c.skill], me = this.actors.get(u.id)!, at = this.b.targets(u, s.aim, c.at).map((t) => this.actors.get(t.id)!), auto = helped() === 'auto';
     if (!at.length || !KNACK.includes(u.key as HeroId)) return {};
     if (auto) return { well: 2 };
-    const slack = await this.teach(u.key), spots = at.map((a) => () => this.screen(this.mid(a)));
+    const duo = s.duo && this.b.duos(u).find((x) => x.skill === c.skill), slack = await this.teach(duo ? 'both' : u.key), spots = at.map((a) => () => this.screen(this.mid(a)));
     this.aim = MID.clone().lerp(at[0].home, 0.12); this.zoomTo = 0.93;
     let well = 0, done = false;
-    if (u.key === 'ultraguy') {
+    if (duo) {
+      const pal = this.actors.get(duo.pal.id)!, two = [me, pal], gold = '#ffe080', c2 = two.map((a) => HEROES[a.u.key as HeroId].colour);
+      this.aim = MID.clone(); this.zoomTo = 0.97;
+      well = await both([...two.map((a) => [() => this.screen(this.mid(a))]), s.aim.startsWith('foe') ? spots : two.map((a) => () => this.screen(this.mid(a)))], [...c2, gold], slack, (i, hit) => {
+        for (const [k, a] of two.entries()) if (i === 2 || i === k) { a.pose = i === 2 ? 'win' : 'cast'; if (hit) { this.fx.ring(a.home, i === 2 ? gold : c2[k], 1.8 + (i === 2 ? 1 : 0)); this.fx.burst(this.mid(a), [c2[k], '#ffffff'], { n: 14, speed: 4 }); a.s.flash(c2[k], 0.6); } }
+        noise(hit ? 'select' : 'deflect', hit ? 0.9 + i * 0.25 : 0.7, 0.7);
+      });
+    } else if (u.key === 'ultraguy') {
       let on = false;
       const hum = async () => { for (let i = 0; on; i++) { const m = this.muzzle(me), o = V((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 0); this.fx.bit(m.clone().add(o), o.clone().multiplyScalar(-3.4), i % 2 ? '#ffd27a' : '#ffffff', { life: 0.3, drag: 0 }); if (i % 5 === 0) this.fx.flash(m, '#ffc060', Math.min(60, 10 + i * 2)); await sleep(24); } };
       well = await hold(spots, slack, () => { on = true; me.pose = 'attack'; noise('powerUp', 0.9, 0.6); void hum(); });
       on = false;
     } else if (u.key === 'rivet') {
-      done = s.look === 'spanner';
+      done = s.look === 'spanner' && !SOLOS[c.skill];
       if (done) { const p = at[0].home.clone(); p.x += 1.1 + (at[0].s.mesh.scale.x + me.s.mesh.scale.x) * 0.16; p.z += 0.2; me.pose = 'attack'; noise('whoosh', 1.1, 0.5); await this.slide(me, p, 220, 0.4); }
       well = await blows(spots, slack, (i, hit) => {
         me.pose = 'attack'; setTimeout(() => { if (me.pose === 'attack' && i < 2) me.pose = null; }, 130);
@@ -393,18 +409,22 @@ export class BattleScene {
     const done = (c: Command) => { w.remove(); this.pointing = []; a.s.pos.x = a.home.x; return c; };
     const preview = (id: SkillId, at: string, text: string) => { showing = () => { hint.textContent = text; this.sync(this.b.plan(u, id, at, this.goes)); }; showing(); };
     let top = 0;
-    const outs = this.b.outs(u);
+    const outs = this.b.outs(u), duos = this.b.duos(u);
+    if (duos.length && helped() !== 'auto') { w.style.visibility = 'hidden'; await this.teach('duo'); w.style.visibility = ''; }
     for (;;) {
       this.pointing = [];
       const foe = this.b.alive('them')[0].id;
       const all = this.g.once >= 100 && this.b.alive('us').length > 1;
-      const pick = await choose(body, [{ text: 'FIGHT' }, { text: 'SKILL' }, { text: 'WAIT' }, { text: 'ITEM', no: !ITEM_IDS.some((i) => this.g.bag[i] > 0) }, all ? { text: this.b.alive('us').length > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE', cls: 'once-go' } : { text: 'RUN' }, ...(this.b.bench.length ? [{ text: 'SWAP', no: !outs.length }] : [])], {
-        at: top, back: false, other, moved: (i) => {
+      const list: (Option & { n: number })[] = [{ n: 0, text: 'FIGHT' }, { n: 1, text: 'SKILL' }, ...(duos.length ? [{ n: 6, text: 'TOGETHER', no: !duos.some((d) => d.ok), cls: 'duo' }] : []), { n: 2, text: 'WAIT' }, { n: 3, text: 'ITEM', no: !ITEM_IDS.some((i) => this.g.bag[i] > 0) }, all ? { n: 4, text: this.b.alive('us').length > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE', cls: 'once-go' } : { n: 4, text: 'RUN' }, ...(this.b.bench.length ? [{ n: 5, text: 'SWAP', no: !outs.length }] : [])];
+      const at_ = await choose(body, list, {
+        at: top, back: false, other, moved: (k) => {
+          const i = list[k].n;
           if (i === 0) preview(u.fight, foe, `${SKILLS[u.fight].text}${u.goes ? ' Each GO is another hit.' : ''}`);
-          else { showing = () => { hint.textContent = ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.', outs.length ? 'Somebody off the bench has this go instead.' : u.key === 'ultraguy' ? 'Not him. He’s always in it.' : 'They’ve only just come on.'][i]; this.sync(i === 1 || i === 5 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
+          else { showing = () => { hint.textContent = ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.', outs.length ? 'Somebody off the bench has this go instead.' : u.key === 'ultraguy' ? 'Not him. He’s always in it.' : 'They’ve only just come on.', duos.some((d) => d.ok) ? 'Two of you, and one go between you.' : 'One or other of you hasn’t the EN for it.'][i]; this.sync(i === 1 || i > 4 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
         },
       });
-      top = pick;
+      const pick = list[at_].n;
+      top = at_;
       if (pick === 2) return done({ do: 'wait' });
       if (pick === 4) return done(all ? { do: 'once', at: foe } : { do: 'run' });
       if (pick === 5) {
@@ -420,6 +440,11 @@ export class BattleScene {
         const i = await choose(body, u.skills.map((s): Option => ({ text: SKILLS[s].name, side: `${SKILLS[s].el ? ICON[SKILLS[s].el!] + ' ' : ''}${SKILLS[s].cost}`, no: u.en < SKILLS[s].cost })), { other, moved: (n) => preview(u.skills[n], SKILLS[u.skills[n]].aim.startsWith('foe') ? foe : u.id, SKILLS[u.skills[n]].text) });
         if (i < 0) continue;
         id = u.skills[i];
+      } else if (pick === 6) {
+        const i = await choose(body, duos.map((d): Option => ({ text: SKILLS[d.skill].name, side: `${SKILLS[d.skill].el ? ICON[SKILLS[d.skill].el!] + ' ' : ''}${SKILLS[d.skill].cost}`, no: !d.ok })), { other, moved: (n) => { const { skill, pal } = duos[n]; this.pointing = [pal.id]; preview(skill, SKILLS[skill].aim.startsWith('foe') ? foe : u.id, `With ${pal.name}. ${SKILLS[skill].text}`); } });
+        this.pointing = [];
+        if (i < 0) continue;
+        id = duos[i].skill;
       } else if (pick === 3) {
         const have = ITEM_IDS.filter((x) => this.g.bag[x] > 0), i = await choose(body, have.map((x) => ({ text: ITEMS[x].name, side: `×${this.g.bag[x]}` })), { moved: (n) => { showing = () => { hint.textContent = ITEMS[have[n]].text; }; showing(); } });
         if (i < 0) continue;
@@ -478,7 +503,20 @@ export class BattleScene {
         const at = e.at.map(A);
         this.aim = MID.clone().lerp(at[0]?.home ?? me.home, 0.1); this.zoomTo = s.aim === 'foes' || s.aim === 'allies' || s.aim === 'party' ? 1 : 0.93;
         if (e.goes) { me.s.flash('#ffd86a', 0.9); this.fx.ring(me.home, '#ffc040', 2.4); noise('powerUp', 1.2, 0.5); await sleep(260); }
-        await this.perform(s.look, me, at);
+        const bit = e.pal ? DUETS[e.skill] : SOLOS[e.skill];
+        if (bit) {
+          const pal = e.pal ? A(e.pal) : me;
+          pal.en = pal.u.en; this.sync();
+          this.bars(true);
+          const h = this.hand();
+          // In close first. (Whoever they are, they've got a look on their face)
+          h.shot(me.home.clone().lerp(pal.home, 0.5), pal === me ? 0.52 : 0.62, 0.34, pal === me ? 0.04 : 0);
+          for (const a of new Set([me, pal])) { a.pose = 'cast'; a.s.flash(HEROES[a.u.key as HeroId].colour, 0.7); this.fx.ring(a.home, HEROES[a.u.key as HeroId].colour, 2.2, 0.6); }
+          noise('powerUp', pal === me ? 0.75 : 1.1, 0.6);
+          await sleep(pal === me ? 620 : 420);
+          await bit(h, me, pal, at.length ? at : [me]);
+          for (const a of [me, pal]) a.s.root.visible = true;
+        } else await this.perform(s.look, me, at);
       } else if (e.t === 'hit') {
         const a = A(e.who), us = a.u.side === 'us';
         // Another go at it: do it again, quicker
@@ -554,10 +592,17 @@ export class BattleScene {
       else if (e.t === 'fled') { this.banner(e.ok ? 'Legged it!' : 'They’re not having it!', 900); if (e.ok) { noise('whoosh'); await Promise.all([...this.actors.values()].filter((a) => a.u.side === 'us').map((a) => this.slide(a, a.home.clone().add(V(8, 0, 0)), 600))); } else await sleep(700); }
     }
     for (const a of this.actors.values()) { if (!a.gone) { a.pose = null; if (!this.b.fled) a.s.pos.copy(a.home); } a.hp = a.u.hp; a.en = a.u.en; }
-    this.aim = MID.clone(); this.zoomTo = 1;
+    this.aim = MID.clone(); this.zoomTo = 1; this.roundTo = [0, 0]; this.brisk = 5; this.bars(false);
     this.sync();
     await sleep(170);
   }
+  /** What src/duets.ts gets to play with. */
+  private hand(): Stagehand {
+    return { fx: this.fx, sleep, noise, slide: (a, to, ms, hop) => this.slide(a as Actor, to, ms, hop), mid: (a) => this.mid(a as Actor), muzzle: (a) => this.muzzle(a as Actor),
+      shot: (at, zoom = 1, yaw = 0, roll = 0) => { const z = at ? zoom * (zoom < 0.8 ? 0.74 : 0.92) : zoom; this.aim = at ? MID.clone().lerp(at, 0.9).setY(0.1 + (1 - z) * 2.1) : MID.clone(); this.zoomTo = z; this.roundTo = [yaw, roll]; this.brisk = 9; } };
+  }
+  /** Black along the top and the bottom, and everything else out of the way: it's one of the big ones. */
+  private bars(on: boolean): void { if (!this.o.show) document.body.classList.toggle('big', on); }
   /** Everybody, all at the same time. */
   private async together(us: Actor[], them: Actor[]): Promise<void> {
     const { fx } = this;
@@ -653,9 +698,9 @@ export class BattleScene {
     if (up.to > up.from) {
       noise('clear');
       for (const a of this.actors.values()) if (a.u.side === 'us') this.fx.burst(this.mid(a), ['#ffe080', '#ffffff'], { n: 24, up: 3, speed: 2, g: -1 });
-      const l = el('win spoils', `<b>LEVEL ${up.to}!</b><div>Everybody’s a bit better at it.</div>${up.learned.map((x) => `<div>${HEROES[x.who].name} learned <span style="color:#ffd86a">${SKILLS[x.skill].name}</span></div>`).join('')}`);
+      const l = el('win spoils', `<b>LEVEL ${up.to}!</b><div>Everybody’s a bit better at it.</div>${up.learned.map((x) => `<div>${HEROES[x.who].name}${x.and ? ` and ${HEROES[x.and].name} worked out` : ' learned'} <span style="color:#ffd86a">${SKILLS[x.skill].name}</span></div>`).join('')}`);
       await sleep(250); await anyKey(); l.remove();
     }
   }
-  dispose(): void { clearRings(); for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
+  dispose(): void { clearRings(); document.body.classList.remove('big'); for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
 }

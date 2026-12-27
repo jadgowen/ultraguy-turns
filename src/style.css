@@ -94,6 +94,7 @@ kbd:empty { display: none; } kbd svg { width: .8em; height: .8em; fill: none; st
 /* Timing: a ring that closes on another ring */
 .ring { width: 3.4em; height: 3.4em; margin: -1.7em 0 0 -1.7em; pointer-events: none; z-index: 4; } .ring i, .ring b { position: absolute; inset: 0; border-radius: 50%; box-sizing: border-box; }
 .ring i { border: .16em solid #fff; background: #ffffff1c; box-shadow: 0 0 0 .1em #180c28cc, inset 0 0 0 .1em #180c28cc; } .ring b { border: .2em solid #ffb040; box-shadow: 0 0 .5em #ff8a20; }
+.ring[style*='--of'] b { border-color: var(--of); box-shadow: 0 0 .6em var(--of); }
 .ring.now b { border-color: #fff6a0; box-shadow: 0 0 .9em #ffe860; } .ring span { position: absolute; left: 50%; top: calc(100% + .25em); transform: translateX(-50%); font-size: 1.15em; color: #ffe9a0; -webkit-text-stroke: .16em #180c28; paint-order: stroke fill; white-space: nowrap; }
 .ring.great, .ring.good, .ring.bad { transition: transform .3s, opacity .3s; opacity: 0; } .ring.great { transform: scale(1.8); } .ring.great i { background: #ffe860cc; } .ring.good { transform: scale(1.35); } .ring.good i { background: #8ad0ff99; } .ring.bad { transform: scale(.7); } .ring.bad b { border-color: #8a8a9a; box-shadow: none; }
 .crop { width: 4.6em; height: 4.6em; margin: -2.3em 0 0 -2.3em; pointer-events: none; z-index: 4; } .crop i, .crop b { position: absolute; inset: 0; box-sizing: border-box; background: linear-gradient(currentColor 0 0) 0 0/1.2em .22em, linear-gradient(currentColor 0 0) 0 0/.22em 1.2em, linear-gradient(currentColor 0 0) 100% 0/1.2em .22em, linear-gradient(currentColor 0 0) 100% 0/.22em 1.2em, linear-gradient(currentColor 0 0) 0 100%/1.2em .22em, linear-gradient(currentColor 0 0) 0 100%/.22em 1.2em, linear-gradient(currentColor 0 0) 100% 100%/1.2em .22em, linear-gradient(currentColor 0 0) 100% 100%/.22em 1.2em; background-repeat: no-repeat; filter: drop-shadow(0 0 .1em #180c28); }
@@ -224,3 +225,10 @@ body.scene #ui::before, body.scene #ui::after { height: 7vh; }
 .figure.him { height: min(13em, 40vh); } .figure.him canvas { height: min(11.5em, 36vh); }
 @media (max-height: 480px) { .backup textarea { height: 3.2em; } }
 .over { z-index: 7; }
+
+/* One of the big ones: black along the top and the bottom, and everything else out of the way */
+body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 11vh; background: #05030c; z-index: 1; pointer-events: none; transition: transform .26s ease-out; }
+body::before { top: 0; transform: translateY(-101%); } body::after { bottom: 0; transform: translateY(101%); } body.big::before, body.big::after { transform: none; }
+.queue, .party, .tag { transition: opacity .2s; } body.big :is(.queue, .party, .tag) { opacity: 0 !important; } body.big .banner { z-index: 3; top: calc(2.2vh + env(safe-area-inset-top)); }
+/* (Seven of them, so they go in twos: down one side, and then down the other) */
+.cmd .menu:has(> .duo) { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-template-columns: 1fr 1fr; } .cmd .menu button.duo { color: #ffe9a0; }

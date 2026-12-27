@@ -53,6 +53,8 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **Straight there:** pick somewhere on the map, and you're off. `src/story/roads.ts` only offers what you could walk to this minute without anything happening on the way, so it can't get you past the story. Anything new you have to *ask* to take you somewhere (a lift, a train) wants a line in `ASKED`.
 
+**Two of you:** thirteen things it takes two for, under TOGETHER in a fight. A skill in `data.ts` with a `duo` and an `lv` is one; it wants a bit of business in `src/duets.ts` too. It costs both of them EN and the other one half a go. `SOLOS`, in there as well, is the best thing each of them does on their own, with the camera in on it.
+
 **By the fire:** `src/story/fires.ts`, one each time you sit down. `when` ones only make sense for a while, so they're said first.
 
 **What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included, unless whoever's playing has picked another in OPTIONS. `?ug=knight` tries one on while it's being made.

@@ -6,7 +6,7 @@ import { Chart } from '../art/atlas';
 import { LINKS, TALL, WIDE, beenTo, heardOf, spotOf, toward, type Spot, type Way } from '../game/atlas';
 import { BOOK, BOOKED } from '../game/book';
 import { getMap } from '../game/maps';
-import { FRONT, MAX_LEVEL, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
+import { FRONT, MAX_LEVEL, fits, level, lineUp, duosOf, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { by, listen } from '../input';
@@ -130,15 +130,16 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   // What you can do ---------------------------------------------------------------------------------------------------------------
   /** Everything there is to know about it, a line each. */
   const facts = (m: Member, id: SkillId): string => {
-    const s = SKILLS[id], st = of(m), them = s.aim === 'foe' || s.aim === 'foes', n = (x: number) => ['', 'ONE', 'TWO', 'THREE'][x] ?? `${x}`, all: [string, string][] = [];
+    const s = SKILLS[id], pal = s.duo?.find((x) => x !== m.id), st = of(m), them = s.aim === 'foe' || s.aim === 'foes', n = (x: number) => ['', 'ONE', 'TWO', 'THREE'][x] ?? `${x}`, all: [string, string][] = [];
     all.push(['WHO', { foe: 'One of them', foes: 'All of them', ally: 'One of you', allies: 'All of you', party: 'All of you, up or down', self: 'Just them', fallen: 'Somebody who’s down' }[s.aim]]);
-    if (s.power) all.push(['HOW HARD', `${STAT_NAMES[s.by ?? 'atk']} ×${s.power}`]);
+    if (pal) all.unshift(['WITH', HEROES[pal].name]);
+    if (s.power) all.push(['HOW HARD', pal ? `The both of you ×${s.power}` : `${STAT_NAMES[s.by ?? 'atk']} ×${s.power}`]);
     if (s.el) all.push(['KIND', `<i style="color:${EL_INFO[s.el].colour}">${EL_INFO[s.el].name}</i>`]);
-    if (s.heal) all.push(['MENDS', `About ${Math.round(st.mag * s.heal)}${s.revive ? ', and gets them up' : ''}`]);
+    if (s.heal) all.push(['MENDS', `${pal ? 'A good bit' : `About ${Math.round(st.mag * s.heal)}`}${s.revive ? ', and gets them up' : ''}`]);
     if (s.weight && Math.abs(s.weight - 1) > 0.09) all.push(['AFTER IT', s.weight < 1 ? '<em>Next go’s sooner</em>' : '<u>Next go’s later</u>']);
     const also = [s.shove && `Shoves ${them && s.aim === 'foes' ? 'them all' : 'it'} back in the queue`, s.scan && 'Finds every weak spot', s.expose && `It takes half as much again, for ${n(s.expose)} turns`, s.barrier && `The next ${n(s.barrier)} hits are halved`, s.hurry && 'They go next', s.gives && `A GO in hand${s.aim === 'allies' ? ' each' : ''}`, s.turret && 'It fires after each go. THREE at most'].filter(Boolean);
     if (also.length) all.push(['AND', also.join('. ')]);
-    return `<div class="facts">${all.map(([k, v]) => `<small>${k}</small><span>${v}</span>`).join('')}</div>${s.power && KNACK.includes(m.id) ? `<div class="about"><small>THE KNACK</small>${HANDY[m.id]}</div>` : ''}`;
+    return `<div class="facts">${all.map(([k, v]) => `<small>${k}</small><span>${v}</span>`).join('')}</div>${pal || (s.power && KNACK.includes(m.id)) ? `<div class="about"><small>THE KNACK</small>${pal ? 'A ring round each of you, and then one for the pair of you. Tap on every one.' : HANDY[m.id]}</div>` : ''}`;
   };
   const sort = (id: SkillId): string => { const s = SKILLS[id], [c, t] = s.heal ? ['#8affa0', '✚'] : s.power ? [s.el ? EL_INFO[s.el].colour : '#ffffff', '◆'] : ['#8ad8ff', '★']; return `<i class="sort" style="color:${c}">${t}</i>`; };
   async function skills(): Promise<void> {
@@ -148,13 +149,13 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
         n = await who('Whose?', Math.max(0, n));
         if (n < 0) return;
         for (let at = 0; ; ) {
-          const m = g.party[n], h = HEROES[m.id], ids = [h.fight, ...skillsOf(m.id, lv())], later = h.learns.filter(([l]) => l > lv()), p = fresh('skill-page'), can = (id: SkillId) => { const s = SKILLS[id]; return !!s.heal && !s.revive && (s.aim === 'ally' || s.aim === 'allies'); };
+          const m = g.party[n], h = HEROES[m.id], duos = duosOf(g.party.map((x) => x.id), lv()).filter((s) => SKILLS[s].duo!.includes(m.id)), ids = [h.fight, ...skillsOf(m.id, lv()), ...duos], later = h.learns.filter(([l]) => l > lv()), p = fresh('skill-page'), can = (id: SkillId) => { const s = SKILLS[id]; return !!s.heal && !s.revive && !s.duo && (s.aim === 'ally' || s.aim === 'allies'); };
           let turn = 0;
           p.append(head(m, g.party.length > 1));
           const list = el('scroll', '', p), side = el('col', '', p), show = (shown ??= about.rehearse()), said = el('said', '');
           side.append(show.el, said);
           const row = (icon: string, text: string): HTMLElement => { const r = document.createElement('span'); r.className = 'good'; r.innerHTML = `${icon}<span>${text}</span>`; return r; };
-          const i = await choose(list, [...ids.map((id): Option => ({ text: '', el: row(sort(id), id === h.fight ? 'FIGHT' : SKILLS[id].name), side: `${can(id) ? 'USE · ' : ''}${SKILLS[id].cost ? `${SKILLS[id].cost} EN` : 'FREE'}` })), ...later.map(([l]): Option => ({ text: '', el: row('<i class="sort">?</i>', '...'), side: `LEVEL ${l}`, cls: 'unmet' }))], {
+          const i = await choose(list, [...ids.map((id): Option => ({ text: '', el: row(sort(id), id === h.fight ? 'FIGHT' : SKILLS[id].name), side: `${can(id) ? 'USE · ' : ''}${SKILLS[id].cost ? `${SKILLS[id].cost} EN${SKILLS[id].duo ? ' EACH' : ''}` : 'FREE'}`, ...(id === duos[0] && { head: 'TOGETHER' }) })), ...later.map(([l]): Option => ({ text: '', el: row('<i class="sort">?</i>', '...'), side: `LEVEL ${l}`, cls: 'unmet' }))], {
             at: Math.min(at, ids.length + later.length - 1), look: true,
             moved: (k) => {
               const id = ids[k];

@@ -28,6 +28,9 @@ export function choose(b: Battle, u: Unit): Command {
   if (us.length === 1 && worst.hp < worst.maxHp * 0.5 && b.bag.urn > 0) return { do: 'item', item: 'urn', at: u.id };
   if (b.g.once >= 100 && us.length > 1 && them.some((t) => t.maxHp > 100)) return { do: 'once', at: them[0].id };
   const t = them.reduce((a, c) => (c.hp < a.hp ? c : a));
+  // With somebody, if there's somebody big, and it's not going to leave either of them short
+  const two = b.duos(u).filter((d) => d.ok && SKILLS[d.skill].power && Math.min(u.en, d.pal.en) >= SKILLS[d.skill].cost * 2 && (SKILLS[d.skill].aim === 'foe' || them.length > 1));
+  if (two.length && t.maxHp > 250 && !u.goes) return skill((two.find((d) => t.known.includes(SKILLS[d.skill].el!)) ?? two[two.length - 1]).skill, t.id);
   const attacks = u.skills.filter((s) => SKILLS[s].power && u.en >= SKILLS[s].cost + 6 && (SKILLS[s].aim === 'foe' || them.length > 1));
   const good = attacks.find((s) => SKILLS[s].el && t.known.includes(SKILLS[s].el!));
   return skill(good && them[0].maxHp > 40 ? good : u.fight, t.id);
