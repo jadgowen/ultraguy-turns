@@ -61,30 +61,31 @@ export async function say(lines: readonly Line[]): Promise<void> {
   shutting = window.setTimeout(() => { w?.remove(); if (talk === w) talk = null; }, 0);
 }
 
-export interface Option { text: string; side?: string; no?: boolean; cls?: string; /** This instead of words. */ el?: HTMLElement }
+export interface Option { text: string; side?: string; no?: boolean; cls?: string; /** This instead of words. */ el?: HTMLElement; /** What it says over this one, and whatever's under it. */ head?: string }
 /** Up, down and pick one: -1 if you back out. `moved` hears what you're pointing at. */
-export function choose(into: HTMLElement, options: readonly Option[], o: { at?: number; moved?: (i: number) => void; back?: boolean; other?: (b: 'left' | 'right' | 'less' | 'more', i: number) => boolean | void } = {}): Promise<number> {
+export function choose(into: HTMLElement, options: readonly Option[], o: { at?: number; moved?: (i: number) => void; back?: boolean; /** `true`: that's that. A number: over to that one. */ other?: (b: 'left' | 'right' | 'less' | 'more', i: number) => boolean | number | void; /** Pointing at one with a finger only points at it: it's the next that picks it. */ look?: boolean; /** Leave the list up after, to look at. */ keep?: boolean; /** Picked one you can't have. */ refused?: (i: number) => void } = {}): Promise<number> {
   const m = el('menu', '', into);
   let at = Math.min(o.at ?? Math.max(0, options.findIndex((x) => !x.no)), options.length - 1);
   return new Promise((done) => {
     const btns = options.map((x, i) => {
+      if (x.head) el('heading', x.head, m);
       const b = document.createElement('button');
       b.className = `${x.no ? 'no' : ''} ${x.cls ?? ''}`;
       b.append(x.el ?? x.text);
       if (x.side !== undefined) { const s = document.createElement('small'); s.textContent = x.side; b.append(s); }
       b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && at !== i) to(i); });
-      b.addEventListener('click', () => { if (at !== i) to(i); pick(); });
+      b.addEventListener('click', () => { if (at !== i) { to(i); if (o.look) return; } pick(); });
       m.append(b);
       return b;
     });
-    const show = () => { btns.forEach((b, i) => b.classList.toggle('on', i === at)); btns[at]?.scrollIntoView({ block: 'nearest' }); o.moved?.(at); };
+    const show = () => { btns.forEach((b, i) => b.classList.toggle('on', i === at)); const h = btns[at]?.previousElementSibling; if (h?.className === 'heading') h.scrollIntoView({ block: 'nearest' }); btns[at]?.scrollIntoView({ block: 'nearest' }); o.moved?.(at); };
     const to = (i: number) => { at = (i + options.length) % options.length; noise('move', 1, 0.8); show(); };
-    const end = (i: number) => { off(); m.remove(); done(i); };
-    const pick = () => { if (options[at].no) { noise('deflect', 0.8, 0.4); return; } noise('select'); end(at); };
+    const end = (i: number) => { off(); if (!o.keep) m.remove(); done(i); };
+    const pick = () => { if (options[at].no) { noise('deflect', 0.8, 0.4); o.refused?.(at); return; } noise('select'); end(at); };
     const off = listen((b) => {
       if (b === 'up') to(at - 1); else if (b === 'down') to(at + 1); else if (b === 'ok') pick();
       else if ((b === 'back' || b === 'menu') && o.back !== false) { noise('undo'); end(-1); }
-      else if (b === 'left' || b === 'right' || b === 'less' || b === 'more') { if (o.other?.(b, at)) end(at); }
+      else if (b === 'left' || b === 'right' || b === 'less' || b === 'more') { const n = o.other?.(b, at); if (typeof n === 'number') { to(n); btns[at].scrollIntoView({ block: 'start' }); } else if (n) end(at); }
     });
     show();
   });

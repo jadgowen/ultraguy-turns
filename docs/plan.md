@@ -35,7 +35,7 @@ says what's said when you knock. What's in the pots is `src/story/finds.ts`.
 all back), `lights` (each does its neighbours as well) `pads` (push something onto every plate; go out and come in to put them back), `pairs` (open two that match); `gates` (handles that open some ways and shut others: `roller`s with `until: 'on:...'`, and turnstiles, `stile`s, that go one `way`, or the other while `turns` is on) and `hold` (the same, only a friend's got to stop there and keep hold, and there's only so many of them). `bars` in a map are in the way `until` one's done.
 `tests/puzzles.test.ts` solves every one of them, and checks there's nobody stood in the way.
 
-**Equipment:** three places to put it (in hand, worn, a keepsake), one thing in each, all in `GEAR` in `data.ts`. `found` means it's not in the shop.
+**Equipment:** three places to put it (in hand, worn, a keepsake), one thing in each, all in `GEAR` in `data.ts`. `found` means it's not in the shop. **Shops:** who’s selling and what they say is `src/story/shops.ts`, the screen is `src/ui/shop.ts`: a shelf for the bag and one for each place, and what anything would do for whoever it’s for, before it’s paid for.
 Later things hold the whole of what they give, not just the extra. Old saves are mended in `party.ts`.
 
 **How it's been tried:** `npm run balance` plays every fight on the way through, hundreds of times. `tests/play.js` plays the running game
