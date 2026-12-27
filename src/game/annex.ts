@@ -195,7 +195,7 @@ export function marbles(): GameMap {
     { up: 8, kind: 'marble', balls: [['mb_1', '#4a90e8'], ['mb_2', '#e8505a']], holes: ['mb_h1', 'mb_h2'], hole: '#f0c040', bars: 'mb_bars', until: 'marbles', colour: '#e8505a' },
     [' WWWWWWWWWWWWWWW ', ' W_____________W ', ' W_k________b__W ', ' W_____________W ', ' W_____________W ', ' W_____________W ', ' W_____________W '],
     [' w_____________w ', ' w_s_________j_w ', ' w_____________w ', ' wwwwww____wwwww ', '       ____      ', '       ____      ', '       ____      '],
-    { k: thing('chest', 'c_marbles'), b: thing('trunk', 'mb_patience'), s: thing('sign', 'sign_roll'), j: thing('jar', 'mb_jar') });
+    { k: thing('chest', 'c_marbles'), b: thing('trunk', 'mb_patience'), s: thing('sign', 'sign_shove'), j: thing('jar', 'mb_jar') });
   return make('marbles', 'LOST MARBLES', l, { season: 'home', mood: 'home', music: 'lost', ch: 7, arena: 'stacks', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'temper', x: 8.5, z: 3.6, id: 'temper', size: 1, when: (f) => !f.temper }],
     exits: [{ x0: 6, z0: 23, x1: 12, z1: 25, to: 'stacks', x: 33, z: 5.4, face: 's' }] });

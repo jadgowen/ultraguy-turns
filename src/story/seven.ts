@@ -233,9 +233,9 @@ export const SEVEN: Chapter = {
   chests: { c_lost: { bag: { flask: 3, battery: 1 }, bolts: 240 }, c_stacks1: { bag: { flask: 2, mint: 2 }, bolts: 180 }, c_stacks2: { bag: { battery: 2 }, note: 8 }, c_stacks3: { bag: { flask: 3, fuse: 2 }, bolts: 260 }, c_count: { bag: { battery: 2, urn: 1 }, bolts: 300 } },
   finds: {
     lo_brollies: { look: 'Umbrellas. Nine hundred of them, all told, and this is just the good ones.', bolts: 60, again: 'One of them opens a bit, and shuts again. It’s dreaming.' },
-    lo_trunk: { look: 'A trunk. It’s full of other people’s holidays. There’s sand in it.', bag: { orange: 2 }, again: 'You can hear the sea, if you put your head right in. He puts his head right in.' },
+    lp_trunk: { look: 'A trunk. It’s full of other people’s holidays. There’s sand in it.', bag: { orange: 2 }, again: 'You can hear the sea, if you put your head right in. He puts his head right in.' },
     lo_marbles: { look: 'Somebody’s marbles. They lost them one at a time, by the look of it.', bolts: 70, again: 'There’s still one missing. Isn’t there always.' },
-    lo_sack: { look: 'Single gloves. They’ve all got one hand up, as if they know the answer.', bag: { bun: 1 }, again: 'He gives one of them a high five.' },
+    lp_sack: { look: 'Single gloves. They’ve all got one hand up, as if they know the answer.', bag: { bun: 1 }, again: 'He gives one of them a high five.' },
     st_temper: { look: 'It’s a box. It’s rattling. LOST: ONE TEMPER. DO NOT SHAKE.', bag: { fuse: 1 }, again: 'He leaves it to calm down.' },
     st_voice: { look: 'A voice, in a jar. He takes the lid off. “—and ANOTHER thing,” it says. He puts the lid back on.', bag: { mint: 1 }, again: 'It’s humming.' },
     st_plot: { look: 'THE PLOT. Somebody lost it, about halfway through. They kept going, though.', bolts: 130, again: 'It was the butler. It’s always as well to know.' },

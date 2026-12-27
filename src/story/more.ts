@@ -175,7 +175,7 @@ export const MORE: Chapter = {
     sign_sill: (c) => c.say(['', 'A sticky note, stuck to the window. “DRIP!! PUT SAUCERS UNDER. (3)” It’s got a tick next to PUT SAUCERS. There’s no tick next to UNDER.'], ['', '(If one gets stuck in a corner, go out and come back in.)']),
     sign_dead: (c) => c.say(['', 'THE DEAD LETTER OFFICE. IT’S ONLY DEAD TILL SOMEBODY READS THE FRONT PROPERLY.'], ['', 'One’s been left on the stand. It’s in crayon. It goes: MO. THE HOUSE WITH THE BROKEN GATE. NEARLY. THE WOOD. THE WORLD. THE UNIVERSE.'], ['', 'There’s six slots, all in the wrong order, and it wants putting through every one of them.']),
     sign_marbles: (c) => c.say(['', 'MARBLES, LOST: THROUGH HERE →'], ['', '(ALSO: UMBRAGE, TAKEN. PATIENCE, RUN OUT OF. TEMPER. DO NOT FEED.)']),
-    sign_roll: (c) => c.say(['', 'GIVE ONE A SHOVE, AND IT ROLLS TILL SOMETHING STOPS IT. TWO MARBLES, TWO HOLES. EITHER’LL DO FOR EITHER.'], ['', '(IF YOU’VE LOST THEM AGAIN, GO OUT AND COME BACK IN.)']),
+    sign_shove: (c) => c.say(['', 'GIVE ONE A SHOVE, AND IT ROLLS TILL SOMETHING STOPS IT. TWO MARBLES, TWO HOLES. EITHER’LL DO FOR EITHER.'], ['', '(IF YOU’VE LOST THEM AGAIN, GO OUT AND COME BACK IN.)']),
     sign_menu: async (c) => { await c.say(['', 'TODAY’S CODE, says the menu. FOR A SELECTION, PRESS:']); await playback(c, 'code'); await c.say(['', '(Blue, yellow, red, red, green, yellow, blue. It’s been today for some time.)']); },
     sign_eggs: (c) => c.say(['', 'EGGS (3). THEY ROLL TILL SOMETHING STOPS THEM. THEY GO IN THE DENTS.'], ['', '(IF IT’S ALL GONE WRONG, GO OUT AND COME BACK IN. NOBODY’LL KNOW. THEY’RE VERY GOOD EGGS.)']),
   },

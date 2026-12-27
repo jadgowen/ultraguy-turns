@@ -485,7 +485,7 @@ export const NINE: Chapter = {
     board: (c) => (c.is('commaed') ? chat('board3', [[['board', 'THERE IS NOBODY WAITING.'], ['board', 'I SAY IT EVERY MORNING. IT DOES NOT WEAR OFF.']], [['board', 'NUMBER FOUR POPPED IN. HE DID NOT WANT ANYTHING. HE JUST POPPED IN.']]]) : EIGHT.talk.board(c)),
     fern: (c) => (c.is('commaed') ? c.say(['fern', 'I KNOCKED. I knocked on every door in the house. “It’s you,” I said. “It’s your GO.” You should have seen them run.']) : EIGHT.talk.fern(c)),
     des: (c) => (c.is('commaed') ? c.say(['des', 'She said it was the best bacon roll she’d ever had. I said, well, it’s had time to THINK.']) : EIGHT.talk.des(c)),
-    misslay: (c) => (c.is('finished') ? chat('misslay4', [[['misslay', 'That’s eleven gone OUT, this week. I’ve had to order more forms.']], [['misslay', 'Somebody came in for that umbrella. He said, “It’s stopped raining. I thought I’d try again.”'], ['misslay', '...It was the nine hundred and first.']]]) : SEVEN.talk.misslay(c)),
+    misslay: (c) => (c.is('finished') ? chat('misslay4', [[['misslay', 'That’s eleven gone OUT, this week. I’ve had to order more forms.']], [['misslay', 'Somebody came in for that umbrella. He said, “It’s stopped raining. I thought I’d try again.”'], ['misslay', '...It was the nine hundred and first.']]]) : EIGHT.talk.misslay(c)),
   },
   things: {
     farend: async (c) => (c.is('boarded') ? c.t.travel('farend', 9.8, 35, 's') : EIGHT.things!.farend(c)),

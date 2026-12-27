@@ -880,8 +880,8 @@ const LOST = [
 function lost(): GameMap {
   const sock = (id: string) => (x: number, z: number): Thing => ({ kind: 'drawer', x, z, id, colour: '#c89868' });
   const { l, things, npcs } = drawn(LOST, 'floor', {
-    l: lampAt, R: (x, z) => ({ kind: 'rack', x, z, h: 4 }), C: (x, z) => ({ kind: 'counter', x, z, id: 'lo_counter' }), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_lost' }), u: (x, z) => ({ kind: 'brollies', x, z, id: 'lo_brollies' }), t: (x, z) => ({ kind: 'trunk', x, z, id: 'lo_trunk' }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }),
-    j: (x, z) => ({ kind: 'jar', x, z, id: 'lo_marbles' }), p: (x, z) => ({ kind: 'postbox', x, z, id: 'box_lost' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_lost' }), m: (x, z) => ({ kind: 'sack', x, z, id: 'lo_sack' }),
+    l: lampAt, R: (x, z) => ({ kind: 'rack', x, z, h: 4 }), C: (x, z) => ({ kind: 'counter', x, z, id: 'lo_counter' }), s: (x, z) => ({ kind: 'sign', x, z, id: 'sign_lost' }), u: (x, z) => ({ kind: 'brollies', x, z, id: 'lo_brollies' }), t: (x, z) => ({ kind: 'trunk', x, z, id: 'lp_trunk' }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }),
+    j: (x, z) => ({ kind: 'jar', x, z, id: 'lo_marbles' }), p: (x, z) => ({ kind: 'postbox', x, z, id: 'box_lost' }), k: (x, z) => ({ kind: 'chest', x, z, id: 'c_lost' }), m: (x, z) => ({ kind: 'sack', x, z, id: 'lp_sack' }),
     1: sock('sk_whale1'), 2: sock('sk_hole2'), 3: sock('sk_xmas1'), 4: sock('sk_wed1'), 5: sock('sk_wed2'), 6: sock('sk_whale2'), 7: sock('sk_hole1'), 8: sock('sk_xmas2'),
   });
   things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'lo_bars', until: 'socks', colour: '#c89040' });

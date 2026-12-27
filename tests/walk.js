@@ -1,4 +1,12 @@
 // For trying it out: plays the running game through its own keys. In the console: await import("/tests/walk.js"), then walk(x, z).
+// (A tab nobody's looking at only gets a go once a second. A worker's clock doesn't mind)
+{
+  const w = new Worker(URL.createObjectURL(new Blob(['const t = {}; onmessage = ({ data: [k, id, ms] }) => { if (k === "x") { clearInterval(t[id]); delete t[id]; } else t[id] = (k === "i" ? setInterval : setTimeout)(() => postMessage(id), ms); };']))), f = new Map(); let ids = 1e6;
+  w.onmessage = ({ data: id }) => { const x = f.get(id); if (!x) return; if (!x.again) f.delete(id); x.run(); };
+  const set = (k) => (run, ms = 0, ...a) => { const id = ++ids; f.set(id, { again: k === 'i', run: () => run(...a) }); w.postMessage([k, id, ms]); return id; }, off = (id) => { if (f.delete(id)) w.postMessage(['x', id]); };
+  const [ct, ci] = [clearTimeout.bind(window), clearInterval.bind(window)];
+  Object.assign(window, { setTimeout: set('t'), setInterval: set('i'), clearTimeout: (id) => { off(id); ct(id); }, clearInterval: (id) => { off(id); ci(id); }, requestAnimationFrame: (run) => window.setTimeout(() => run(performance.now()), 16), cancelAnimationFrame: off });
+}
 const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, on = new Set();
 const key = (b, d) => { if (d === on.has(b)) return; d ? on.add(b) : on.delete(b); dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: K[b] })); };
 // (Clicking away lets go of everything)
