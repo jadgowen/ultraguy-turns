@@ -1,7 +1,7 @@
 // The whole game, as somebody sensible'd go through it, over and over: how many get past each bit, and how close it was.
 import { expect, it } from 'vitest';
-import { FOES, GEAR, GEAR_IDS, ITEMS, PACKS, SLOT_IDS, type FoeId, type GearId, type HeroId, type PackId } from '../src/game/data';
-import { bestow, fits, join, level, stats, wear, type Game } from '../src/game/party';
+import { FOES, GEAR, GEAR_IDS, ITEMS, PACKS, SLOT_IDS, type FoeId, type GearId, type HeroId, type PackId, worthOf, HEROES } from '../src/game/data';
+import { bestow, fits, join, level, stats, wear, type Game, again, wares, xpFor } from '../src/game/party';
 import { newGame, play, rest, rng, type Hands } from './bot';
 
 type Step = { leave: readonly HeroId[] } | { walk: PackId; n: number } | { foes: readonly FoeId[]; rescue?: readonly HeroId[] } | { join: HeroId } | { rest: true } | { shop: number } | { alone: true } | { find: Partial<Game['bag']>; bolts?: number; gear?: readonly GearId[] };
@@ -35,7 +35,7 @@ const ROUTE: readonly Step[] = [
   { join: 'pip' }, { find: {}, gear: ['bobble', 'thirdbutton', 'minutehand'] }, { rest: true }, { foes: ['fullstop'], rescue: ['cull', 'tock'] },
 ];
 /** (What you're given's worth more than anything you can buy) */
-const worth = (x: GearId): number => GEAR[x].price || 5000;
+const worth = (x: GearId): number => (GEAR[x].tier ? worthOf(GEAR[x].gives) * 1000 : GEAR[x].price || 5000);
 /** The same again, for somebody who does people a favour on the way past. */
 const KIND: readonly Step[] = ROUTE.flatMap((s): Step[] => {
   const id = 'foes' in s ? s.foes[0] : null, odd = (k: FoeId, x: GearId): Step[] => [s, { rest: true }, { foes: [k] }, { find: {}, gear: [x] }];
@@ -46,17 +46,17 @@ function dress(g: Game): void {
   for (const m of g.party) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === m.id && fits(x, m.id)).sort((a, b) => worth(b) - worth(a))[0]; if (best) wear(g, m.id, slot, best); }
 }
 function shop(g: Game, ch: number): void {
-  for (const id of GEAR_IDS) if (!GEAR[id].found && GEAR[id].ch <= ch && !g.gear.includes(id) && g.party.some((m) => m.id === GEAR[id].who) && g.bolts >= GEAR[id].price) { g.gear.push(id); g.bolts -= GEAR[id].price; }
+  for (const id of wares(g, ch, GEAR_IDS)) if (g.bolts >= GEAR[id].price) { bestow(g, id); g.bolts -= GEAR[id].price; }
   dress(g);
   const food = ch > 1 ? 'flask' : 'orange';
   while (g.bag[food] < 5 && g.bolts >= ITEMS[food].price) { g.bag[food]++; g.bolts -= ITEMS[food].price; }
 }
 
 /** Goes along the route that many times, with hands that good, and says how it went. */
-function go(route: readonly Step[], h: Hands, runs = process.env.BALANCE ? 400 : 60) {
+function go(route: readonly Step[], h: Hands, runs = process.env.BALANCE ? 400 : 60, from = newGame) {
   const tries = new Map<string, { n: number; won: number; turns: number; theirs: number; left: number; lv: number }>();
   for (let i = 0; i < runs; i++) {
-    const r = rng(i * 77 + 5), g = newGame(), pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+    const r = rng(i * 77 + 5), g = from(), pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
     route.forEach((s, at) => {
       if ('join' in s) join(g, s.join); else if ('rest' in s) rest(g); else if ('shop' in s) shop(g, s.shop); else if ('leave' in s) g.party = g.party.filter((m) => !s.leave.includes(m.id)); else if ('alone' in s) g.party = g.party.filter((m) => m.id === 'ultraguy'); else if ('find' in s) { for (const [k, n] of Object.entries(s.find)) g.bag[k as 'orange'] += n!; g.bolts += s.bolts ?? 0; for (const x of s.gear ?? []) bestow(g, x); dress(g); }
       else for (let k = 0; k < ('walk' in s ? s.n : 1); k++) {
@@ -79,6 +79,9 @@ it('is fair all the way through, if you never get the timing right', () => {
   for (const [k, t] of go(ROUTE, 'none')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9);
 }, 120000);
 it('is fair to anybody doing odd jobs, too', () => { for (const [k, t] of go(KIND, 'some')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9); }, 120000);
+/** Somebody who's just been all the way round, and says AND. */
+const after = (round: number, lv: number) => (): Game => { const g = newGame(); g.round = round - 1; g.xp = xpFor(lv); g.bolts = 2500; for (const x of GEAR_IDS) if (GEAR[x].ch < 10) bestow(g, x); for (const id of Object.keys(HEROES) as HeroId[]) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === id).sort((a, b) => worth(b) - worth(a))[0]; if (best) (g.on[id] ??= {})[slot] = best; } return again(g); };
+it.each([[1, 60], [2, 92], [3, 99]])('goes round again, %i', (r, lv) => { const t = go(ROUTE, 'some', process.env.BALANCE ? 100 : 20, after(r, lv)); for (const [k, x] of t) expect(x.won / x.n, k).toBeGreaterThan(boss(k) ? 0.4 : 0.8); }, 240000);
 it('is easier all the way through if you do, and quicker', () => {
   const [none, auto, some, good] = (['none', 'auto', 'some', 'good'] as const).map((h) => go(ROUTE, h, 40));
   for (const [k, t] of none) if (boss(k)) {

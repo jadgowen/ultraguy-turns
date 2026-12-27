@@ -1,5 +1,5 @@
 // What you've got on you: the party, the bag, and how far you've got. All plain data, so it saves as it is.
-import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
+import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, TIERS, baseOf, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
 import { recall } from './book';
 
 export type Worn = Partial<Record<HeroId, Partial<Record<Slot, GearId>>>>;
@@ -88,13 +88,28 @@ export function wear(g: Game, id: HeroId, slot: Slot, x?: GearId): void {
   for (const m of g.party) { const s = stats(m.id, level(g), g.on); m.hp = Math.min(m.hp, s.hp); m.en = Math.min(m.en, s.en); }
 }
 export const fits = (x: GearId, id: HeroId): boolean => GEAR[x].who === 'any' || GEAR[x].who === id;
-/** You've come by something. If it's somebody's, and they've nothing on there, on it goes. Says who. */
-export function bestow(g: Game, x: GearId): HeroId | null {
+/** Which one of them it'd be, this time round. */
+export const lately = (g: Pick<Game, 'round'>, x: GearId): GearId => (baseOf(x) + '+'.repeat(Math.min(TIERS, g.round ?? 0))) as GearId;
+/** You've come by something. If it's somebody's, and they've nothing on there, on it goes. Says who. (Had one last time? It's that one, only better) */
+export function bestow(g: Game, what: GearId): HeroId | null {
+  const x = lately(g, what), old = g.gear.find((y) => baseOf(y) === baseOf(x)), by = old && worn(g, old);
+  if (old && old !== x) g.gear = g.gear.filter((y) => y !== old);
   if (!g.gear.includes(x)) g.gear.push(x);
+  if (by) { g.on[by]![GEAR[x].slot] = x; return g.party.some((m) => m.id === by) ? by : null; }
   const { who, slot } = GEAR[x];
   if (who === 'any' || !g.party.some((m) => m.id === who) || g.on[who]?.[slot]) return null;
   wear(g, who, slot, x);
   return who;
+}
+/** What there is to buy: the latest of whatever's for somebody who's here, unless they've got something from further on. */
+export const wares = (g: Game, ch: number, all: readonly GearId[]): GearId[] => all.filter((b) => !GEAR[b].found && GEAR[b].ch <= ch && g.party.some((m) => m.id === GEAR[b].who)).map((b) => lately(g, b))
+  .filter((x) => !g.gear.includes(x) && !g.gear.some((y) => GEAR[y].who === GEAR[x].who && GEAR[y].slot === GEAR[x].slot && (GEAR[y].tier ?? 0) >= (GEAR[x].tier ?? 0) && GEAR[y].ch > GEAR[x].ch));
+/** All of it again, from the top. You're as good as you were, with everything you had. So's everybody else. */
+export function again(g: Game): Game {
+  const n = newGame(), keep = Object.keys(g.flags).filter((k) => /^(weak|taught):/.test(k));
+  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, book: g.book, notes: g.notes, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
+  join(n, 'ultraguy');
+  return n;
 }
 export function rest(g: Game): void {
   for (const m of g.party) { const s = stats(m.id, level(g), g.on); m.hp = s.hp; m.en = s.en; }

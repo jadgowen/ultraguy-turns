@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BOOKED } from '../src/game/book';
-import { FOES, GEAR, GEAR_IDS, HEROES, ITEM_IDS, SLOTS } from '../src/game/data';
+import { FOES, GEAR, GEAR_IDS, HEROES, ITEM_IDS, SLOTS, worthOf } from '../src/game/data';
 import { getMap, hasMap, placeIds } from '../src/game/maps';
 import { puzzleOf } from '../src/game/puzzles';
-import { bestow, join, lineUp, mend, newGame, stats, wear, worn, type Game } from '../src/game/party';
+import { bestow, join, lineUp, mend, newGame, stats, wear, worn, type Game, again, lately, level, wares, xpFor } from '../src/game/party';
 import { CHESTS, FINDS, NOTES, THINGS, TALK, goal } from '../src/story';
 
 // The story talks to the screen, and there isn't one
@@ -47,6 +47,16 @@ describe('what you’ve got on', () => {
     const g = newGame(); bestow(g, 'jumper'); g.party[0].hp = stats('ultraguy', 1, g.on).hp;
     wear(g, 'ultraguy', 'body');
     expect(g.party[0].hp).toBe(stats('ultraguy', 1, g.on).hp);
+  });
+  it.each(GEAR_IDS)('%s is better every time round', (id) => { for (let t = 1; t <= 3; t++) { const a = GEAR[lately({ round: t - 1 }, id)], b = GEAR[lately({ round: t }, id)]; expect(worthOf(b.gives)).toBeGreaterThan(worthOf(a.gives)); for (const [k, v] of Object.entries(b.gives)) expect(v, k).toBeGreaterThan(0); if (!a.found) expect(b.price).toBeGreaterThan(a.price); } expect(lately({ round: 9 }, id)).toBe(`${id}+++`); });
+  it('goes round again with everything but the story', () => {
+    const g = newGame(); join(g, 'pip'); g.xp = xpFor(60); g.bolts = 500; g.flags.finished = g.flags['weak:bud:fire'] = g.flags['taught:hold'] = true; g.notes.push(3); bestow(g, 'jumper'); bestow(g, 'button'); wear(g, 'pip', 'extra', 'button');
+    const n = again(g);
+    expect(n.party.map((m) => m.id)).toEqual(['ultraguy']); expect(level(n)).toBe(60); expect([n.round, n.bolts, n.map]).toEqual([1, 500, 'halfway']); expect(Object.keys(n.flags).sort()).toEqual(['taught:hold', 'weak:bud:fire']); expect(n.on.ultraguy?.body).toBe('jumper');
+    // Come by it again, and it's the same one, only better, and still on whoever had it
+    expect(bestow(n, 'jumper')).toBe('ultraguy'); expect(n.on.ultraguy?.body).toBe('jumper+'); expect(n.gear.filter((x) => x.startsWith('jumper'))).toEqual(['jumper+']);
+    expect(bestow(n, 'button')).toBe(null); join(n, 'pip'); expect(n.on.pip?.extra).toBe('button+');
+    expect(wares(n, 1, GEAR_IDS)).toContain('barrel+'); expect(wares(n, 1, GEAR_IDS)).not.toContain('barrel');
   });
   it.each(GEAR_IDS)('%s makes sense', (id) => { const x = GEAR[id]; expect(x.slot in SLOTS && (x.who === 'any' || x.who in HEROES)).toBe(true); expect(Object.keys(x.gives).length).toBeGreaterThan(0); });
 });

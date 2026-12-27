@@ -1,8 +1,8 @@
 // The menu: the whole screen of it. Who you are, what you've got, who's wearing it, and what you're meant to be doing.
 import type { Sheet } from '../art/pix';
-import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats } from '../game/data';
+import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats, worthOf } from '../game/data';
 import { BOOK, BOOKED } from '../game/book';
-import { FRONT, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
+import { FRONT, MAX_LEVEL, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { listen } from '../input';
@@ -33,7 +33,7 @@ const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floo
 export async function openMenu(g: Game, about: About): Promise<'close' | 'title'> {
   const w = el('full'), tabs = el('win tabs', '', w), page = el('win page', '', w), info = el('win info', '', w), tip = el('win tip', '', w), lv = (): number => level(g), of = (m: Member) => stats(m.id, lv(), g.on);
   const say = (t: string) => { tip.textContent = t; }, goal = () => { tip.innerHTML = `<small>WHAT NOW</small>${about.goal}`; };
-  const tell = () => { info.innerHTML = `<div><small>WHERE</small>${about.place}</div><div><small>LEVEL</small>${lv()}</div><div><small>BOLTS</small>${g.bolts}</div><div><small>TIME</small>${clock(g.secs)}</div>`; };
+  const tell = () => { info.innerHTML = `<div><small>WHERE</small>${about.place}</div><div><small>LEVEL</small>${lv()}</div><div><small>BOLTS</small>${g.bolts}</div><div><small>TIME</small>${clock(g.secs)}</div>${g.round ? `<div><small>TIME ROUND</small>${g.round + 1}</div>` : ''}`; };
   const fresh = (cls: string, title = ''): HTMLElement => { page.replaceChildren(); page.className = `win page ${cls}`; if (title) el('title-bar', title, page); return page; };
   const pic = (id: HeroId, whole = false): HTMLCanvasElement => face(about.art(id), 's0', whole || id === 'pip');
 
@@ -132,7 +132,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
         if (turn) { n = (n + turn + g.party.length) % g.party.length; noise('move'); continue; }
         if (i < 0) break;
         at = i;
-        const slot = SLOT_IDS[i], have = g.gear.filter((x) => GEAR[x].slot === slot && fits(x, m.id));
+        const slot = SLOT_IDS[i], have = g.gear.filter((x) => GEAR[x].slot === slot && fits(x, m.id)).sort((a, b) => worthOf(GEAR[b].gives) - worthOf(GEAR[a].gives));
         if (!have.length) { no('Nothing to go there. Yet.'); await pause(); continue; }
         const list: (GearId | undefined)[] = [...have, undefined];
         el('title-bar', SLOTS[slot], left);
@@ -159,7 +159,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
           const l = el('col', '', p), r = el('col', '', p), f = el('figure', '', l);
           f.append(pic(m.id, true)); f.style.setProperty('--c', h.colour);
           el('about', h.about, l);
-          el('next', `<small>TO LEVEL ${lv() + 1}</small><i><u style="width:${Math.min(100, (100 * (g.xp - a)) / (b - a))}%"></u></i><small>${Math.max(0, b - g.xp)} MORE</small>`, l);
+          if (lv() >= MAX_LEVEL) el('next', '<small>THAT’S ALL THE LEVELS THERE ARE</small>', l); else el('next', `<small>TO LEVEL ${lv() + 1}</small><i><u style="width:${Math.min(100, (100 * (g.xp - a)) / (b - a))}%"></u></i><small>${Math.max(0, b - g.xp)} MORE</small>`, l);
           if (KNACK.includes(m.id)) el('about', `<small>THE KNACK</small>${HANDY[m.id]}`, l);
           el('stats full-stats', STATS.map((k) => `<span>${STAT_NAMES[k]}<small>${STAT_TEXT[k]}</small></span><b>${s[k]}</b><i class="up">${s[k] > plain[k] ? `+${s[k] - plain[k]}` : ''}</i>`).join(''), r);
           el('worn', SLOT_IDS.map((k) => `<div><small>${SLOTS[k]}</small>${g.on[m.id]?.[k] ? GEAR[g.on[m.id]![k]!].name : '...'}</div>`).join(''), r);

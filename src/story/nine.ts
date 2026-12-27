@@ -1,6 +1,7 @@
 // CHAPTER NINE: THE FAR END. The back of an envelope, and the fella who was on it.
 import { held } from '../game/puzzles';
-import { bestow, join, rest } from '../game/party';
+import { GEAR, worthOf } from '../game/data';
+import { bestow, join, lately, rest } from '../game/party';
 import { chat, type Chapter, type Cue, type Scene } from './cue';
 import { EIGHT } from './eight';
 import { SEVEN } from './seven';
@@ -329,7 +330,7 @@ const that: Scene = async (c) => {
     await c.say(['fullstop', 'I DON’T GO ROUND THINGS. I’M A FULL STOP.']);
   } else { c.add('fs', 'fullstop', 21.6, 6.6, 's'); await c.say(['fullstop', 'STILL HERE. I’VE NOWHERE ELSE TO BE. I’M THE LAST THING THERE IS.']); }
   // What they'll have on, when they get here
-  for (const x of ['thirdbutton', 'minutehand'] as const) { bestow(c.g, x); const who = x === 'thirdbutton' ? 'cull' : 'tock'; (c.g.on[who] ??= {})[x === 'thirdbutton' ? 'body' : 'hands'] = x; }
+  for (const x of ['thirdbutton', 'minutehand'] as const) { bestow(c.g, x); const who = x === 'thirdbutton' ? 'cull' : 'tock', on = (c.g.on[who] ??= {}), slot = x === 'thirdbutton' ? 'body' : 'hands', now = on[slot]; if (!now || worthOf(GEAR[now].gives) < worthOf(GEAR[lately(c.g, x)].gives)) on[slot] = lately(c.g, x); }
   c.t.save();
   await c.fight(['fullstop'], 'hall', { boss: true, tune: 'finalboss', rescue: ['cull', 'tock'], lines: { join: [
     ['next', 'i’ve DONE him! i did him from memory! i’ve DONE him!'], ['cull', 'I AM LOPSIDED.'], ['next', 'i couldn’t remember if you had two buttons or three.'], ['cull', '...IT CAN STAY.'],
@@ -464,7 +465,7 @@ const homeagain: Scene = async (c) => {
   c.g.fire = { map: 'halfway', x: 18.5, z: 28 };
   c.tune('halfway');
   await c.t.light(1400);
-  await c.got('That’s the end, comma. They’re all still about, if you’d like to see how they’re getting on. And the HAULER’s got a full tank.');
+  await c.got('That’s the end, comma. They’re all still about, if you’d like to see how they’re getting on. And the HAULER’s got a full tank. (If you’d like ANOTHER GO, have a word with THE COMMA. It’s been wondering.)');
 };
 
 const lift9: Scene = async (c) => { if ((await c.pick('The lift. Somebody’s drawn the other half of it.', 'UP TO NOW SERVING', 'NOT JUST YET')) === 0) await c.t.travel('serving', 24.5, 5.4, 's'); };

@@ -376,7 +376,7 @@ export const SLOTS = { hands: 'IN HAND', body: 'WORN', extra: 'KEEPSAKE' } as co
 export type Slot = keyof typeof SLOTS;
 export const SLOT_IDS = Object.keys(SLOTS) as Slot[];
 export const STAT_NAMES: Record<keyof Stats, string> = { hp: 'LIFE', en: 'ENERGY', atk: 'ATTACK', mag: 'MAGIC', def: 'DEFENCE', spd: 'SPEED' };
-export interface GearDef { name: string; text: string; who: HeroId | 'any'; slot: Slot; gives: Partial<Stats>; price: number; ch: number; /** Not in the shop: somebody's got to come across it. */ found?: boolean }
+export interface GearDef { name: string; text: string; who: HeroId | 'any'; slot: Slot; gives: Partial<Stats>; price: number; ch: number; /** Not in the shop: somebody's got to come across it. */ found?: boolean; /** How many times round it's from, and what it was the first time. */ tier?: number; of?: BaseGear }
 const G = {
   // ONE
   sight: { name: 'BRASS SIGHT', text: 'She’d put a label on it. FOR U.G. DON’T TELL HIM.', who: 'ultraguy', slot: 'hands', gives: { atk: 2, spd: 1 }, price: 30, ch: 1, found: true },
@@ -463,9 +463,25 @@ const G = {
   cushion: { name: 'BLOW-UP CUSHION', text: 'For the long wait. It’s got a slow puncture, but so has everybody.', price: 850, who: 'any', slot: 'extra', gives: { hp: 70, def: 10 }, ch: 8, found: true },
   hiviz: { name: 'HIGH-VIS', text: 'He’s orange already. Now he’s orange TWICE.', price: 640, who: 'ultraguy', slot: 'body', gives: { def: 20, hp: 30 }, ch: 6 },
 } satisfies Record<string, GearDef>;
-export type GearId = keyof typeof G;
-export const GEAR: Record<GearId, GearDef> = G;
-export const GEAR_IDS = Object.keys(G) as GearId[];
+export type BaseGear = keyof typeof G;
+/** The same things, next time round, are better things. */
+export type GearId = BaseGear | `${BaseGear}${'+' | '++' | '+++'}`;
+/** What it was the first time round. */
+export const GEAR_IDS = Object.keys(G) as BaseGear[];
+export const TIERS = 3;
+/** How much there is to go round: about what the best of it was, the last time, and a bit more. */
+const ROOM: Record<Slot, number> = { hands: 42, body: 56, extra: 42 }, WORTH: Stats = { hp: 1 / 2.2, en: 0.7, atk: 1, mag: 1, def: 1, spd: 4 };
+export const worthOf = (x: Partial<Stats>): number => (Object.entries(x) as [keyof Stats, number][]).reduce((n, [k, v]) => n + v * WORTH[k], 0);
+function plus(id: BaseGear, tier: number): GearDef {
+  const d = (G as Record<BaseGear, GearDef>)[id], best = d.ch > 9, room = (best ? worthOf(d.gives) * 1.45 : ROOM[d.slot] * (1.04 + 0.05 * d.ch)) * (1 + 0.35 * (tier - 1)), gives: Partial<Stats> = {};
+  // Quick's only ever a bit quicker. The rest's shared out the way it was, and if there's no rest, it's good for you
+  if (d.gives.spd) gives.spd = d.gives.spd + tier;
+  const left = Math.max(0, room - (gives.spd ?? 0) * WORTH.spd), rest = (Object.entries(d.gives) as [keyof Stats, number][]).filter(([k]) => k !== 'spd'), all = worthOf(Object.fromEntries(rest));
+  if (!rest.length) gives.hp = Math.round(left / WORTH.hp); else for (const [k, v] of rest) gives[k] = Math.round((v * left) / all);
+  return { ...d, name: d.name + '+'.repeat(tier), gives, price: d.price && Math.round((900 + d.ch * 160) * (1 + 0.3 * (tier - 1)) / 10) * 10, tier, of: id };
+}
+export const GEAR = { ...G, ...Object.fromEntries(GEAR_IDS.flatMap((id) => [1, 2, 3].map((t) => [id + '+'.repeat(t), plus(id, t)]))) } as Record<GearId, GearDef>;
+export const baseOf = (id: GearId): BaseGear => GEAR[id].of ?? (id as BaseGear);
 /** What it does for you, in words. */
 export const gearDoes = (id: GearId): string => (Object.entries(GEAR[id].gives) as [keyof Stats, number][]).map(([k, n]) => `${STAT_NAMES[k]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`).join(', ');
 

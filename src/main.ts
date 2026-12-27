@@ -9,7 +9,7 @@ import { BattleScene } from './battleScene';
 import { Field } from './field';
 import { type GearId, FOES, GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
 import { HAD, getMap, hasMap } from './game/maps';
-import { bestow, gain, join, newGame, rest, wear, xpFor, type Game } from './game/party';
+import { again, bestow, gain, join, lately, newGame, rest, wares, wear, xpFor, type Game } from './game/party';
 import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
@@ -20,7 +20,7 @@ import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } 
 import { HOLDS } from './story/nine';
 import { ODD_AT, jobs } from './story/odd';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
-import { CRAWL, opening } from './story/one';
+import { AGAIN, CRAWL, opening } from './story/one';
 import { openMenu } from './ui/menu';
 import { VOICES, anyKey, ask, choose, el, face, place, say, sleep } from './ui/ui';
 hand();
@@ -138,7 +138,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
 // Scenes, talking to people, and opening things --------------------------------------------------------------------------------
 const theatre: Theatre = {
   travel: (map, x, z, way) => go(map, x, z, way),
-  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep,
+  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep, again: () => { afresh = true; },
   flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
   async fight(foes, where, o) {
     // Won it, and then went off before the end of the scene: nobody has to do that twice
@@ -152,6 +152,8 @@ const theatre: Theatre = {
     return true;
   },
 };
+/** Somebody's said AND. */
+let afresh = false;
 const cue = new Cue(theatre);
 async function scene(f: Scene): Promise<void> {
   busy = true; scenes++; field!.free = false; field!.hide();
@@ -172,7 +174,7 @@ async function use(): Promise<void> {
   noise('move');
   // An odd job, if there's one going
   const odd = ODD_AT[n.kind === 'npc' ? n.npc.id : n.id]?.(g);
-  if (odd) { if (n.kind === 'npc') f.turn(n.npc.id); await scene(odd); keep(); free(); return; }
+  if (odd) { if (n.kind === 'npc') f.turn(n.npc.id); await scene(odd); if (afresh) { afresh = false; await dark(1200); g = again(g); return begin(); } keep(); free(); return; }
   if (n.kind === 'npc') {
     f.turn(n.npc.id); const four = !!g.flags.four;
     await scene(TALK[n.npc.id] ?? (async () => undefined));
@@ -256,7 +258,7 @@ function pocket(c: { bag?: Partial<Game['bag']>; bolts?: number; gear?: GearId }
   const what: string[] = [];
   for (const [i, k] of Object.entries(c.bag ?? {})) { g.bag[i as ItemId] += k!; what.push(`${ITEMS[i as ItemId].name}${k! > 1 ? ` ×${k}` : ''}`); }
   if (c.bolts) { g.bolts += c.bolts; what.push(`${c.bolts} BOLTS`); }
-  if (c.gear) { const who = bestow(g, c.gear), { name, who: whose } = GEAR[c.gear]; what.push(name); return `${what.join(', ')}. (${gearDoes(c.gear)}.) ${who ? `${HEROES[who].name}’s put it on.` : whose === 'any' ? 'Anybody could have it on: it’s in the menu, under EQUIP.' : `It’s for ${HEROES[whose].name}.`}`; }
+  if (c.gear) { const who = bestow(g, c.gear), id = lately(g, c.gear), { name, who: whose } = GEAR[id]; what.push(name); return `${what.join(', ')}. (${gearDoes(id)}.) ${who ? `${HEROES[who].name}’s put it on.` : whose === 'any' ? 'Anybody could have it on: it’s in the menu, under EQUIP.' : `It’s for ${HEROES[whose].name}.`}`; }
   return `${what.join(', ')}.`;
 }
 /** Having a look in a pot. */
@@ -270,7 +272,7 @@ async function chest(id: string): Promise<void> {
   field!.open(id); g.flags[id] = true;
   await sleep(250);
   if (c.bag || c.bolts || c.gear) await cue.got(`Inside: ${pocket(c)}`);
-  if (c.note) { g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
+  if (c.note) { if (!g.notes.includes(c.note)) g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
 }
 async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
 async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; keep(); await sleep(350); await light(600); await say([['', text]]); }
@@ -292,8 +294,8 @@ async function shop(): Promise<void> {
   side.style.minWidth = '9em';
   let at = 0;
   for (;;) {
-    const ch = field!.map.ch, gear = GEAR_IDS.filter((x) => !g.gear.includes(x) && !GEAR[x].found && GEAR[x].ch <= ch && g.party.some((m) => m.id === GEAR[x].who) && !g.gear.some((y) => GEAR[y].who === GEAR[x].who && GEAR[y].slot === GEAR[x].slot && GEAR[y].ch > GEAR[x].ch)).sort((a, b) => GEAR[b].ch - GEAR[a].ch);
-    const all = [...ITEM_IDS.filter((x) => ch > 1 || (x !== 'flask' && x !== 'battery')).map((id) => ({ item: id, gear: null, name: ITEMS[id].name, price: ITEMS[id].price, text: ITEMS[id].text })), ...gear.map((id) => ({ item: null, gear: id, name: GEAR[id].name, price: GEAR[id].price, text: `For ${HEROES[GEAR[id].who as HeroId].name}: ${gearDoes(id)}. ${GEAR[id].text}` }))];
+    const ch = field!.map.ch, gear = wares(g, ch, GEAR_IDS).sort((a, b) => GEAR[b].ch - GEAR[a].ch);
+    const all = [...ITEM_IDS.filter((x) => ch > 1 || g.round || (x !== 'flask' && x !== 'battery')).map((id) => ({ item: id, gear: null, name: ITEMS[id].name, price: ITEMS[id].price, text: ITEMS[id].text })), ...gear.map((id) => ({ item: null, gear: id, name: GEAR[id].name, price: GEAR[id].price, text: `For ${HEROES[GEAR[id].who as HeroId].name}: ${gearDoes(id)}. ${GEAR[id].text}` }))];
     const show = (i: number) => { side.innerHTML = `<b style="color:#ffd86a">BOLTS</b><div style="font-size:1.6em">${g.bolts}</div><br>${ITEM_IDS.filter((x) => g.bag[x]).map((x) => `<div>${ITEMS[x].name} ×${g.bag[x]}</div>`).join('')}`; foot.textContent = all[i]?.text ?? ''; };
     const i = await choose(list, all.map((x) => ({ text: x.name, side: `${x.price}`, no: g.bolts < x.price })), { at, moved: show });
     if (i < 0) break;
@@ -318,28 +320,34 @@ async function menu(): Promise<void> {
 // The beginning --------------------------------------------------------------------------------------------------------------------
 async function title(): Promise<void> {
   busy = true; playing = false; due = 0;
-  const was = load();
+  const was = load(), more = !!was?.flags.finished;
   g = newGame(); g.flags.gate = g.flags.pip = true; join(g, 'pip');
   enter('halfway', 19, 18.2, 's');
   play('title');
   void light(1200);
   const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
-  const i = await choose(t.querySelector<HTMLElement>('.pick')!, [...(was ? [{ text: 'CONTINUE' }] : []), { text: 'NEW GAME' }], { back: false });
-  if (was && i === 1 && (await ask('Start again? The old one goes.', [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) { t.remove(); void title(); return; }
+  const i = await choose(t.querySelector<HTMLElement>('.pick')!, [...(was ? [{ text: 'CONTINUE' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }], { back: false });
+  if (more && i === 1 && (await ask('Go round again? You keep your level and all your things. Everybody else has been practising.', [{ text: 'NOT JUST YET' }, { text: 'ANOTHER GO' }])) !== 1) { t.remove(); void title(); return; }
+  if (was && i === (more ? 2 : 1) && (await ask('Start again? The old one goes.', [{ text: 'KEEP IT' }, { text: 'START AGAIN' }])) !== 1) { t.remove(); void title(); return; }
   await dark(500);
   t.remove();
   if (was && i === 0) { g = was; playing = true; marked = news(); enter(g.map, g.x, g.z, 's'); await light(); place(field!.map.name); field!.free = true; busy = false; return; }
-  g = newGame(); marked = '';
+  g = more && i === 1 ? again(was!) : newGame();
+  await begin();
+}
+/** From the top. */
+async function begin(): Promise<void> {
+  busy = true; playing = false; marked = '';
   const c = el('crawl');
   let skip = false;
   const off = listen(() => { skip = true; }), tap = () => { skip = true; };
   addEventListener('pointerdown', tap);
   hush(2);
-  for (const l of CRAWL) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
+  for (const l of g.round ? AGAIN : CRAWL) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
   for (let k = 0; k < 14 && !skip; k++) await sleep(100);
   off(); removeEventListener('pointerdown', tap);
   c.remove();
-  if (!skip) await cue.card('CHAPTER ONE', 'THE LONG WAY ROUND');
+  if (!skip) await cue.card(g.round ? 'CHAPTER ONE, AGAIN' : 'CHAPTER ONE', 'THE LONG WAY ROUND');
   enter('halfway', g.x, g.z, 's'); hush(0.1);
   playing = true;
   await scene(opening);
@@ -377,6 +385,7 @@ const q = new URLSearchParams(location.search);
 if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   const [map, x, z] = (q.get('at') ?? 'wood,16,60').split(',');
   for (const f of (q.get('flags') ?? '').split(',')) if (f) g.flags[f] = true;
+  if (q.has('round')) g.round = +q.get('round')!;
   if (q.has('lv')) gain(g, xpFor(+q.get('lv')!));
   for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
   playing = true; rest(g); g.once = +(q.get('once') ?? 0);

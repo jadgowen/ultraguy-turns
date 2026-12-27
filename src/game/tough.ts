@@ -23,11 +23,13 @@ export function levelOf(g: Pick<Game, 'round' | 'xp'>, k: FoeId): number {
   return FOES[k].grows ? Math.max(now, Math.min(99, level(g))) : now;
 }
 /** The foe, as it is for you, now. */
-export function tough(g: Pick<Game, 'round' | 'xp'>, k: FoeId): FoeDef {
+export function tough(g: Pick<Game, 'round' | 'xp' | 'party'>, k: FoeId): FoeDef {
   const d = FOES[k], at = AT[k], to = levelOf(g, k), again = Math.max(0, (g.round ?? 0) - 1);
   if (to <= at + 0.01 && !again) return d;
-  const by = (l: Line) => on(l, to) / on(l, at), more = 1 + Math.min(again, 5) * 0.14, n = d.stats, many = d.boss ? BOSS : MOB;
-  return { ...d, stats: { hp: Math.round(n.hp * by(many) * more), atk: Math.round(n.atk * by(HIT) * more), mag: Math.round(n.mag * by(HIT) * more), def: Math.round(n.def * by(DEF)), spd: Math.round(n.spd * by(SPD)) },
+  const by = (l: Line) => on(l, to) / on(l, at), more = 1 + Math.min(again, 5) * 0.14, n = d.stats, many = d.boss ? BOSS : MOB, r = g.round ?? 0;
+  // Next time round they hit harder, but nobody wants it to go on all night. And before anybody's joined him, there's only one of him
+  const us = r && at < 4 ? Math.min(3, g.party.length) : 3, long = (r ? 0.72 : 1) * [0, 0.27, 0.6, 1][us], hard = (r ? 1.12 : 1) * [0, 0.5, 0.75, 1][us];
+  return { ...d, stats: { hp: Math.round(n.hp * by(many) * long * (1 + (more - 1) / 3)), atk: Math.round(n.atk * by(HIT) * more * hard), mag: Math.round(n.mag * by(HIT) * more * hard), def: Math.round(n.def * by(DEF)), spd: Math.round(n.spd * by(SPD)) },
     // Worth about as much of a level as it was the first time: a bit less, there being further to go
     xp: Math.round(d.xp * (d.grows ? 1 : 0.6) * Math.max(1, (to - 1) / at) ** 0.85), bolts: Math.round(d.bolts * by(PAY)) };
 }

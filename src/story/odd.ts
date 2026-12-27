@@ -3,7 +3,7 @@
 import { BOOKED } from '../game/book';
 import { GEAR, HEROES, ITEMS, gearDoes, type GearId, type ItemId } from '../game/data';
 import { GNOMES, HAD } from '../game/maps';
-import { bestow, type Game } from '../game/party';
+import { bestow, lately, type Game } from '../game/party';
 import { type Chapter, type Cue, type Scene } from './cue';
 import type { Line } from '../ui/ui';
 import { boss, once, spot } from './more';
@@ -16,8 +16,8 @@ async function give(c: Cue, o: { gear?: GearId; bag?: Partial<Record<ItemId, num
   if (what.length) await c.got(`Got ${what.join(', ')}.`);
   if (!o.gear) return;
   c.noise('perfect');
-  const who = bestow(c.g, o.gear), x = GEAR[o.gear];
-  await c.got(`${x.name}! (${gearDoes(o.gear)}.) ${who ? `${HEROES[who].name}’s put it on.` : x.who === 'any' ? 'Anybody could have it on: it’s in the menu, under EQUIP.' : `It’s for ${HEROES[x.who].name}. It’s in the menu, under EQUIP.`}`);
+  const who = bestow(c.g, o.gear), id = lately(c.g, o.gear), x = GEAR[id];
+  await c.got(`${x.name}! (${gearDoes(id)}.) ${who ? `${HEROES[who].name}’s put it on.` : x.who === 'any' ? 'Anybody could have it on: it’s in the menu, under EQUIP.' : `It’s for ${HEROES[x.who].name}. It’s in the menu, under EQUIP.`}`);
 }
 const tally = (f: Flags, of: readonly string[]): number => of.filter((k) => f[k]).length;
 
@@ -207,6 +207,21 @@ const hoover = boss({ id: 'hoover', done: 'hoovered', at: [14.5, 9.2], look: [14
   }, got: 'THE HOOVER’s having a sit down. It’s found a marble. It’s made up.' });
 const hoovered: Scene = async (c) => { await hoover(c); if (c.is('hoovered')) { await give(c, { bolts: 5000 }); await give(c, { gear: 'sofathing' }); } };
 
+// AND? ---------------------------------------------------------------------------------------------------------------------------------------------------
+const TIMES = ['', 'a SECOND', 'a THIRD', 'a FOURTH', 'a FIFTH'];
+const and: Scene = async (c) => {
+  const r = (c.g.round ?? 0) + 1;
+  await c.say(['comma', 'And?']);
+  if (!c.is('anded')) {
+    c.set('anded');
+    await c.say(['comma', 'And THEN what?'], ['', '(He’s told it all of it. It’s sat through the whole thing. It’s leaning forward.)'], ['comma', 'Only I’ve been thinking. I’m not the end of anything now, am I? I’m just the bit where you breathe in.'], ['comma', 'You could go again. From the top. If you’d LIKE.']);
+    await c.got('ANOTHER GO: it all happens again. You keep your level, your BOLTS, your bag, and everything you’ve got on. But everybody you meet’s been practising. And whatever you find, or buy, is a bit better than it was last time: look for the +.');
+  }
+  if ((await c.pick(`Go round ${TIMES[r] ?? 'yet ANOTHER'} time? You won’t be able to come back to this one.`, 'NOT JUST YET', 'ANOTHER GO')) !== 1) return void (await c.say(['comma', 'No rush.'], ['comma', '...And?']));
+  await c.say(['comma', 'AND,']);
+  c.t.again();
+};
+
 // All of it, together ------------------------------------------------------------------------------------------------------------------------------------
 /** Whoever you've gone up to: something they'd like a hand with, or nothing. */
 export const ODD_AT: Record<string, (g: Game) => Scene | null> = {
@@ -216,6 +231,7 @@ export const ODD_AT: Record<string, (g: Game) => Scene | null> = {
   ...Object.fromEntries(SIX.map((id) => [id, (g: Game) => letterFor(g, id)])),
   tarry2: (g) => letterFor(g, 'tarry2') ?? (g.flags.back && !HAD(g.flags) && !g.flags.fished ? tarry : null),
   misslay: (g) => letterFor(g, 'misslay') ?? (!g.flags.thelot && seen(g) === BOOKED.length ? lot : null),
+  comma: (g) => (g.flags.finished ? and : null),
   nan: (g) => (g.flags.finished && !g.flags.sofaed ? nan : g.flags.hoovered && !g.flags.needled ? needle : null),
   n_sofa: (g) => (g.flags.finished ? down : null),
 };

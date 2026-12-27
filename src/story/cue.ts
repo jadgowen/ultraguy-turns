@@ -1,4 +1,6 @@
 // Stage directions. A scene's an ordinary async function that's handed one of these: people walk on, turn round, say things.
+import { GEAR, GEAR_IDS } from '../game/data';
+import { lately } from '../game/party';
 import type { Field, Way } from '../field';
 import type { FoeId, HeroId } from '../game/data';
 import type { Game } from '../game/party';
@@ -15,6 +17,8 @@ export interface Theatre {
   /** A fight, and how it went. Losing one puts you back by the last fire, so whatever scene it's in stops there. */
   fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: readonly HeroId[]; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
   save(): void;
+  /** From the top, once this is over. */
+  again(): void;
   /** Off somewhere else, properly: whatever happens there on arriving, happens. */
   travel(map: string, x: number, z: number, way: 's' | 'n'): Promise<void>;
 }
@@ -80,7 +84,7 @@ export class Cue {
     await sleep(1400);
     c.remove();
   }
-  async got(text: string): Promise<void> { noise('pickup'); await say([['', text]]); }
+  async got(text: string): Promise<void> { noise('pickup'); await say([['', this.g.round && !text.startsWith('ODD JOB') ? GEAR_IDS.reduce((t, id) => t.replace(new RegExp(`${GEAR[id].name.replace(/^(A|THE) /, '')}(?!\\+|\\w)`), GEAR[lately(this.g, id)].name.replace(/^(A|THE) /, '')), text) : text]]); }
   async fight(...a: Parameters<Theatre['fight']>): Promise<void> { if (!(await this.t.fight(...a))) throw new Lost(); }
 }
 
