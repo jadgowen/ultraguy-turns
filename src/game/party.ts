@@ -18,6 +18,8 @@ export interface Game {
   on: Worn;
   /** Just for the pleasure of it: fights won, times PUSHED IN, times dodged. */
   tally: { won: number; push: number; dodge: number };
+  /** And whatever else anybody's bothered to count (src/game/trophies.ts). */
+  odd?: Record<string, number>;
   /** Everything you've had a fight with (src/game/book.ts). */
   book: Partial<Record<FoeId, { met: number; beat: number }>>;
   /** Towards everybody going at once: 100's full. */
@@ -56,6 +58,8 @@ export const newGame = (): Game => {
   join(g, 'ultraguy');
   return g;
 };
+
+export function count(g: Game, k: string, n = 1): void { (g.odd ??= {})[k] = (g.odd[k] ?? 0) + n; }
 
 /** All of it, to be at a level. */
 export const xpFor = (lv: number): number => Math.round(16 * (lv - 1) ** 1.85);
@@ -113,8 +117,8 @@ export const wares = (g: Game, ch: number, all: readonly GearId[]): GearId[] => 
   .filter((x) => !g.gear.includes(x) && !g.gear.some((y) => GEAR[y].who === GEAR[x].who && GEAR[y].slot === GEAR[x].slot && (GEAR[y].tier ?? 0) >= (GEAR[x].tier ?? 0) && GEAR[y].ch > GEAR[x].ch));
 /** All of it again, from the top. You're as good as you were, with everything you had. So's everybody else. */
 export function again(g: Game): Game {
-  const n = newGame(), keep = Object.keys(g.flags).filter((k) => /^(weak|taught):/.test(k));
-  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, book: g.book, notes: g.notes, been: g.been, inked: g.inked, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
+  const n = newGame(), keep = Object.keys(g.flags).filter((k) => /^(weak|taught|trophy|did):/.test(k));
+  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, odd: g.odd, book: g.book, notes: g.notes, been: g.been, inked: g.inked, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
   join(n, 'ultraguy');
   return n;
 }

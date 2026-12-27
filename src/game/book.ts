@@ -91,9 +91,19 @@ export const BOOK: readonly { ch: number; name: string; of: readonly (readonly [
     ['remote', 'You looked down here. You looked down here TWICE.'],
     ['hoover', 'It only ever wanted to give it a quick go round. It’s got the lot in there, look. It’s got everything anybody ever lost.'],
   ] },
+  { ch: 11, name: 'HARDLY EVER', of: [
+    ['badpenny', 'It always turns up. It’s turned up. That’s it, that was the time.'],
+    ['bluemoon', 'It had been meaning to happen for ages. It’s blue about it.'],
+    ['leapday', 'It gets out once every four years, and it isn’t going to spend it indoors.'],
+    ['biscuit', 'It’s been going round the plate since the start of the meeting. Everybody’s seen it. Nobody’s said.'],
+    ['othersock', 'It’s not lost. YOU’RE lost. It’s been here the whole time.'],
+    ['emptytill', 'It’s open. There’s nobody at it. There’s nobody even LOOKING at it. Walk normally.'],
+  ] },
 ];
 export const BOOKED: readonly FoeId[] = BOOK.flatMap((c) => c.of.map(([k]) => k));
 
+/** How many you've seen, out of all there are; not counting whatever hardly ever turns up. */
+export const seenAll = (g: Game): [number, number] => { const all = BOOK.filter((c) => c.ch < 11).flatMap((c) => c.of.map(([k]) => k)); return [all.filter((k) => g.book[k]).length, all.length]; };
 /** Seen it, and maybe seen it off. */
 export function meet(g: Game, foes: readonly FoeId[], won: boolean): void { for (const k of foes) { const b = (g.book[k] ??= { met: 0, beat: 0 }); b.met++; if (won) b.beat++; } }
 /** From before there was a book: whatever it's possible to work out. */

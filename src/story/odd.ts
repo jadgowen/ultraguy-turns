@@ -1,6 +1,6 @@
 // ODD JOBS. None of it's on the way to anything: it's just people who'd like a hand, if you're passing. What there is to do, who asks,
 // and what you get for it. (Whoever it is, `ODD_AT` gets first go when you talk to them, and says nothing if there's nothing going)
-import { BOOKED } from '../game/book';
+import { seenAll } from '../game/book';
 import { GEAR, HEROES, ITEMS, gearDoes, type GearId, type ItemId } from '../game/data';
 import { GNOMES, HAD } from '../game/maps';
 import { bestow, lately, type Game } from '../game/party';
@@ -172,10 +172,10 @@ const revolving = boss({ id: 'revolving', done: 'revolved', at: [35.5, 6], look:
 const revolved: Scene = async (c) => { await revolving(c); if (c.is('revolved')) await give(c, { gear: 'afteryou' }); };
 
 // THE LOT ---------------------------------------------------------------------------------------------------------------------------------------
-const seen = (g: Game): number => BOOKED.filter((k) => g.book[k]).length;
+const seen = (g: Game): number => seenAll(g)[0], LOT = seenAll({ book: {} } as Game)[1];
 const lot: Scene = async (c) => {
   c.set('thelot');
-  await c.say(['misslay', 'Is that a BOOK, dear? Let me see. ...You’ve written them all DOWN.'], ['misslay', `“LATE BLOOMER.” “LESSER WEEVIL.” ${BOOKED.length} of them. And there’s none missing. I’ve never seen one with none missing.`], ['', 'She gets out a stamp. It’s not the LOST one. She has to blow the dust off it.'], ['', 'SEEN, it says. She does every page. She does it as if it mattered.'], ['misslay', 'That’s the thing about people in a queue. You only ever look at the back of their heads.']);
+  await c.say(['misslay', 'Is that a BOOK, dear? Let me see. ...You’ve written them all DOWN.'], ['misslay', `“LATE BLOOMER.” “LESSER WEEVIL.” ${LOT} of them. And there’s none missing. I’ve never seen one with none missing.`], ['', 'She gets out a stamp. It’s not the LOST one. She has to blow the dust off it.'], ['', 'SEEN, it says. She does every page. She does it as if it mattered.'], ['misslay', 'That’s the thing about people in a queue. You only ever look at the back of their heads.']);
   await give(c, { gear: 'thelot' });
 };
 
@@ -230,7 +230,7 @@ export const ODD_AT: Record<string, (g: Game) => Scene | null> = {
   ...Object.fromEntries(CLOCKS.map((id) => [id, (g: Game) => (g.flags.back && !HAD(g.flags) && !g.flags[`set:${id}`] ? clockAt(id) : null)])),
   ...Object.fromEntries(SIX.map((id) => [id, (g: Game) => letterFor(g, id)])),
   tarry2: (g) => letterFor(g, 'tarry2') ?? (g.flags.back && !HAD(g.flags) && !g.flags.fished ? tarry : null),
-  misslay: (g) => letterFor(g, 'misslay') ?? (!g.flags.thelot && seen(g) === BOOKED.length ? lot : null),
+  misslay: (g) => letterFor(g, 'misslay') ?? (!g.flags.thelot && seen(g) === LOT ? lot : null),
   comma: (g) => (g.flags.finished ? and : null),
   nan: (g) => (g.flags.finished && !g.flags.sofaed ? nan : g.flags.hoovered && !g.flags.needled ? needle : null),
   n_sofa: (g) => (g.flags.finished ? down : null),
@@ -251,7 +251,7 @@ export function jobs(g: Game): Job[] {
     ...(f.sixpost ? [{ name: 'THE LAST SIX LETTERS', side: `${6 - po.length}/6`, done: !po.length, text: po.length ? `From the bottom of DASH’s bag. Still to go: ${po.map((k) => `${POST[k].name} (${POST[k].where})`).join(', ')}.` : 'The bag’s empty. She had a biscuit.' }] : []),
     ...(f['met:revolving'] ? [{ name: 'AFTER YOU', side: '', done: !!f.revolved, text: f.revolved ? 'It went through. It sent STILE a postcard, of a door.' : 'There’s a revolving door going round in the far corner of THE OVERFLOW, with nobody in it.' }] : []),
     ...(f.sofaed ? [{ name: 'DOWN THE BACK OF THE SOFA', side: '', done: !!f.hoovered, text: f.hoovered ? 'Everything anybody ever lost. It’s all over the carpet. People have started coming to look.' : 'There’s something humming, down the back of NAN’s sofa, at NEARLY. Take a flask. Take several.' }] : []),
-    ...(f.sofaed || f.thelot || seen(g) > BOOKED.length * 0.6 ? [{ name: 'THE LOT', side: `${seen(g)}/${BOOKED.length}`, done: !!f.thelot, text: f.thelot ? 'SEEN, on every page.' : seen(g) === BOOKED.length ? 'That’s the BESTIARY full. MISS LAY likes a full book. She’s in LOST PROPERTY.' : 'Have a go with one of everything there is, and fill in the BESTIARY. MISS LAY likes a full book.' }] : []),
+    ...(f.sofaed || f.thelot || seen(g) > LOT * 0.6 ? [{ name: 'THE LOT', side: `${seen(g)}/${LOT}`, done: !!f.thelot, text: f.thelot ? 'SEEN, on every page.' : seen(g) === LOT ? 'That’s the BESTIARY full. MISS LAY likes a full book. She’s in LOST PROPERTY.' : 'Have a go with one of everything there is, and fill in the BESTIARY. MISS LAY likes a full book.' }] : []),
   ];
 }
 

@@ -44,6 +44,7 @@ export function proper(x: unknown): Game | null {
   // (Putting things on trims you to fit. It's how you were that counts)
   g.party.forEach((m, i) => { m.hp = whole(party[i].hp, 99999); m.en = whole(party[i].en, 99999); });
   const t = obj(o.tally); g.tally = { won: whole(t.won), push: whole(t.push), dodge: whole(t.dodge) };
+  if (o.odd) g.odd = Object.fromEntries(Object.entries(obj(o.odd)).filter(([k]) => /^\w{1,20}$/.test(k)).map(([k, v]) => [k, whole(v)]));
   for (const [k, v] of Object.entries(obj(o.book))) if (has(FOES, k)) g.book[k as FoeId] = { met: whole(obj(v).met), beat: whole(obj(v).beat) };
   g.notes = arr(o.notes).filter((n): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) < 1000);
   if (o.been) g.been = arr(o.been).filter((m): m is string => typeof m === 'string' && hasMap(m)); else delete g.been;

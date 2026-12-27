@@ -55,6 +55,12 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **Two of you:** thirteen things it takes two for, under TOGETHER in a fight. A skill in `data.ts` with a `duo` and an `lv` is one; it wants a bit of business in `src/duets.ts` too. It costs both of them EN and the other one half a go. `SOLOS`, in there as well, is the best thing each of them does on their own, with the camera in on it.
 
+**Not playing fair:** a skill in `data.ts` with a `trick`. FIRST COME and TICK have your go for you, THE OPERATOR and THE BOARD jumble the queue, THE REVOLVING DOOR turns it round, WRITER’S BLOCK makes you forget what the menu says, and THE AUDIT has your GOES. Never on a first go, never twice running, and never if everybody gets out of the way.
+
+**Hardly ever:** `HARDLY` in `data.ts` says what might turn up where instead of the usual, one time in sixteen (`ODDS`), till you've seen it off. They leave after three goes. `tests/tricks.test.ts` checks that's a race: about half the time with no timing, nearly always with some.
+
+**Trophies:** `src/game/trophies.ts`, one line each. Most of them are worked out from the game as it stands; anything else gets counted with `count(g, 'what')`. MISS LAY’s book doesn't need the hardly-evers.
+
 **By the fire:** `src/story/fires.ts`, one each time you sit down. `when` ones only make sense for a while, so they're said first.
 
 **What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included, unless whoever's playing has picked another in OPTIONS. `?ug=knight` tries one on while it's being made.
@@ -65,5 +71,4 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **Acting out skills:** `src/rehearsal.ts`, which is a real fight on a pretend game, so a new skill turns up there by itself.
 
-**Could be next:** whatever playing it turns up. Then two heroes doing something together, and bosses that break the rules. After that: foes that only turn up once,
-more of the queue to talk to.
+**Could be next:** whatever playing it turns up. Then more of the queue to talk to.

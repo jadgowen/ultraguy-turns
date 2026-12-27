@@ -9,9 +9,10 @@ import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
-import { type GearId, FOES, GEAR, HEROES, ITEMS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type SkillId } from './game/data';
+import { type GearId, FOES, HARDLY, ODDS, GEAR, HEROES, ITEMS, PACKS, gearDoes, type FoeId, type HeroId, type ItemId, type PackId, type SkillId } from './game/data';
 import { HAD, getMap, hasMap } from './game/maps';
-import { again, bestow, gain, join, lately, level, newGame, rest, xpFor, type Game } from './game/party';
+import { award } from './game/trophies';
+import { again, bestow, count, gain, join, lately, level, newGame, rest, xpFor, type Game } from './game/party';
 import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzles';
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
@@ -19,6 +20,7 @@ import { GRADES, Stage } from './render/stage';
 import { Rehearsal } from './rehearsal';
 import { SLOTS, latest, load, save as write, taken, useSlot } from './save';
 import { hush, noise, play, type Tune } from './sound';
+import { rumble } from './rumble';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
 import { HOLDS } from './story/nine';
 import { saying } from './story/fires';
@@ -28,7 +30,7 @@ import { SHOPS } from './story/shops';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { AGAIN, CRAWL, opening } from './story/one';
 import { bringIn, copyOut } from './ui/backup';
-import { openMenu } from './ui/menu';
+import { CUP, openMenu } from './ui/menu';
 import { openShop } from './ui/shop';
 import { VOICES, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
 hand();
@@ -63,7 +65,7 @@ function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   Object.assign(g, { map, x, z });
   if (!(g.been ??= []).includes(map)) g.been.push(map);
   const m = getMap(map);
-  field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], m.arena ?? 'wood').then((how) => { if (how !== 'lost') void light(300); free(); }), exit: (to, ex, ez, f) => void go(to, ex, ez, f), moved: pushed }, way);
+  field = new Field(m, g, art, { fight: (k) => void bump(k, m.arena ?? 'wood'), exit: (to, ex, ez, f) => void go(to, ex, ez, f), moved: pushed }, way);
   field.free = false;
   field.snap();
   stage.grade(GRADES[m.mood]);
@@ -109,6 +111,32 @@ async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<vo
   for (const f of ENTER(map)) await scene(f);
   free();
 }
+
+/** Something's bumped into you. Nearly always, it's one of the usual. */
+async function bump(k: PackId, where: string): Promise<void> {
+  const rare = HARDLY[k], odd = rare && !g.flags[`rare:${rare}`] && Math.random() < ODDS, how = await battle(odd ? [rare] : PACKS[k][Math.floor(Math.random() * PACKS[k].length)], where);
+  if (how !== 'lost') void light(300);
+  if (odd && how === 'won') { g.flags[`rare:${rare}`] = true; await scene((c) => c.got(`It left something behind: ${pocket({ gear: FOES[rare].prize })}`)); keep(); }
+  free();
+}
+// Trophies ------------------------------------------------------------------------------------------------------------------------
+/** How long he's been stood there, and where. */
+let stood = 0, spot = '';
+/** Looks once a second, and only when there's nothing else on. One at a time: they're worth a look. */
+setInterval(() => {
+  if (!playing || busy || fight || scenes || !field?.free || document.hidden || document.querySelector('.trophy')) return;
+  const here = `${g.map} ${field.pos.x.toFixed(2)} ${field.pos.z.toFixed(2)}`;
+  stood = here === spot ? stood + 1 : 0; spot = here;
+  if (stood === 120) count(g, 'still');
+  prizes.push(...award(g));
+  const t = prizes.shift();
+  if (!t) return;
+  noise('clear', 1.15, 0.6); rumble(0.4, 160);
+  const w = el('win trophy', `<i>${CUP}</i><div><small>A TROPHY</small><b>${t.name}</b><p>${t.text}</p></div>`);
+  setTimeout(() => w.classList.add('off'), 5200); setTimeout(() => w.remove(), 5600);
+  keep();
+}, 1000);
+const prizes: ReturnType<typeof award> = [];
 
 /** A fight. Leaves it dark, and whoever asked for it puts the lights back on. */
 async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theatre['fight']>[2] = {}): Promise<'won' | 'lost' | 'fled'> {
@@ -288,7 +316,7 @@ async function chest(id: string): Promise<void> {
   if (c.note) { if (!g.notes.includes(c.note)) g.notes.push(c.note); await cue.got('There’s a bit of paper as well, screwed up, and smoothed out again.'); await note(c.note); }
 }
 async function note(n: number): Promise<void> { const w = el('note', `<b>${NOTES[n].name}</b>${NOTES[n].text}`); await sleep(200); await anyKey(); w.remove(); }
-async function camp(text: string): Promise<void> { await dark(500); rest(g); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; keep(); await sleep(350); await light(600); await say([['', text]]); }
+async function camp(text: string): Promise<void> { await dark(500); rest(g); count(g, 'fire'); noise('rest'); field!.keep(); g.fire = { map: g.map, x: g.x, z: g.z }; keep(); await sleep(350); await light(600); await say([['', text]]); }
 /** Somebody's got something to say, and there's nothing else to do. */
 async function round(): Promise<void> {
   const x = saying(g), who = x?.who.find((w) => w !== 'ultraguy');
@@ -315,13 +343,13 @@ function rehearse(): Rehearsal {
   return r;
 }
 /** ULTRAGUY's got something else on. So has GUY, since he's him. */
-function changed(): void { for (const k of [...drawn.keys()]) if (/^(ultraguy|guy)/.test(k)) drawn.delete(k); field!.gather(); field!.snap(); }
+function changed(): void { count(g, 'dress'); for (const k of [...drawn.keys()]) if (/^(ultraguy|guy)/.test(k)) drawn.delete(k); field!.gather(); field!.snap(); }
 async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
   const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, changed, roads: () => roads(g, { map: g.map, x: field!.pos.x, z: field!.pos.z }, SPOTS, ENTER), save: () => { field!.keep(); return keep(); } });
-  if (typeof how === 'object') { noise('whoosh', 0.8, 0.7); return go(how.map, how.x, how.z, how.face); }
+  if (typeof how === 'object') { noise('whoosh', 0.8, 0.7); count(g, 'trip'); return go(how.map, how.x, how.z, how.face); }
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }

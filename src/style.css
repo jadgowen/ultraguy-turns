@@ -232,3 +232,12 @@ body::before { top: 0; transform: translateY(-101%); } body::after { bottom: 0; 
 .queue, .party, .tag { transition: opacity .2s; } body.big :is(.queue, .party, .tag) { opacity: 0 !important; } body.big .banner { z-index: 3; top: calc(2.2vh + env(safe-area-inset-top)); }
 /* (Seven of them, so they go in twos: down one side, and then down the other) */
 .cmd .menu:has(> .duo) { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); grid-template-columns: 1fr 1fr; } .cmd .menu button.duo { color: #ffe9a0; }
+
+/* A trophy. It comes in from the side, stops long enough to be read, and gets out of the way */
+.trophy { right: 1em; top: calc(1em + env(safe-area-inset-top)); width: min(24em, calc(100vw - 2em)); box-sizing: border-box; display: flex; gap: .8em; align-items: center; z-index: 5; pointer-events: none; animation: prize .45s cubic-bezier(.2, 1.4, .5, 1) both; transition: transform .35s, opacity .35s; }
+.trophy.off { transform: translateX(110%); opacity: 0; animation: none; } @keyframes prize { from { transform: translateX(110%); } }
+.trophy svg { width: 3.4em; height: 3.4em; display: block; } .trophy small { color: var(--dim); } .trophy b { display: block; color: var(--gold); } .trophy p { margin: .1em 0 0; font-size: .9em; line-height: 1.2; }
+.cup { display: flex; gap: .5em; align-items: center; } .cup i { margin-left: auto; font-style: normal; font-size: .85em; } .cup svg { width: 1.3em; height: 1.3em; flex: none; } .cup.not svg { filter: grayscale(1) brightness(.45); }
+/* The queue, all over the floor */
+.queue.jumble .q { animation: jumble .52s ease-in-out both; } .queue.jumble .q:nth-child(2n) { animation-name: jumble2; } .queue.jumble .q:nth-child(3n) { animation-duration: .4s; }
+@keyframes jumble { 40% { transform: translate(5em, 2.4em) rotate(200deg); } } @keyframes jumble2 { 40% { transform: translate(-5em, 3.4em) rotate(-240deg); } }

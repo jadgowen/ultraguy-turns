@@ -54,6 +54,9 @@ export interface Skill {
   seals?: boolean;
   /** Foes: spends a turn winding up to this. */
   winds?: string;
+  /** Foes: it isn't playing fair. Has your go for you; jumbles the queue up, or turns it round; makes you forget what everything's called; or has
+   *  your GOES off you. (Get out of the way of it, and it doesn't) */
+  trick?: 'steals' | 'shuffles' | 'round' | 'hides' | 'takes';
   /** It takes two: who, and how far on you've got to be. It costs both of them, and the other one's next go is half a go later. */
   duo?: readonly [HeroId, HeroId];
   lv?: number;
@@ -356,6 +359,27 @@ const S = {
   likethis: { name: '“is it like this?”', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 0.9, back: 850 },
   smudge: { name: '“you had yours.”', text: '', aim: 'foe', look: 'rub', cost: 0, by: 'atk', power: 0.65, shove: 1, back: 600, beats: [380] },
   stands: { name: 'stands very still, like it was told', text: '', aim: 'self', look: 'barrier', cost: 0, barrier: 2 },
+  // Not playing fair
+  mine: { name: '“I THINK YOU’LL FIND THAT’S MINE.”', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.6, back: 900, trick: 'steals' },
+  yourgo: { name: '“YOU WEREN’T USING IT.”', text: '', aim: 'foe', look: 'ring', cost: 0, by: 'mag', power: 0.7, back: 1050, trick: 'steals' },
+  connects: { name: '“TRYING. TO CONNECT. ALL OF YOU.”', text: '', aim: 'foes', look: 'cord', cost: 0, by: 'mag', power: 0.5, back: 1000, trick: 'shuffles' },
+  nopattern: { name: 'NUMBER TWO. NUMBER NINETY. NUMBER BLUE', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.5, back: 1000, trick: 'shuffles' },
+  otherway: { name: '“OTHER WAY!”', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 0.6, back: 1200, trick: 'round' },
+  tipof: { name: '“IT’S ON THE TIP OF YOUR”', text: '', aim: 'foes', look: 'scribble', cost: 0, by: 'mag', power: 0.5, back: 900, trick: 'hides' },
+  keeping: { name: '“I SHALL BE KEEPING THOSE.”', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.5, back: 950, trick: 'takes' },
+  // Whatever hardly ever turns up
+  turnsup: { name: 'TURNS UP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1, back: 520 },
+  heads: { name: 'HEADS. NO, TAILS. NO, HEADS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.45, back: 600, beats: [380, 380] },
+  shines: { name: 'SHINES. (IT’S BLUE)', text: '', aim: 'foes', look: 'cold', cost: 0, by: 'mag', power: 0.7, back: 700 },
+  tide: { name: 'BRINGS THE TIDE IN', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.8, back: 850 },
+  leaps: { name: 'LEAPS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1.1, back: 500 },
+  tearsoff: { name: 'TEARS OFF A DAY', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'atk', power: 0.65, back: 620, beats: [420] },
+  goon: { name: '“GO ON. YOU HAVE IT.”', text: '', aim: 'foe', look: 'ticket', cost: 0, by: 'mag', power: 1, back: 600 },
+  crumbs: { name: 'CRUMBS. EVERYWHERE', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.7, back: 800 },
+  inside: { name: 'TURNS ITSELF INSIDE OUT', text: '', aim: 'foe', look: 'rub', cost: 0, by: 'atk', power: 0.5, back: 560, beats: [360] },
+  static: { name: 'STATIC', text: '', aim: 'foes', look: 'cord', cost: 0, by: 'mag', power: 0.7, back: 700 },
+  nextplease: { name: '“NEXT, PLEASE!”', text: '', aim: 'foe', look: 'toll', cost: 0, by: 'atk', power: 0.5, back: 520, beats: [340, 340] },
+  unexpected: { name: 'UNEXPECTED ITEM', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 0.7, back: 800 },
   ready: { name: '“i’m ready. i’ve been ready.”', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'me', weight: 0.9 },
   me: { name: '“ME.”', text: '', aim: 'foes', look: 'copy', cost: 0, by: 'mag', power: 0.5, weight: 1.2, back: 1200, beats: [600, 440, 320] },
 } satisfies Record<string, Skill>;
@@ -472,6 +496,13 @@ const G = {
   lastpost: { name: 'AN EMPTY BAG', text: 'There’s nothing IN it— I’ve LOOKED— there’s NOTHING IN IT— I can go so FAST—', price: 0, who: 'dash', slot: 'hands', gives: { atk: 56, spd: 3 }, ch: 10, found: true },
   afteryou: { name: 'AFTER YOU', text: 'A little brass plate, off a door! It’s for the person coming the OTHER way! That’s ME!', price: 0, who: 'stile', slot: 'extra', gives: { hp: 120, def: 20, spd: 3 }, ch: 10, found: true },
   thelot: { name: 'THE LOT', text: 'It’s a stamp that says SEEN. There’s one of everything in the book, and she’s stamped every one.', price: 0, who: 'any', slot: 'extra', gives: { atk: 16, mag: 16, def: 16, spd: 4, en: 30 }, ch: 10, found: true },
+  // HARDLY EVER: off something you'll not see again
+  goodpenny: { name: 'A GOOD PENNY', text: 'It’s the same one. It’s turned over.', price: 0, who: 'any', slot: 'extra', gives: { atk: 4, def: 3, spd: 1 }, ch: 1, found: true },
+  bitofmoon: { name: 'A BIT OF MOON', text: 'It’s blue. It said it wouldn’t happen again.', price: 0, who: 'any', slot: 'extra', gives: { mag: 9, en: 14 }, ch: 2, found: true },
+  extraday: { name: 'AN EXTRA DAY', text: 'For all the things you were going to do if you had one.', price: 0, who: 'any', slot: 'extra', gives: { spd: 4, hp: 28 }, ch: 3, found: true },
+  lastbiscuit: { name: 'THE LAST BISCUIT', text: 'Nobody’s going to eat it. It’s just nice to be asked.', price: 0, who: 'any', slot: 'extra', gives: { hp: 70, def: 8 }, ch: 4, found: true },
+  pairofsocks: { name: 'BOTH SOCKS', text: 'They hadn’t seen each other in years. Look at them.', price: 0, who: 'any', slot: 'extra', gives: { def: 14, spd: 3, hp: 24 }, ch: 7, found: true },
+  nowaiting: { name: 'A SIGN THAT SAYS NO WAITING', text: 'Everybody thinks it means the other thing.', price: 0, who: 'any', slot: 'extra', gives: { atk: 16, mag: 14, spd: 3 }, ch: 9, found: true },
   // EIGHT: refreshments are available
   newarms: { name: 'CHROME ARMS', text: 'Ooh! You can see everybody coming!', price: 860, who: 'stile', slot: 'hands', gives: { atk: 24 }, ch: 8 },
   welcomemat: { name: 'WELCOME MAT', text: 'It says WELCOME. It’s always wanted to say WELCOME.', price: 840, who: 'stile', slot: 'body', gives: { def: 18, hp: 34 }, ch: 8 },
@@ -533,6 +564,9 @@ export interface FoeDef {
   unseals?: number;
   /** One you can leave till later, and it'll have been getting ready (src/game/tough.ts). */
   grows?: boolean;
+  /** Hardly ever turns up, and doesn't stop long: it's off after so many goes. See it off first, and you've got what it had on it. */
+  off?: number;
+  prize?: BaseGear;
   /** Has timing to it: you can dodge it, and PUSH IN (src/game/timing.ts). */
   timed?: boolean;
 }
@@ -547,7 +581,7 @@ const F = {
   tout: { name: 'TICKET TOUT', timed: true, stats: { hp: 46, atk: 18, mag: 18, def: 6, spd: 11 }, weak: ['spark', 'clang'], grip: 2, moves: [['ticket', 5], ['pushin', 3], ['bump', 3]], xp: 9, bolts: 20, drop: ['fuse', 0.12] },
   headtout: { name: 'HEAD TOUT', timed: true, stats: { hp: 335, atk: 22, mag: 18, def: 6, spd: 11 }, weak: ['fire', 'shot'], grip: 3, moves: [['ticket', 5], ['bump', 4], ['pushin', 2]], xp: 34, bolts: 60, boss: true, cry: 'HEAD TOUT: “ALL SALES FINAL!”', size: 1.35 },
   grind: { name: 'THE DAILY GRIND', timed: true, stats: { hp: 260, atk: 20, mag: 15, def: 8, spd: 10 }, weak: ['fire', 'clang'], grip: 3, moves: [['same', 5], ['flour', 3]], later: [['same', 4], ['flour', 2], ['comes', 3]], xp: 60, bolts: 70, boss: true, cry: 'THE DAILY GRIND picks up a bit.', size: 1 },
-  firstcome: { name: 'FIRST COME', timed: true, stats: { hp: 430, atk: 41, mag: 24, def: 11, spd: 13 }, weak: ['spark', 'frost'], grip: 3, moves: [['afterme', 5], ['ticket', 3], ['pushin', 2]], later: [['afterme', 5], ['noafter', 3], ['pushin', 2]], xp: 38, bolts: 80, boss: true, cry: 'FIRST COME: “I was HERE FIRST!”', size: 1.2 },
+  firstcome: { name: 'FIRST COME', timed: true, stats: { hp: 430, atk: 41, mag: 24, def: 11, spd: 13 }, weak: ['spark', 'frost'], grip: 3, moves: [['afterme', 5], ['ticket', 3], ['pushin', 2], ['mine', 3]], later: [['afterme', 5], ['noafter', 3], ['pushin', 2], ['mine', 4]], xp: 38, bolts: 80, boss: true, cry: 'FIRST COME: “I was HERE FIRST!”', size: 1.2 },
   firstserved: { name: 'FIRST SERVED', timed: true, stats: { hp: 430, atk: 39, mag: 26, def: 12, spd: 12 }, weak: ['clang', 'fire'], grip: 3, moves: [['noafter', 4], ['ticket', 4], ['bump', 2]], later: [['noafter', 5], ['afterme', 3], ['ticket', 2]], xp: 38, bolts: 80, boss: true, cry: 'FIRST SERVED: “I was ABOUT to be here first!”', size: 1.2 },
   turnstile: { name: 'TURNSTILE', timed: true, stats: { hp: 820, atk: 43, mag: 16, def: 12, spd: 13 }, weak: ['clang', 'spark', 'frost'], grip: 5, moves: [['arm', 5], ['stamp', 4], ['hold', 2]], later: [['arm', 3], ['triple', 3], ['stamp', 3], ['hold', 4]], xp: 120, bolts: 150, boss: true, cry: 'TURNSTILE: “ONE. AT. A. TIME.”', size: 0.86 },
   fingerpost: { name: 'THE FINGERPOST', timed: true, stats: { hp: 520, atk: 34, mag: 18, def: 10, spd: 12 }, weak: ['fire', 'cut', 'spark'], grip: 4, moves: [['thisway', 5], ['thatway', 4]], later: [['thisway', 4], ['thatway', 4], ['spinsround', 3]], xp: 60, bolts: 70, boss: true, cry: 'THE FINGERPOST: “LEFT! NO! THE OTHER LEFT!”', size: 0.95 },
@@ -558,7 +592,7 @@ const F = {
   hermit: { name: 'HERMIT', timed: true, stats: { hp: 150, atk: 43, mag: 32, def: 21, spd: 7 }, weak: ['frost', 'clang'], grip: 3, moves: [['bump', 5], ['splash', 3], ['tuck', 2]], xp: 28, bolts: 22, drop: ['flask', 0.12] },
   limpet: { name: 'LIMPET', timed: true, stats: { hp: 130, atk: 41, mag: 28, def: 27, spd: 6 }, weak: ['fire', 'clang'], grip: 4, moves: [['clamp', 5], ['tuck', 2], ['splash', 1]], xp: 27, bolts: 20, drop: ['orange', 0.3] },
   answerphone: { name: 'THE ANSWERPHONE', timed: true, stats: { hp: 1150, atk: 50, mag: 47, def: 17, spd: 13 }, weak: ['cut', 'clang', 'shot'], grip: 5, moves: [['tone', 5], ['playback', 4], ['winds_back', 1]], later: [['tone', 3], ['playback', 4], ['full', 3], ['winds_back', 1]], xp: 150, bolts: 160, boss: true, cry: 'THE ANSWERPHONE: “THERE IS. NOBODY. HERE.”', size: 0.95 },
-  operator: { name: 'THE OPERATOR', timed: true, stats: { hp: 2070, atk: 57, mag: 55, def: 16, spd: 15 }, weak: ['cut', 'spark', 'clang'], grip: 6, moves: [['transfer', 5], ['engaged', 4], ['please', 2]], later: [['transfer', 4], ['engaged', 3], ['please', 4]], xp: 260, bolts: 260, boss: true, cry: 'THE OPERATOR: “your call. is. IMPORTANT.”', size: 0.95 },
+  operator: { name: 'THE OPERATOR', timed: true, stats: { hp: 2070, atk: 57, mag: 55, def: 16, spd: 15 }, weak: ['cut', 'spark', 'clang'], grip: 6, moves: [['transfer', 5], ['engaged', 4], ['please', 2], ['connects', 4]], later: [['transfer', 4], ['engaged', 3], ['please', 4], ['connects', 5]], xp: 260, bolts: 260, boss: true, cry: 'THE OPERATOR: “your call. is. IMPORTANT.”', size: 0.95 },
   fret: { name: 'THE SEA FRET', timed: true, stats: { hp: 1500, atk: 50, mag: 50, def: 15, spd: 14 }, weak: ['fire', 'spark', 'shot'], grip: 5, moves: [['whatifs', 5], ['rollsin', 4], ['bites', 3]], later: [['whatifs', 4], ['rollsin', 3], ['bites', 3], ['worsens', 4]], xp: 170, bolts: 170, boss: true, cry: 'THE SEA FRET: “I KNEW it. I KNEW something would HAPPEN.”', size: 1, flies: true },
   // THREE: the works of the clock
   snowman: { name: 'STILL STANDING', timed: true, stats: { hp: 260, atk: 69, mag: 58, def: 20, spd: 9 }, weak: ['fire', 'clang'], grip: 3, moves: [['snowball', 5], ['flurry', 3]], xp: 46, bolts: 34, drop: ['flask', 0.15] },
@@ -566,7 +600,7 @@ const F = {
   cog: { name: 'LOOSE COG', timed: true, stats: { hp: 210, atk: 71, mag: 50, def: 27, spd: 14 }, weak: ['clang', 'spark'], grip: 2, moves: [['grind', 6], ['pushin', 2]], xp: 42, bolts: 30, flies: true },
   commuter: { name: 'LATE COMMUTER', timed: true, stats: { hp: 240, atk: 62, mag: 65, def: 18, spd: 13 }, weak: ['spark', 'fire'], grip: 3, moves: [['tut', 5], ['bump', 4], ['pushin', 2]], xp: 48, bolts: 40, drop: ['fuse', 0.15] },
   cuckoo: { name: 'THE CUCKOO', timed: true, stats: { hp: 2150, atk: 78, mag: 74, def: 20, spd: 18 }, weak: ['shot', 'fire', 'cut'], grip: 5, moves: [['pecks', 5], ['three', 4], ['early', 2]], later: [['pecks', 3], ['three', 4], ['early', 2], ['practise', 3]], xp: 300, bolts: 280, boss: true, cry: 'THE CUCKOO: “NOW! IS IT NOW! IT’S NOW! IT’S NOW!”', size: 0.95 },
-  tick: { name: 'TICK', timed: true, stats: { hp: 2900, atk: 93, mag: 90, def: 24, spd: 19 }, weak: ['clang', 'frost', 'shot'], grip: 6, moves: [['bong', 5], ['late', 4], ['early', 3], ['windup', 2]], later: [['bong', 4], ['late', 3], ['early', 3], ['windup', 4]], xp: 460, bolts: 420, boss: true, cry: 'TICK: “It’s all got to be ON TIME!”', size: 1.5 },
+  tick: { name: 'TICK', timed: true, stats: { hp: 2900, atk: 93, mag: 90, def: 24, spd: 19 }, weak: ['clang', 'frost', 'shot'], grip: 6, moves: [['bong', 5], ['late', 4], ['early', 3], ['windup', 2], ['yourgo', 4]], later: [['bong', 4], ['late', 3], ['early', 3], ['windup', 4], ['yourgo', 5]], xp: 460, bolts: 420, boss: true, cry: 'TICK: “It’s all got to be ON TIME!”', size: 1.5 },
   leaves: { name: 'LEAVES ON THE LINE', timed: true, stats: { hp: 3000, atk: 84, mag: 82, def: 24, spd: 17 }, weak: ['fire', 'frost', 'cut'], grip: 6, moves: [['rakes', 5], ['slippery', 4], ['cancelled', 3]], later: [['rakes', 4], ['slippery', 3], ['cancelled', 2], ['gusts', 4]], xp: 380, bolts: 320, boss: true, cry: 'LEAVES ON THE LINE rustles. It’s not a nice sort of a rustle.', size: 0.95 },
   // FOUR: the back of the queue
   idea: { name: 'GOOD IDEA', timed: true, stats: { hp: 340, atk: 83, mag: 88, def: 25, spd: 14 }, weak: ['cut', 'shot'], grip: 2, moves: [['whatif', 4], ['bump', 4]], xp: 76, bolts: 50, flies: true, drop: ['battery', 0.12] },
@@ -576,7 +610,7 @@ const F = {
   redpen: { name: 'THE RED PEN', timed: true, stats: { hp: 3700, atk: 90, mag: 86, def: 30, spd: 18 }, weak: ['fire', 'frost', 'clang'], grip: 6, moves: [['strikes', 5], ['underline', 4], ['seeme', 3]], later: [['strikes', 4], ['underline', 4], ['seeme', 2], ['marks', 3]], xp: 620, bolts: 420, boss: true, cry: 'THE RED PEN: “It’s not that I’m ANGRY.”', size: 0.95 },
   stapler: { name: 'THE STAPLER', timed: true, stats: { hp: 4500, atk: 104, mag: 88, def: 38, spd: 17 }, weak: ['spark', 'fire', 'shot'], grip: 7, moves: [['staples', 5], ['chomp', 4], ['together', 2]], later: [['staples', 4], ['chomp', 3], ['together', 1], ['jams', 3]], xp: 700, bolts: 500, boss: true, cry: 'THE STAPLER: “KEEP IT. TOGETHER.”', size: 0.95 },
   backlog: { name: 'THE BACKLOG', timed: true, stats: { hp: 5200, atk: 86, mag: 80, def: 36, spd: 15 }, weak: ['fire', 'clang', 'spark'], grip: 7, moves: [['file', 5], ['papers', 4], ['heap', 2]], later: [['file', 4], ['papers', 4], ['heap', 4]], xp: 900, bolts: 500, boss: true, cry: 'THE BACKLOG has got rather a lot on.', size: 0.9, helpAt: 0.96 },
-  writersblock: { name: 'WRITER’S BLOCK', timed: true, stats: { hp: 4100, atk: 92, mag: 86, def: 36, spd: 14 }, weak: ['clang', 'shot', 'spark'], grip: 6, moves: [['crossesout', 5], ['screwsup', 4], ['nothing', 3]], later: [['crossesout', 4], ['screwsup', 3], ['nothing', 2], ['stares', 4]], xp: 600, bolts: 420, boss: true, cry: 'WRITER’S BLOCK: “I HAD IT. IT WAS RIGHT ON THE TIP OF MY”', size: 0.95 },
+  writersblock: { name: 'WRITER’S BLOCK', timed: true, stats: { hp: 4100, atk: 92, mag: 86, def: 36, spd: 14 }, weak: ['clang', 'shot', 'spark'], grip: 6, moves: [['crossesout', 5], ['screwsup', 4], ['nothing', 3], ['tipof', 5]], later: [['crossesout', 4], ['screwsup', 3], ['nothing', 2], ['stares', 4], ['tipof', 6]], xp: 600, bolts: 420, boss: true, cry: 'WRITER’S BLOCK: “I HAD IT. IT WAS RIGHT ON THE TIP OF MY”', size: 0.95 },
   // FIVE
   spiderplant: { name: 'THE SPIDER PLANT', timed: true, stats: { hp: 5600, atk: 102, mag: 94, def: 36, spd: 18 }, weak: ['cut', 'fire', 'frost'], grip: 7, moves: [['dangles', 5], ['babies', 4], ['drinks', 3]], later: [['dangles', 4], ['babies', 4], ['drinks', 2], ['wilts', 4]], xp: 740, bolts: 460, boss: true, cry: 'THE SPIDER PLANT: “YOU SAID TUESDAYS. YOU SAID A CUPFUL.”', size: 0.95 },
   next: { name: 'NEXT', timed: true, stats: { hp: 9600, atk: 108, mag: 106, def: 34, spd: 19 }, weak: ['cut', 'frost', 'shot'], grip: 7, moves: [['isit', 5], ['likethis', 4], ['smudge', 4], ['stands', 2], ['ready', 2]], later: [['isit', 5], ['likethis', 4], ['smudge', 3], ['ready', 3]], xp: 0, bolts: 0, boss: true, size: 1.05, yields: true },
@@ -604,17 +638,24 @@ const F = {
   vending: { name: 'THE VENDING MACHINE', timed: true, stats: { hp: 7800, atk: 144, mag: 134, def: 52, spd: 20 }, weak: ['clang', 'spark', 'shot'], grip: 6, moves: [['dispenses', 5], ['takesit', 4], ['hums', 3]], later: [['dispenses', 4], ['takesit', 3], ['hums', 2], ['stuckone', 4]], xp: 1250, bolts: 700, boss: true, cry: 'THE VENDING MACHINE: “EXACT. CHANGE. ONLY.”', size: 0.95 },
   bagforlife: { name: 'BAG FOR LIFE', timed: true, stats: { hp: 9400, atk: 176, mag: 166, def: 58, spd: 27 }, weak: ['cut', 'fire', 'shot'], grip: 7, moves: [['tins', 5], ['bagsyou', 4], ['tenp', 3]], later: [['tins', 4], ['bagsyou', 3], ['tenp', 3], ['handles', 4]], xp: 1500, bolts: 1000, boss: true, cry: 'BAG FOR LIFE: “LIFE. IT SAYS SO ON THE SIDE.”', size: 0.95 },
   jobsworth: { name: 'WINDOW NINE', timed: true, stats: { hp: 8800, atk: 150, mag: 140, def: 50, spd: 23 }, weak: ['shot', 'clang', 'fire'], grip: 6, moves: [['triplicate', 5], ['nextwindow', 3], ['notthis', 3]], later: [['triplicate', 4], ['nextwindow', 3], ['lunch', 4]], xp: 1500, bolts: 800, boss: true, cry: 'WINDOW NINE: “I SHALL HAVE TO ASK YOU TO KEEP YOUR VOICE DOWN.”', size: 0.95 },
-  board: { name: 'THE BOARD', timed: true, stats: { hp: 8800, atk: 140, mag: 134, def: 50, spd: 23 }, weak: ['shot', 'spark', 'clang'], grip: 8, moves: [['callsout', 5], ['bingbong', 4], ['didnotcome', 3]], later: [['callsout', 4], ['bingbong', 3], ['didnotcome', 3], ['clears', 4]], xp: 2300, bolts: 1200, boss: true, cry: 'THE BOARD: “FORTY. FIFTY. A HUNDRED. IS NOBODY LISTENING?”', size: 0.95 },
-  audit: { name: 'THE AUDIT', timed: true, stats: { hp: 8000, atk: 130, mag: 124, def: 44, spd: 18 }, weak: ['fire', 'cut', 'frost'], grip: 7, moves: [['tallies', 5], ['discrepancy', 4], ['strikesoff', 3]], later: [['tallies', 4], ['discrepancy', 3], ['strikesoff', 2], ['addsup', 4]], xp: 1700, bolts: 900, boss: true, cry: 'THE AUDIT: “IT DOES NOT ADD UP. YOU DO NOT ADD UP.”', size: 0.95 },
+  board: { name: 'THE BOARD', timed: true, stats: { hp: 8800, atk: 140, mag: 134, def: 50, spd: 23 }, weak: ['shot', 'spark', 'clang'], grip: 8, moves: [['callsout', 5], ['bingbong', 4], ['didnotcome', 3], ['nopattern', 4]], later: [['callsout', 4], ['bingbong', 3], ['didnotcome', 3], ['clears', 4], ['nopattern', 5]], xp: 2300, bolts: 1200, boss: true, cry: 'THE BOARD: “FORTY. FIFTY. A HUNDRED. IS NOBODY LISTENING?”', size: 0.95 },
+  audit: { name: 'THE AUDIT', timed: true, stats: { hp: 8000, atk: 130, mag: 124, def: 44, spd: 18 }, weak: ['fire', 'cut', 'frost'], grip: 7, moves: [['tallies', 5], ['discrepancy', 4], ['strikesoff', 3], ['keeping', 4]], later: [['tallies', 4], ['discrepancy', 3], ['strikesoff', 2], ['addsup', 4], ['keeping', 5]], xp: 1700, bolts: 900, boss: true, cry: 'THE AUDIT: “IT DOES NOT ADD UP. YOU DO NOT ADD UP.”', size: 0.95 },
   franker: { name: 'THE FRANKER', timed: true, stats: { hp: 3300, atk: 110, mag: 106, def: 42, spd: 17 }, weak: ['fire', 'clang', 'frost'], grip: 7, moves: [['franks', 5], ['thanks', 4], ['insufficient', 3]], later: [['franks', 4], ['thanks', 3], ['insufficient', 2], ['loads', 4]], xp: 1300, bolts: 700, boss: true, cry: 'THE FRANKER: “EVERYTHING. MUST GO. OUT.”', size: 0.95, helpAt: 0.6 },
   // ODD JOBS
   bigmarrow: { name: 'THE MARROW', timed: true, grows: true, stats: { hp: 4400, atk: 100, mag: 88, def: 34, spd: 14 }, weak: ['cut', 'fire', 'clang'], grip: 6, moves: [['thwack', 5], ['rollsover', 5]], later: [['thwack', 4], ['rollsover', 4], ['swells', 4]], xp: 650, bolts: 500, boss: true, cry: 'THE MARROW has got ideas about FIRST.', size: 1 },
   gotaway: { name: 'THE ONE THAT GOT AWAY', timed: true, grows: true, stats: { hp: 5400, atk: 110, mag: 104, def: 35, spd: 18 }, weak: ['spark', 'frost', 'shot'], grip: 6, moves: [['odd_slaps', 5], ['thisbig', 3], ['offthehook', 4]], later: [['odd_slaps', 4], ['thisbig', 3], ['offthehook', 3], ['goesunder', 4]], xp: 800, bolts: 600, boss: true, cry: 'THE ONE THAT GOT AWAY is getting away.', size: 1 },
-  revolving: { name: 'THE REVOLVING DOOR', timed: true, grows: true, stats: { hp: 9400, atk: 152, mag: 142, def: 50, spd: 24 }, weak: ['clang', 'cut', 'frost'], grip: 7, moves: [['roundagain', 5], ['pushpull', 4], ['draught', 3]], later: [['roundagain', 4], ['pushpull', 3], ['draught', 3], ['spinsup', 4]], xp: 1600, bolts: 1100, boss: true, cry: 'THE REVOLVING DOOR: “IN! OUT! IN! OUT! DON’T STOP IN THE DOORWAY!”', size: 1 },
+  revolving: { name: 'THE REVOLVING DOOR', timed: true, grows: true, stats: { hp: 9400, atk: 152, mag: 142, def: 50, spd: 24 }, weak: ['clang', 'cut', 'frost'], grip: 7, moves: [['roundagain', 5], ['pushpull', 4], ['draught', 3], ['otherway', 4]], later: [['roundagain', 4], ['pushpull', 3], ['draught', 3], ['spinsup', 4], ['otherway', 5]], xp: 1600, bolts: 1100, boss: true, cry: 'THE REVOLVING DOOR: “IN! OUT! IN! OUT! DON’T STOP IN THE DOORWAY!”', size: 1 },
   fluff: { name: 'A BIT OF FLUFF', timed: true, grows: true, stats: { hp: 1340, atk: 176, mag: 188, def: 56, spd: 33 }, weak: ['fire', 'frost'], grip: 3, moves: [['clings', 5], ['achoo', 3]], xp: 210, bolts: 90, flies: true, drop: ['mint', 0.25] },
   coin: { name: 'LOOSE CHANGE', timed: true, grows: true, stats: { hp: 1280, atk: 190, mag: 150, def: 74, spd: 30 }, weak: ['clang', 'spark'], grip: 3, moves: [['headsyou', 5], ['tailsyou', 4]], xp: 220, bolts: 420, drop: ['fuse', 0.15] },
   remote: { name: 'THE REMOTE', timed: true, grows: true, stats: { hp: 1760, atk: 184, mag: 192, def: 60, spd: 27 }, weak: ['shot', 'cut', 'clang'], grip: 4, moves: [['mutes', 5], ['channels', 4]], xp: 260, bolts: 160, drop: ['battery', 0.4] },
   hoover: { name: 'THE HOOVER', timed: true, grows: true, stats: { hp: 30000, atk: 224, mag: 216, def: 68, spd: 38 }, weak: ['spark', 'cut', 'clang'], grip: 9, moves: [['flexes', 5], ['sucksup', 4], ['beaterbar', 4], ['fullbag', 2]], later: [['flexes', 4], ['sucksup', 3], ['beaterbar', 4], ['fullbag', 3], ['setting9', 5]], xp: 6000, bolts: 4000, boss: true, cry: 'THE HOOVER: “I’VE NOT EVEN GOT THE ATTACHMENTS OUT.”', size: 1 },
+  // HARDLY EVER
+  badpenny: { name: 'A BAD PENNY', timed: true, off: 3, prize: 'goodpenny', stats: { hp: 250, atk: 27, mag: 18, def: 16, spd: 12 }, weak: ['clang', 'fire'], grip: 5, moves: [['turnsup', 5], ['heads', 4]], xp: 50, bolts: 101, size: 1 },
+  bluemoon: { name: 'ONCE IN A BLUE MOON', timed: true, off: 3, prize: 'bitofmoon', stats: { hp: 650, atk: 42, mag: 44, def: 20, spd: 14 }, weak: ['shot', 'cut'], grip: 5, moves: [['shines', 5], ['tide', 4]], xp: 120, bolts: 200, flies: true },
+  leapday: { name: 'THE TWENTY-NINTH', timed: true, off: 3, prize: 'extraday', stats: { hp: 1100, atk: 70, mag: 60, def: 28, spd: 18 }, weak: ['cut', 'clang', 'fire'], grip: 6, moves: [['leaps', 5], ['tearsoff', 4]], xp: 200, bolts: 366 },
+  biscuit: { name: 'THE LAST BISCUIT', timed: true, off: 3, prize: 'lastbiscuit', stats: { hp: 3200, atk: 92, mag: 90, def: 36, spd: 17 }, weak: ['frost', 'spark', 'shot'], grip: 6, moves: [['goon', 5], ['crumbs', 4]], xp: 380, bolts: 420 },
+  othersock: { name: 'THE OTHER SOCK', timed: true, off: 3, prize: 'pairofsocks', stats: { hp: 5900, atk: 118, mag: 114, def: 46, spd: 23 }, weak: ['cut', 'fire', 'frost'], grip: 6, moves: [['inside', 5], ['static', 4]], xp: 620, bolts: 560, flies: true },
+  emptytill: { name: 'A TILL WITH NOBODY AT IT', timed: true, off: 3, prize: 'nowaiting', stats: { hp: 8600, atk: 160, mag: 152, def: 62, spd: 40 }, weak: ['spark', 'clang', 'shot'], grip: 7, moves: [['nextplease', 5], ['unexpected', 4]], xp: 900, bolts: 1500 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;
@@ -641,3 +682,6 @@ export const PACKS = {
   sofa: [['fluff', 'fluff'], ['coin', 'coin', 'coin'], ['remote', 'fluff'], ['coin', 'remote'], ['fluff', 'fluff', 'coin']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
 export type PackId = keyof typeof PACKS;
+/** What might turn up instead. About one time in sixteen, till you've seen it off; and that's it, it won't be back. */
+export const HARDLY: Partial<Record<PackId, FoeId>> = { near: 'badpenny', deep: 'badpenny', plots: 'badpenny', shore: 'bluemoon', caves: 'bluemoon', line: 'bluemoon', works: 'leapday', high: 'leapday', white: 'biscuit', whiter: 'biscuit', post: 'othersock', stacks: 'othersock', windows: 'emptytill', farend: 'emptytill' };
+export const ODDS = 1 / 16;

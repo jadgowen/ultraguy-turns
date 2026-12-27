@@ -89,6 +89,79 @@ const boards = (n9: '4' | '5' | '0') => foe(108, 96, (p, pose, y) => {
 });
 /** (`guy` is ULTRAGUY, gone over in biro: he's in cast.ts, and main.ts puts him in.) */
 export const FOE_ART: Record<Exclude<FoeId, 'guy'> | 'board5' | 'board0', () => Sheet> = {
+  // Hardly ever
+  badpenny: foe(50, 54, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, cx = 25 + x, cy = 24 + y;
+    p.part(cap(19 + x * 0.5, 44, 17, 51, 2, 2.2), COPPER).part(cap(31 + x * 0.5, 44, 33, 51, 2, 2.2), COPPER);
+    p.part(ell(cx, cy, 21, 21), COPPER).part(ell(cx, cy, 17.5, 17.5), ['#f8c088', '#d8844c', '#985030', '#5c2c1c']);
+    // It says 1. It's got a face as well, so there's not much room for it
+    p.px(cx - 1, cy + 6, '#5c2c1c', 2, 7).px(cx - 3, cy + 7, '#5c2c1c', 2, 1).px(cx - 3, cy + 13, '#5c2c1c', 6, 1);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; p.px(Math.round(cx + Math.cos(a) * 19), Math.round(cy + Math.sin(a) * 19), '#ffe8c8'); }
+    p.line(cx - 10, cy - 10, cx - 3, cy - 6, K).line(cx + 3, cy - 6, cx + 11, cy - 11, K);
+    if (pose === 'hurt') p.px(cx - 8, cy - 2, K, 5, 1).px(cx + 4, cy - 2, K, 5, 1); else { p.part(ell(cx - 5, cy - 2, 2.8, 3.2), EYE, { glow: true }).part(ell(cx + 6, cy - 2, 2.8, 3.2), EYE, { glow: true }); p.px(cx - 4, cy - 2, K, 2, 2).px(cx + 7, cy - 2, K, 2, 2); }
+    p.part(cap(cx - 19, cy + 6, cx - 23, cy + (pose === 'attack' ? 0 : 13), 2, 2.4), COPPER).part(cap(cx + 19, cy + 6, cx + (pose === 'attack' ? 24 : 22), cy + (pose === 'attack' ? 2 : 13), 2, 2.4), COPPER);
+  }),
+  bluemoon: foe(64, 64, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, MOON: Ramp = ['#e8f8ff', '#8cc8ff', '#4a80e0', '#2a4498'], cx = 30 + x, cy = 31 + y;
+    p.part(and(ell(cx, cy, 26, 27), not(ell(cx + 17, cy - 3, 21, 22), ell(0, 0, 0.1))), MOON);
+    // The craters. It's a bit self-conscious about them
+    for (const [a, b, r] of [[-14, -10, 3], [-19, 4, 2.2], [-11, 14, 3.4], [-3, 21, 2]]) p.part(ell(cx + a, cy + b, r, r * 0.8), ['#6aa0f0', '#4a80e0', '#2a4498', '#1c2c68'], { line: false });
+    // A long chin, and a long face
+    p.part(poly([cx - 6, cy - 2], [cx + 5, cy + 3], [cx - 5, cy + 7]), MOON, { glow: true });
+    if (pose === 'hurt') p.px(cx - 12, cy - 4, K, 6, 1); else p.part(ell(cx - 9, cy - 4, 2.6, 3.4), [K, K, K, K], { flat: true }).px(cx - 9, cy - 6, '#ffffff', 1, 2, true);
+    p.line(cx - 14, cy - 11, cx - 6, cy - 9, K).line(cx - 11, cy + 13, cx - 5, cy + 11, K).line(cx - 5, cy + 11, cx, cy + 14, K);
+    // It's brought its own stars
+    for (const [a, b] of pose === 'idle1' ? [[50, 12], [58, 40], [46, 54]] : [[52, 14], [56, 38], [48, 52]]) p.px(a, b, '#ffffff', 1, 3, true).px(a - 1, b + 1, '#ffffff', 3, 1, true);
+  }),
+  leapday: foe(52, 60, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, up = pose === 'attack' ? 6 : pose === 'idle1' ? 2 : 0;
+    p.part(cap(18 + x, 46 - up, 14 + x, 57 - up * 0.5, 2, 2.4), IRON).part(cap(33 + x, 46 - up, 38 + x, 57 - up * 0.5, 2, 2.4), IRON);
+    // One page, off a calendar, with a red top, and the corner turned up
+    p.part(poly([8 + x, 8 + y - up], [44 + x, 6 + y - up], [45 + x, 40 + y - up], [38 + x, 48 + y - up], [9 + x, 49 + y - up]), PAPER).part(poly([45 + x, 40 + y - up], [38 + x, 48 + y - up], [37 + x, 40 + y - up]), ['#e8d8b8', '#c8b490', '#a08c78', '#786450']);
+    p.part(poly([8 + x, 8 + y - up], [44 + x, 6 + y - up], [44 + x, 17 + y - up], [8 + x, 19 + y - up]), REDS);
+    for (const h of [15, 26, 37]) p.part(cap(h + x, 3 + y - up, h + x, 10 + y - up, 1.6), IRON);
+    // 29
+    const n = '#701828', oy = 34 + y - up; p.px(17 + x, oy, n, 7, 2).px(22 + x, oy, n, 2, 6).px(17 + x, oy + 5, n, 7, 2).px(17 + x, oy + 5, n, 2, 6).px(17 + x, oy + 10, n, 7, 2).px(27 + x, oy, n, 7, 2).px(27 + x, oy, n, 2, 7).px(32 + x, oy, n, 2, 12).px(27 + x, oy + 5, n, 7, 2);
+    if (pose === 'hurt') p.px(16 + x, 26 + y - up, K, 6, 1).px(30 + x, 26 + y - up, K, 6, 1); else p.part(ell(19 + x, 26 + y - up, 3, 3.6), EYE, { glow: true }).part(ell(33 + x, 26 + y - up, 3, 3.6), EYE, { glow: true }).px(20 + x, 25 + y - up, K, 2, 3).px(34 + x, 25 + y - up, K, 2, 3);
+    p.part(cap(8 + x, 28 + y - up, 3 + x, (pose === 'attack' ? 16 : 34) + y, 1.8, 2.2), IRON).part(cap(45 + x, 28 + y - up, 49 + x, (pose === 'attack' ? 16 : 34) + y, 1.8, 2.2), IRON);
+  }),
+  biscuit: foe(66, 50, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, BISC: Ramp = ['#ffe8b8', '#e8b468', '#b47838', '#744820'], cy = 24 + y - (pose === 'attack' ? 3 : 0);
+    // On a plate, on its own. There's a doily
+    p.part(ell(33, 43, 31, 6), SHEET).part(ell(33, 41.5, 23, 4), PAPER).part(ell(33, 41, 14, 2.6), SHEET, { line: false });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; p.part(ell(33 + x + Math.cos(a) * 19, cy + Math.sin(a) * 15, 4, 4), BISC); }
+    p.part(ell(33 + x, cy, 19.5, 16), BISC, { line: false });
+    for (const [a, b] of [[-13, -7], [0, -11], [12, -8], [-15, 4], [15, 4], [-8, 10], [8, 11], [0, 12]]) p.px(33 + x + a, cy + b, '#744820', 2, 2);
+    // Sugar
+    for (const [a, b] of [[-10, -11], [7, -12], [-17, -2], [16, -3], [-3, 9], [11, 8]]) p.px(33 + x + a, cy + b, '#ffffff', 1, 1, true);
+    if (pose === 'hurt') p.px(24 + x, cy - 2, K, 6, 1).px(37 + x, cy - 2, K, 6, 1); else p.part(ell(27 + x, cy - 2, 2.8, 3.8), [K, K, K, K], { flat: true }).part(ell(40 + x, cy - 2, 2.8, 3.8), [K, K, K, K], { flat: true }).px(27 + x, cy - 4, '#ffffff', 1, 2, true).px(40 + x, cy - 4, '#ffffff', 1, 2, true);
+    if (pose === 'attack') p.part(ell(34 + x, cy + 6, 4, 3), DARK, { line: false }); else p.line(30 + x, cy + 5, 33 + x, cy + 7, K).line(33 + x, cy + 7, 37 + x, cy + 5, K);
+    p.px(22 + x, cy + 3, '#f08870', 3, 2).px(43 + x, cy + 3, '#f08870', 3, 2);
+  }),
+  othersock: foe(54, 62, (p, pose, y) => {
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -3 : 0, SOCK: Ramp = ['#ffd0e0', '#f07898', '#b84868', '#702840'], STRIPE: Ramp = ['#fff8e0', '#ffe0a0', '#e0a850', '#986828'];
+    p.part(poly([12 + x, 6 + y], [31 + x, 4 + y], [32 + x, 32 + y], [46 + x, 40 + y], [49 + x, 50 + y], [42 + x, 56 + y], [24 + x, 53 + y], [13 + x, 40 + y]), SOCK);
+    p.part(ell(43 + x, 48 + y, 7, 7), STRIPE).part(ell(18 + x, 44 + y, 6, 6), STRIPE).part(box(10 + x, 2 + y, 33 + x, 11 + y, 3), STRIPE);
+    for (let i = 0; i < 6; i++) p.px(13 + i * 3 + x, 3 + y, '#e0a850', 1, 7);
+    for (const b of [16, 30]) p.part(poly([12 + x, b + y], [32 + x, b - 1 + y], [32 + x, b + 3 + y], [12 + x, b + 4 + y]), STRIPE, { line: false });
+    if (pose === 'hurt') p.px(16 + x, 23 + y, K, 5, 1).px(25 + x, 23 + y, K, 5, 1); else p.part(ell(18 + x, 23 + y, 2.8, 3.4), EYE, { glow: true }).part(ell(27 + x, 23 + y, 2.8, 3.4), EYE, { glow: true }).px(19 + x, 23 + y, K, 2, 2).px(28 + x, 23 + y, K, 2, 2);
+    // Darned, more than once
+    p.line(34 + x, 42 + y, 38 + x, 46 + y, K).line(38 + x, 42 + y, 34 + x, 46 + y, K).line(30 + x, 47 + y, 33 + x, 50 + y, K).line(33 + x, 47 + y, 30 + x, 50 + y, K);
+    if (pose === 'attack') for (const [a, b] of [[48, 20], [44, 12], [51, 30]]) p.line(a - 4, b, a, b - 3, '#fff080', true).line(a, b - 3, a - 1, b + 2, '#fff080', true).line(a - 1, b + 2, a + 3, b - 1, '#fff080', true);
+  }),
+  emptytill: foe(82, 76, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, DESK: Ramp = ['#b8e0d8', '#68a8a0', '#3c7470', '#204444'];
+    p.part(box(6, 48, 76, 73, 3), DESK).part(box(3, 44, 79, 52, 2), IRON).part(box(8, 45, 52, 48, 0.5), DARK, { line: false });
+    // The till, with its drawer in or out
+    p.part(box(38 + x, 24 + y, 70 + x, 45, 3), STONE).part(box(35 + x, 36, (pose === 'attack' ? 80 : 72) + x, 44, 1.5), IRON);
+    if (pose === 'attack') for (let i = 0; i < 4; i++) p.part(ell(72 + i * 2 + x, 34 - i * 5, 2, 2), BRASS, { glow: true });
+    p.part(box(42 + x, 12 + y, 68 + x, 26 + y, 2), DARK);
+    if (pose === 'hurt') p.px(46 + x, 19 + y, '#ff6a5a', 6, 1, true).px(58 + x, 19 + y, '#ff6a5a', 6, 1, true); else p.px(47 + x, 16 + y, '#70ffb0', 3, 5, true).px(60 + x, 16 + y, '#70ffb0', 3, 5, true).px(52 + x, 22 + y, '#70ffb0', 7, 1, true);
+    for (let i = 0; i < 9; i++) p.px(43 + (i % 3) * 5 + x, 29 + Math.floor(i / 3) * 2 + y * 0, i === 4 ? '#e8505a' : '#f6efdc', 3, 1);
+    // A light on a pole, and it's GREEN. Nobody can believe it
+    p.part(box(16, 14 + y, 19, 46, 0.5), IRON).part(box(8, 2 + y, 28, 16 + y, 3), ['#d0ffc0', '#60d870', '#30a050', '#186038'], { glow: pose !== 'hurt' }).px(17, 5 + y, '#ffffff', 2, 8, true).px(15, 6 + y, '#ffffff', 2, 1, true);
+    p.part(box(24, 40, 32, 45, 1), REDS);
+  }),
   // One more in every chapter
   fingerpost: foe(84, 92, (p, pose, y) => {
     const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, t = pose === 'attack' ? 5 : y;

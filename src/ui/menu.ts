@@ -5,6 +5,7 @@ import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, 
 import { Chart } from '../art/atlas';
 import { LINKS, TALL, WIDE, beenTo, heardOf, spotOf, toward, type Spot, type Way } from '../game/atlas';
 import { BOOK, BOOKED } from '../game/book';
+import { TROPHIES, won } from '../game/trophies';
 import { getMap } from '../game/maps';
 import { FRONT, MAX_LEVEL, fits, level, lineUp, duosOf, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { tough } from '../game/tough';
@@ -39,6 +40,8 @@ export interface About {
   /** He's got something else on. */
   changed(): void;
 }
+/** A cup, with two handles, and a dent. */
+export const CUP = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#74481c" d="M3 1h10v1h2v5h-2v2h-2v2H9v2h2v2H5v-2h2v-2H5V9H3V7H1V2h2z"/><path fill="#f0c050" d="M4 2h8v6h-2v2H6V8H4zM2 3h1v3H2zM13 3h1v3h-1zM6 13h4v1H6z"/><path fill="#fff0b0" d="M5 3h1v4H5zM6 13h2v1H6z"/><path fill="#b88028" d="M9 4h2v2H9z"/></svg>';
 const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
 const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
 const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.', cull: 'A frame swings across them. Tap when it’s DEAD ON.', tock: 'The ring’s late. WAIT for it, and tap when it gets there.', dash: 'Post as many as you can before the flap comes down: keep tapping.', stile: 'They come along in a line. Tap for each one with a ticket, and leave the ones without.' };
@@ -285,6 +288,14 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     } });
   }
 
+  // What you've got to show for it ----------------------------------------------------------------------------------------------
+  async function trophies(): Promise<void> {
+    const got = TROPHIES.filter((t) => won(g, t.id)).length, p = fresh('list-page trophies', `TROPHIES <small>${got} OF ${TROPHIES.length}</small>`), l = el('scroll', '', p), at = new Date();
+    // (What you've got goes at the front of the shelf)
+    const all = [...TROPHIES].sort((a, b) => +won(g, b.id) - +won(g, a.id));
+    await choose(l, all.map((t): Option => { const has = won(g, t.id), [n, of] = t.far(g, at), e = document.createElement('span'); e.className = has ? 'cup' : 'cup not'; e.innerHTML = `${CUP}<span>${t.name}</span>${!has && of > 1 ? `<i>${Math.min(n, of)}/${of}</i>` : ''}`; return { text: '', el: e, cls: has ? '' : 'unmet' }; }), { look: true, moved: (i) => say(won(g, all[i].id) ? all[i].text : all[i].hint) });
+  }
+
   // Where you've been ----------------------------------------------------------------------------------------------------------
   const BY_WAY: Record<Way, string> = { path: '', hauler: ' (in the HAULER)', train: ' (on the 5:04)', post: ' (by post)', lift: ' (in the lift)' };
   async function map(): Promise<Trip | void> {
@@ -453,7 +464,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   tell(); party(); goal();
   let how: 'close' | 'title' | Trip = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean; go?: () => Promise<void | Trip> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'MAP', go: map }, { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    const all: readonly { text: string; no?: boolean; go?: () => Promise<void | Trip> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'MAP', go: map }, { text: 'BESTIARY', go: book }, { text: 'TROPHIES', go: trophies }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
     tabs.style.setProperty('--rows', `${all.length}`);
     at = await choose(tabs, all, { at, moved: (i) => (all[i].text === 'TITLE SCREEN' ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
     if (at < 0 || at === all.length - 1) break;

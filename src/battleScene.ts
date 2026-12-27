@@ -4,7 +4,7 @@ import type { Sheet } from './art/pix';
 import { Battle, type Command, type Event, type Unit } from './game/battle';
 import { EL_INFO, FOES, HEROES, ITEMS, ITEM_IDS, SKILLS, type El, type FoeId, type HeroId, type Look, type SkillId } from './game/data';
 import { getMap } from './game/maps';
-import { FRONT, gain, type Game } from './game/party';
+import { FRONT, count, gain, type Game } from './game/party';
 import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
@@ -34,6 +34,11 @@ const teach = (what: string): readonly Line[] => {
     duo: [['', 'Two of you can do something together now. It’s under TOGETHER, and there’s different ones for different pairs of you.'], ['', 'It costs both of you EN, and whoever’s helping has to wait a bit longer for their next go.']],
     both: [['', 'One ring round you. One ring round whoever’s helping. Then one more, for the pair of you.'], ['', `${press} each time one shuts. Get all three, and it knocks off one more bit of GRIP.`]],
     swap: [['', 'There’s more than four of you now, and four’s as many as get to go at once. Whoever’s left over is sat out, ready.'], ['', 'SWAP brings one of them on, and they have the go instead. It doesn’t cost anything. ULTRAGUY can’t: he’s always in it.'], ['', '(LINE-UP, in the menu, is who starts.)']],
+    steals: [['', 'It’s had somebody’s go. It just TOOK it. They were about to use that.'], ['', 'Get out of the way when it tries that, and you keep it.']],
+    shuffles: [['', 'That’s the queue all over the floor. It’s been picked up again, but not in the right order. Have a look along the top before you do anything.'], ['', 'Get out of the way next time, and it stays put.']],
+    round: [['', 'The queue’s going the other way. Whoever was next is last, and whoever was last is next.'], ['', 'It only does it if it catches you. Get out of the way, and it keeps going the way it was.']],
+    hides: [['', 'It was right on the tip of your tongue. What’s it called? The one with the... you know. The THING.'], ['', 'It’s all still there, in the same order it always was. It’ll come back to you in a few goes; or sooner, if it LOSES ITS PLACE.']],
+    takes: [['', 'It’s taken all the GOES you’d saved up. It’s put them in a drawer. There’s a form.'], ['', 'Spend them before it asks for them, or get out of the way.']],
     dot: [['', 'There’s a full stop hanging over somebody. Next time it goes, that’s them finished.'], ['', 'SWAP them off before it does, and it’ll land on nobody. Or make it LOSE ITS PLACE, and it’ll have to start again.']],
     guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
     ultraguy: [['', `${thumb ? 'Put a thumb down, anywhere, and hold it.' : `Hold ${KEY.ok} down.`} Let go as the ring shuts, and it’s a better shot.`], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
@@ -165,7 +170,7 @@ export class BattleScene {
       if (a.tag) {
         a.tag.style.display = a.gone ? 'none' : '';
         a.tag.className = `tag${u.lost ? ' lost' : ''}${this.pointing.includes(u.id) ? ' aim' : ''}`;
-        a.tag.innerHTML = `${u.winding ? `<div class="wind">WINDING UP...</div>` : u.exposed ? '<div class="wind">SEEN</div>' : ''}<div>${u.name}</div><div class="grip">${u.lost ? 'LOST ITS PLACE' : '◆'.repeat(u.grip) + '◇'.repeat(u.maxGrip - u.grip)}</div><div class="els">${u.weak.map((w) => (u.known.includes(w) ? `<i style="color:${EL_INFO[w].colour};border-color:${EL_INFO[w].colour}">${ICON[w]}</i>` : '<i>?</i>')).join('')}</div>`;
+        a.tag.innerHTML = `${this.leaving(u) ? `<div class="wind">${this.leaving(u)}</div>` : u.winding ? `<div class="wind">WINDING UP...</div>` : u.exposed ? '<div class="wind">SEEN</div>' : ''}<div>${u.name}</div><div class="grip">${u.lost ? 'LOST ITS PLACE' : '◆'.repeat(u.grip) + '◇'.repeat(u.maxGrip - u.grip)}</div><div class="els">${u.weak.map((w) => (u.known.includes(w) ? `<i style="color:${EL_INFO[w].colour};border-color:${EL_INFO[w].colour}">${ICON[w]}</i>` : '<i>?</i>')).join('')}</div>`;
       }
     }
     const full = this.g.once >= 100, n = this.b.alive('us').filter((u) => this.actors.has(u.id)).length;
@@ -186,6 +191,8 @@ export class BattleScene {
       if (m) { const e = document.createElement('em'); e.textContent = m[0]; q.append(e); }
     }
   }
+  /** If it's not stopping. */
+  private leaving(u: Unit): string { const { off } = FOES[u.key as FoeId], n = (off ?? 0) - u.turns; return !off ? '' : n > 1 ? `OFF IN ${n}` : n ? 'NEARLY OFF' : 'JUST GOING'; }
   private screen(p: THREE.Vector3): [number, number] { const v = p.clone().project(this.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; }
   private pop(a: Actor, text: string, cls: string): void {
     const [x, y] = this.screen(a.s.pos.clone().add(V(0, a.s.height * 0.62 + a.s.mesh.position.y, 0))), { show } = this.o, n = el(`num ${cls}`, text, show);
@@ -230,6 +237,7 @@ export class BattleScene {
     await sleep(500);
     this.banner(`${names.join(' and ')} ${this.b.alive('them').length > 1 ? 'want' : 'wants'} a go!`, 1300);
     await sleep(1100);
+    if (this.b.alive('them').some((u) => FOES[u.key as FoeId].off)) { noise('perfect', 1.2, 0.7); this.banner('You hardly ever see one of those! It won’t stop long.', 2100); await sleep(1900); }
     await this.talk('start');
     while (!this.b.over) {
       const nx = this.b.next(), { events } = nx;
@@ -242,7 +250,7 @@ export class BattleScene {
       // Whoever's come on has the go
       if (c.do === 'swap' && c.out === unit.id) { const { who } = c; await this.act(this.b.act(unit, c)); unit = this.b.unit(who); this.up = who; this.goes = 0; this.sync(); c = await this.command(unit); }
       if (unit.side === 'them' && this.b.timed && c.do === 'skill' && SKILLS[c.skill].power) await this.act(await this.incoming(unit, c), true);
-      else { const { done, ...how } = await this.time(unit, c); await this.act(this.b.act(unit, c, how), done); }
+      else { const { done, ...how } = await this.time(unit, c); if (how.well === 3 && helped() !== 'auto') count(this.g, 'spot'); if (c.do === 'wait') count(this.g, 'wait'); if (c.do === 'once') count(this.g, 'once'); await this.act(this.b.act(unit, c, how), done); }
       this.up = null; this.goes = 0;
       while (this.b.short && !this.b.fled) await this.act(this.b.bring(await this.pickNext()));
     }
@@ -250,7 +258,7 @@ export class BattleScene {
     this.sync();
     this.queue.style.display = 'none';
     const over = this.b.over;
-    if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'lost') { hush(0.6); noise('lost'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
+    if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'fled' && !this.b.away) count(this.g, 'fled'); if (over === 'lost') { count(this.g, 'lost'); hush(0.6); noise('lost'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
     return over;
   }
   private banner(text: string, ms = 1000): void { if (this.o.show) return; for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
@@ -407,7 +415,9 @@ export class BattleScene {
     const other = (b: string) => { spend(b === 'less' || b === 'left' ? -1 : 1); };
     head();
     const done = (c: Command) => { w.remove(); this.pointing = []; a.s.pos.x = a.home.x; return c; };
-    const preview = (id: SkillId, at: string, text: string) => { showing = () => { hint.textContent = text; this.sync(this.b.plan(u, id, at, this.goes)); }; showing(); };
+    // It's all still there. It's just that nobody can think what any of it's called
+    const lost = this.b.hushed > 0, un = <T extends Option>(of: T[]): T[] => (lost ? of.map((x) => ({ ...x, text: x.text.replace(/[^ ]/g, '.'), side: x.side && '?' })) : of), hinted = (t: string) => (lost ? 'It’s the one with the... oh, what’s it CALLED?' : t);
+    const preview = (id: SkillId, at: string, text: string) => { showing = () => { hint.textContent = hinted(text); this.sync(this.b.plan(u, id, at, this.goes)); }; showing(); };
     let top = 0;
     const outs = this.b.outs(u), duos = this.b.duos(u);
     if (duos.length && helped() !== 'auto') { w.style.visibility = 'hidden'; await this.teach('duo'); w.style.visibility = ''; }
@@ -416,11 +426,11 @@ export class BattleScene {
       const foe = this.b.alive('them')[0].id;
       const all = this.g.once >= 100 && this.b.alive('us').length > 1;
       const list: (Option & { n: number })[] = [{ n: 0, text: 'FIGHT' }, { n: 1, text: 'SKILL' }, ...(duos.length ? [{ n: 6, text: 'TOGETHER', no: !duos.some((d) => d.ok), cls: 'duo' }] : []), { n: 2, text: 'WAIT' }, { n: 3, text: 'ITEM', no: !ITEM_IDS.some((i) => this.g.bag[i] > 0) }, all ? { n: 4, text: this.b.alive('us').length > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE', cls: 'once-go' } : { n: 4, text: 'RUN' }, ...(this.b.bench.length ? [{ n: 5, text: 'SWAP', no: !outs.length }] : [])];
-      const at_ = await choose(body, list, {
+      const at_ = await choose(body, un(list), {
         at: top, back: false, other, moved: (k) => {
           const i = list[k].n;
           if (i === 0) preview(u.fight, foe, `${SKILLS[u.fight].text}${u.goes ? ' Each GO is another hit.' : ''}`);
-          else { showing = () => { hint.textContent = ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.', outs.length ? 'Somebody off the bench has this go instead.' : u.key === 'ultraguy' ? 'Not him. He’s always in it.' : 'They’ve only just come on.', duos.some((d) => d.ok) ? 'Two of you, and one go between you.' : 'One or other of you hasn’t the EN for it.'][i]; this.sync(i === 1 || i > 4 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
+          else { showing = () => { hint.textContent = lost ? hinted('') : ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.', outs.length ? 'Somebody off the bench has this go instead.' : u.key === 'ultraguy' ? 'Not him. He’s always in it.' : 'They’ve only just come on.', duos.some((d) => d.ok) ? 'Two of you, and one go between you.' : 'One or other of you hasn’t the EN for it.'][i]; this.sync(i === 1 || i > 4 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
         },
       });
       const pick = list[at_].n;
@@ -437,16 +447,16 @@ export class BattleScene {
       }
       let id: SkillId = u.fight, item = null as (typeof ITEM_IDS)[number] | null;
       if (pick === 1) {
-        const i = await choose(body, u.skills.map((s): Option => ({ text: SKILLS[s].name, side: `${SKILLS[s].el ? ICON[SKILLS[s].el!] + ' ' : ''}${SKILLS[s].cost}`, no: u.en < SKILLS[s].cost })), { other, moved: (n) => preview(u.skills[n], SKILLS[u.skills[n]].aim.startsWith('foe') ? foe : u.id, SKILLS[u.skills[n]].text) });
+        const i = await choose(body, un(u.skills.map((s): Option => ({ text: SKILLS[s].name, side: `${SKILLS[s].el ? ICON[SKILLS[s].el!] + ' ' : ''}${SKILLS[s].cost}`, no: u.en < SKILLS[s].cost }))), { other, moved: (n) => preview(u.skills[n], SKILLS[u.skills[n]].aim.startsWith('foe') ? foe : u.id, SKILLS[u.skills[n]].text) });
         if (i < 0) continue;
         id = u.skills[i];
       } else if (pick === 6) {
-        const i = await choose(body, duos.map((d): Option => ({ text: SKILLS[d.skill].name, side: `${SKILLS[d.skill].el ? ICON[SKILLS[d.skill].el!] + ' ' : ''}${SKILLS[d.skill].cost}`, no: !d.ok })), { other, moved: (n) => { const { skill, pal } = duos[n]; this.pointing = [pal.id]; preview(skill, SKILLS[skill].aim.startsWith('foe') ? foe : u.id, `With ${pal.name}. ${SKILLS[skill].text}`); } });
+        const i = await choose(body, un(duos.map((d): Option => ({ text: SKILLS[d.skill].name, side: `${SKILLS[d.skill].el ? ICON[SKILLS[d.skill].el!] + ' ' : ''}${SKILLS[d.skill].cost}`, no: !d.ok }))), { other, moved: (n) => { const { skill, pal } = duos[n]; this.pointing = [pal.id]; preview(skill, SKILLS[skill].aim.startsWith('foe') ? foe : u.id, `With ${pal.name}. ${SKILLS[skill].text}`); } });
         this.pointing = [];
         if (i < 0) continue;
         id = duos[i].skill;
       } else if (pick === 3) {
-        const have = ITEM_IDS.filter((x) => this.g.bag[x] > 0), i = await choose(body, have.map((x) => ({ text: ITEMS[x].name, side: `×${this.g.bag[x]}` })), { moved: (n) => { showing = () => { hint.textContent = ITEMS[have[n]].text; }; showing(); } });
+        const have = ITEM_IDS.filter((x) => this.g.bag[x] > 0), i = await choose(body, un(have.map((x) => ({ text: ITEMS[x].name, side: `×${this.g.bag[x]}` }))), { moved: (n) => { showing = () => { hint.textContent = hinted(ITEMS[have[n]].text); }; showing(); } });
         if (i < 0) continue;
         item = have[i];
       }
@@ -494,6 +504,7 @@ export class BattleScene {
       const e = events[i];
       if (e.t === 'act') {
         me = A(e.who); skill = this.now = e.skill; hits = 0;
+        if (e.pal && !this.o.show) this.g.flags[`did:${e.skill}`] = true;
         const s = SKILLS[e.skill];
         me.en = me.u.en;
         this.sync();
@@ -522,6 +533,7 @@ export class BattleScene {
         // Another go at it: do it again, quicker
         if (hits++ > 0 && skill && me && skill === me.u.fight && SKILLS[skill].aim === 'foe') await this.perform(SKILLS[skill].look, me, [a], true);
         a.hp = Math.max(0, a.hp - e.n);
+        if (!us && !this.o.show) { this.g.odd = { ...this.g.odd, hit: Math.max(this.g.odd?.hit ?? 0, e.n) }; if (e.n < 10) count(this.g, 'tickle'); }
         if (e.dodged) { this.pop(a, `${e.n}`, 'us'); noise('hurt', 1.3, 0.4); this.sync(); void this.slide(a, a.home, 200); if (events[i + 1]?.t !== 'hit') await sleep(240); continue; }
         a.pose = 'hurt'; a.s.flash(e.weak ? '#ffee90' : '#ffffff', 0.8);
         this.pop(a, `${e.n}${e.weak ? '<small>WEAK!</small>' : e.crit ? '<small>GOOD ONE!</small>' : e.halved ? '<small>HALVED</small>' : ''}`, e.crit ? 'crit' : e.weak ? 'weak' : us ? 'us' : '');
@@ -584,7 +596,18 @@ export class BattleScene {
         this.banner(`${a.u.name}. (THAT’S THEM FINISHED.)`, 1900); await sleep(500);
         a.row?.remove(); a.gone = true; noise('powerDown', 0.7); await this.dissolve(a, 1100); this.leave(a); this.sync(); await sleep(350);
         if (!this.g.flags['said:sealed']) { this.g.flags['said:sealed'] = true; await this.talk('sealed'); }
-      } else if (e.t === 'nobody') { this.banner('It lands on nobody. There’s nobody there!', 1500); noise('quake', 1.3, 0.7); this.fx.shake = 0.6; await sleep(1100); }
+      } else if (e.t === 'trick') {
+        const boss = A(e.who).u.name, at = e.at.map(A);
+        if (e.what === 'steals') { this.pop(at[0], 'THAT WAS YOURS!', 'crit'); this.barged = performance.now(); this.banner(`${boss} has ${at[0].u.name}’s go`, 1500); }
+        else if (e.what === 'takes') { for (const a of at) this.pop(a, 'GOES GONE', 'crit'); this.banner(at.length ? `${boss} has had your GOES` : `${boss} wants your GOES. You haven’t any!`, 1500); }
+        else if (e.what === 'hides') this.banner('What was it called? It was RIGHT THERE.', 1600);
+        else { this.queue.classList.add('jumble'); this.banner(e.what === 'round' ? 'The queue’s going the other way!' : 'The queue’s all over the place!', 1500); }
+        noise(e.what === 'takes' ? 'pickup' : 'powerDown', 0.7, 0.8); noise('whoosh', 0.7); this.fx.shake = 0.5;
+        if (e.what !== 'shuffles' && e.what !== 'round') this.sync();
+        await sleep(520); this.sync(); await sleep(560); this.queue.classList.remove('jumble');
+        if (helped() !== 'auto') await this.teach(e.what);
+      } else if (e.t === 'off') { const a = A(e.who); a.gone = true; this.sync(); this.banner(`${a.u.name}’s off. You might see it again. You might not.`, 2300); noise('whoosh', 1.2); await this.slide(a, a.home.clone().add(V(-9, 0, 0)), 700, 1.2); a.s.root.visible = false; await sleep(1500);
+      } else if (e.t === 'nobody') { count(this.g, 'nobody'); this.banner('It lands on nobody. There’s nobody there!', 1500); noise('quake', 1.3, 0.7); this.fx.shake = 0.6; await sleep(1100); }
       else if (e.t === 'unsealed') { if (e.who.length) { this.fx.shake = 0.6; noise('powerUp', 0.8); await sleep(300); await this.talk('unsealed'); this.banner('EVERYBODY’S BACK!', 1500); noise('checkpoint'); for (const x of this.actors.values()) if (x.u.side === 'us') this.fx.ring(x.home, '#ffd86a', 2.4); await sleep(900); } }
       else if (e.t === 'join' && e.bench) { this.banner(`${this.b.unit(e.who).name} turns up! They’re next in line.`, 1500); noise('whoosh', 0.8); await sleep(1500); if (events[i + 1]?.t !== 'join') await this.talk('join'); }
       else if (e.t === 'join') { const a = this.enter(this.b.unit(e.who)); this.rows(); a.s.pos.copy(a.home).add(V(9, 0, 0)); noise('whoosh', 0.8); this.fx.flash(this.mid(a), '#ffffff', 80); this.banner(`${a.u.name} turns up!`, 1500); await this.slide(a, a.home, 520, 1.6); noise('punch', 0.7); this.fx.shake = 0.7; this.fx.ring(a.home, '#ffd86a', 2.6); a.pose = 'win'; await sleep(this.o.rescue!.length > 1 ? 350 : 900); if (events[i + 1]?.t !== 'join') await this.talk('join'); a.pose = null; this.sync(); }
