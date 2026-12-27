@@ -1,10 +1,12 @@
 // Every puzzle can be got to, and done, and lets you on; and none of them can be got round.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMap, middle, placeIds } from '../src/game/maps';
 import { PUZZLES, held, hold, pull } from '../src/game/puzzles';
 import { FROM } from './from';
 import { reach } from './reach';
 
+vi.hoisted(() => { const no = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, any: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : any), apply: () => any }); for (const [k, v] of Object.entries({ localStorage: no, document: any, matchMedia: () => ({ matches: false }), addEventListener: () => undefined })) vi.stubGlobal(k, v); });
+const { FINDS } = await import('../src/story/index');
 const near = (m: ReturnType<typeof getMap>, got: Set<number>, x: number, z: number, r = 2) => [...got].some((k) => Math.hypot((k % m.w) + 0.5 - x, Math.floor(k / m.w) + 0.5 - z) < r);
 describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
   const m = getMap(p.map), things = p.of.map((id) => m.things.find((t) => t.id === id)!), flags: Record<string, boolean> = {};
@@ -59,6 +61,8 @@ function gates(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = m.at(x + a, z + b); if (c && !c.solid && !m.shut?.(x + a + 0.5, z + b + 0.5, f) && !m.barred?.(x + 0.5, z + 0.5, x + a + 0.5, z + b + 0.5, f)) on(s * N + (z + b) * m.w + x + a); }
     of.forEach((id, i) => { const [tx, tz] = middle(m.things.find((t) => t.id === id)!); if (Math.hypot(x + 0.5 - tx, z + 0.5 - tz) < 1.3) on((s ^ (1 << i)) * N + k); });
   }
+  // Everything there is to open or look in can be got at, some way round or other
+  expect(m.things.filter((t) => t.kind === 'chest' || FINDS[t.id!]).filter((t) => { const [x, z] = middle(t); return ![...seen].some((n) => Math.hypot((n % N) % m.w + 0.5 - x, Math.floor((n % N) / m.w) + 0.5 - z) < 1.6); }).map((t) => t.id)).toEqual([]);
   for (const [what, goal] of [['the end', end], ['out', F0]] as const) { const ok = new Set([...seen].filter((n) => n % N === goal)), r = [...ok]; for (const n of r) for (const p of back.get(n) ?? []) if (!ok.has(p)) { ok.add(p); r.push(p); } expect([...seen].filter((n) => !ok.has(n)).map((n) => `${(n % N) % m.w},${Math.floor((n % N) / m.w)} at ${Math.floor(n / N)}`).slice(0, 4), what).toEqual([]); }
 }
 /** With three friends: there's a way through that leaves nobody behind, from either end, and however you've left them, you can get everybody back. */

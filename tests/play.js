@@ -96,5 +96,17 @@ const S = {
     if (ug.field.map.id === 'corner') { await until('corner', 60000); await finds(); await chests(); await room('guys', 13.5, 9.4); }
     if (!F().guyed) { await finds(); await to(13, 10.8, 0.6); r('guy', await use(13, 9.2)); } await until('finished', 900000); r('map', ug.field.map.id); r('party', ug.g.party.map((m) => m.id)); },
 };
-window.playX = async (k) => { await free(); r("== " + k); await X[k]().catch((e) => r("ERR", e.stack)); r("END"); };
+/** ODD JOBS: turn up with ?flags= for whichever it is. */
+const pickOne = async (n) => { await till(() => document.querySelector('.toast .menu button'), 6000); await zz(250); const b = [...document.querySelectorAll('.toast .menu button')].find((x) => x.innerText.includes(n)); r('pick', b?.innerText); b?.click(); await zz(400); };
+const meet = async (id, near = 1.1) => { const n = ug.field.npcs.get(id); await to(n.x, n.z + 1, near); await use(n.x, n.z); await zz(400); };
+Object.assign(X, {
+  async marrow() { await meet('beryl'); await free(); r('gnomes', F().gnomes); await meet('beryl'); await free(); r('shed', F().shed); const t = ug.field.map.things.find((t) => t.id === 'door_shed'); await to(t.x + 0.5, t.z + 1.4, 0.6); await use(t.x + 0.5, t.z); await until('marrowed'); await zz(500); await free(); r('gear', ug.g.gear.join(), JSON.stringify(ug.g.on.rivet)); },
+  async fish() { window.auto = false; await meet('tarry2', 1.6); await pickOne('GO AND'); window.auto = true; await until('fished'); await free(); r('gear', ug.g.gear.join(), JSON.stringify(ug.g.on.cull)); },
+  async clock(id, n) { const t = ug.field.map.things.find((t) => t.id === id); await to(t.x + 0.5, t.z + 1.3, 0.6); window.auto = false; await use(t.x + 0.5, t.z); await pickOne(n); window.auto = true; await zz(600); await free(); r(id, F()['set:' + id], ug.g.gear.join()); },
+  async door() { await meet('revolving', 3.4); await until('revolved'); await free(); r('gear', ug.g.gear.join()); },
+  async letters(...of) { for (const id of of) { await meet(id, 1.6); await free(); r(id, F()['post:' + id], ug.g.gear.join()); } },
+  async gnome(i) { const n = ug.field.npcs.get('gnome' + i); await to(n.x, n.z, 1.5); await use(n.x, n.z); await free(); r('gnome' + i, F()['gnome' + i]); },
+  async sofa() { await finds(); await gatesTo(24, 18, ['sf_red', 'sf_blue', 'sf_yellow']); await chests(); await gatesTo(23, 13, ['sf_red', 'sf_blue', 'sf_yellow']); await chests(); await gatesTo(21, 8, ['sf_red', 'sf_blue', 'sf_yellow']); r('to', await walk(18, 9.5, 0.8)); await until('hoovered'); await free(); r('gear', ug.g.gear.join(), ug.g.bolts); },
+});
+window.playX = async (k, ...a) => { await free(); r("== " + k); await X[k](...a).catch((e) => r("ERR", e.stack)); r("END"); };
 window.play = async (...of) => { if (of[0] !== 'title') await free(); for (const k of of) { r('== ' + k); await S[k]().catch((e) => r('ERR', e.stack)); } r('END'); };

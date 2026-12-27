@@ -1,0 +1,33 @@
+// How hard everything is. Every foe's written for the level you'd be when you first met it (`AT`). Go round again, or go back to one that
+// `grows`, and it's as hard as something you'd meet at THAT level: read off a line drawn through everything else in the game.
+import { FOES, type FoeDef, type FoeId } from './data';
+import { level, type Game } from './party';
+
+const AT: Record<FoeId, number> = {
+  bud: 1.5, moth: 1.5, mossback: 3, tout: 2.5, weevil: 3.3, stump: 5, gnome: 7, headtout: 3, grind: 3.5, fingerpost: 5, turnstile: 6, firstcome: 7, firstserved: 7,
+  gull: 8, hermit: 8, eel: 8.5, limpet: 8.5, kiosk: 10, answerphone: 10, fret: 11, operator: 12,
+  snowman: 13.5, case: 13.5, cog: 13.5, commuter: 14, cuckoo: 15, tick: 16, leaves: 18, idea: 20, scribble: 20, inkblot: 21, rubber: 21, redpen: 21, writersblock: 22, backlog: 25, stapler: 27, spiderplant: 28, next: 29.5,
+  circular: 30, second: 30, donotbend: 31, chainletter: 32, franker: 33, brolly: 36, oddglove: 36, hatstand: 36, temper: 38, audit: 40,
+  vending: 42, seat: 44, velvet: 44, blind: 45, jobsworth: 46, board: 48, dots: 52, tidybow: 52, dustsheet: 52, seal: 52, bagforlife: 54, guy: 56, fullstop: 58,
+  bigmarrow: 23, gotaway: 28, revolving: 48, fluff: 58, coin: 58, remote: 59, hoover: 60,
+};
+type Line = readonly (readonly [lv: number, n: number])[];
+const BOSS: Line = [[1, 250], [6, 800], [12, 1900], [18, 3000], [25, 4600], [32, 5400], [40, 7800], [48, 8900], [54, 9800], [60, 13000], [99, 30000]], MOB: Line = [[1, 27], [5, 60], [8, 130], [13, 235], [20, 390], [30, 620], [36, 800], [44, 920], [52, 1240], [60, 1500], [99, 3600]];
+const HIT: Line = [[1, 15], [5, 27], [8, 42], [13, 68], [20, 88], [30, 110], [38, 126], [46, 145], [52, 177], [60, 190], [99, 320]], DEF: Line = [[1, 5], [6, 12], [10, 18], [13, 22], [20, 28], [30, 38], [40, 45], [48, 51], [52, 58], [60, 63], [99, 105]];
+const SPD: Line = [[1, 10], [10, 12], [20, 15], [30, 17], [40, 19], [46, 22], [52, 27], [60, 32], [99, 48]], PAY: Line = [[1, 6], [8, 18], [13, 36], [20, 54], [30, 78], [44, 115], [52, 136], [60, 150], [99, 260]];
+const on = (l: Line, x: number): number => { let i = 1; while (i < l.length - 1 && x > l[i][0]) i++; const [a, p] = l[i - 1], [b, q] = l[i]; return p + ((q - p) * (x - a)) / (b - a); };
+
+/** The level it's as hard as, this time round. */
+export function levelOf(g: Pick<Game, 'round' | 'xp'>, k: FoeId): number {
+  const at = AT[k], r = g.round ?? 0, now = r ? (r > 1 ? 93 + at * 0.1 : 58 + at * 0.6) : at;
+  return FOES[k].grows ? Math.max(now, Math.min(99, level(g))) : now;
+}
+/** The foe, as it is for you, now. */
+export function tough(g: Pick<Game, 'round' | 'xp'>, k: FoeId): FoeDef {
+  const d = FOES[k], at = AT[k], to = levelOf(g, k), again = Math.max(0, (g.round ?? 0) - 1);
+  if (to <= at + 0.01 && !again) return d;
+  const by = (l: Line) => on(l, to) / on(l, at), more = 1 + Math.min(again, 5) * 0.14, n = d.stats, many = d.boss ? BOSS : MOB;
+  return { ...d, stats: { hp: Math.round(n.hp * by(many) * more), atk: Math.round(n.atk * by(HIT) * more), mag: Math.round(n.mag * by(HIT) * more), def: Math.round(n.def * by(DEF)), spd: Math.round(n.spd * by(SPD)) },
+    // Worth about as much of a level as it was the first time: a bit less, there being further to go
+    xp: Math.round(d.xp * (d.grows ? 1 : 0.6) * Math.max(1, (to - 1) / at) ** 0.85), bolts: Math.round(d.bolts * by(PAY)) };
+}

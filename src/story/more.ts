@@ -5,9 +5,9 @@ import type { Tune } from '../sound';
 import { chat, type Chapter, type Cue, type Scene } from './cue';
 
 /** The first time you come in. */
-const once = (flag: string, run: Scene): Scene => async (c) => { if (c.is(flag)) return; c.set(flag); await c.wait(300); await c.out('n'); await run(c); await c.in(); c.look(); };
+export const once = (flag: string, run: Scene): Scene => async (c) => { if (c.is(flag)) return; c.set(flag); await c.wait(300); await c.out('n'); await run(c); await c.in(); c.look(); };
 /** Up to them, a word, a fight, and then what they were really there for. */
-const boss = (o: { id: FoeId; done: string; at: [number, number]; look: [number, number]; arena: string; met: Scene; again: Scene; half: readonly (readonly [string, string])[]; after: Scene; got: string; fades?: false; sinks?: string }): Scene => async (c) => {
+export const boss = (o: { id: FoeId; done: string; at: [number, number]; look: [number, number]; arena: string; met: Scene; again: Scene; half: readonly (readonly [string, string])[]; after: Scene; got: string; fades?: false; sinks?: string }): Scene => async (c) => {
   const seen = `met:${o.id}`;
   await c.walk('ultraguy', ...o.at, 3); c.look(...o.look, 0.9); await c.out('n');
   if (!c.is(seen)) { c.set(seen); await o.met(c); } else await o.again(c);
@@ -141,7 +141,7 @@ const bagforlife = boss({ id: 'bagforlife', done: 'bagged', at: [9, 6.3], look: 
     await c.say(['', 'It goes and hangs itself back on the hook, by the door. It’s very full. It looks as if it’s stood up straighter.']);
   }, got: 'There’s nobody in the way north.' });
 
-const spot = (map: string, [x0, z0, x1, z1]: readonly [number, number, number, number], done: string, run: Scene, needs?: string) => ({ map, x0, z0, x1, z1, when: (f: Record<string, boolean>) => !f[done] && (!needs || !!f[needs]), run });
+export const spot = (map: string, [x0, z0, x1, z1]: readonly [number, number, number, number], done: string, run: Scene, needs?: string) => ({ map, x0, z0, x1, z1, when: (f: Record<string, boolean>) => !f[done] && (!needs || !!f[needs]), run });
 const HELLO = (id: string, line: string): Scene => (c) => c.say([id, line]);
 
 export const MORE: Chapter = {

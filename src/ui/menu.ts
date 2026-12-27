@@ -3,6 +3,7 @@ import type { Sheet } from '../art/pix';
 import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats } from '../game/data';
 import { BOOK, BOOKED } from '../game/book';
 import { FRONT, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
+import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { listen } from '../input';
 import { noise, soundOn, toggleSound } from '../sound';
@@ -16,6 +17,8 @@ export interface About {
   notes: readonly { name: string; text: string }[];
   /** Things you're carrying that aren't for using. */
   keys: readonly { name: string; text: string }[];
+  /** What else there is to be getting on with, if anybody's asked. */
+  jobs: readonly { name: string; text: string; side: string; done: boolean }[];
   /** Whether it took. */
   save(): boolean;
 }
@@ -188,23 +191,31 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     }
   }
   /** Everything that's wanted a go. */
+  const title = (c: { ch: number; name: string }): string => (c.ch > 9 ? c.name : `CHAPTER ${NUMBER[c.ch]}`);
   async function book(): Promise<void> {
     const met = BOOKED.filter((k) => g.book[k]).length, p = fresh('book-page', `BESTIARY <small>${met} OF ${BOOKED.length}</small>`), l = el('scroll', '', p), side = el('col', '', p);
     const all = BOOK.filter((c) => c.of.some(([k]) => g.book[k])).flatMap((c) => c.of.map(([k, text]) => ({ k, text, c })));
     if (!all.length) { el('none', 'Nothing’s wanted a go yet. Give it a minute.', l); say('It fills itself in, as you go.'); await pause(); return; }
-    await choose(l, all.map((x) => ({ text: g.book[x.k] ? FOES[x.k].name : '...', side: `${x.c.ch}`, cls: g.book[x.k] ? (FOES[x.k].boss ? 'key' : '') : 'unmet' })), { moved: (i) => {
-      const { k, text, c } = all[i], b = g.book[k], d = FOES[k];
+    await choose(l, all.map((x) => ({ text: g.book[x.k] ? FOES[x.k].name : '...', side: x.c.ch > 9 ? '+' : `${x.c.ch}`, cls: g.book[x.k] ? (FOES[x.k].boss ? 'key' : '') : 'unmet' })), { moved: (i) => {
+      const { k, text, c } = all[i], b = g.book[k], d = tough(g, k);
       side.replaceChildren();
       const f = el('figure', '', side); f.style.setProperty('--c', d.boss ? '#8a3a50' : '#4a5aa0');
       const cv = face(about.art(k), 'idle0', true); if (!b) cv.classList.add('dark'); f.append(cv);
-      if (!b) { el('about', `<small>CHAPTER ${NUMBER[c.ch]}</small>You’ve not met. It’s about, though.`, side); say(c.name); return; }
+      if (!b) { el('about', `<small>${title(c)}</small>You’ve not met. It’s about, though.`, side); say(c.name); return; }
       const weak = d.weak.filter((w) => g.flags[`weak:${k}:${w}`]);
       el('about', text, side);
       el('stats', `<span>LIFE</span><b>${d.stats.hp}</b><i></i><span>GRIP</span><b>${'◆'.repeat(d.grip)}</b><i></i><span>SEEN OFF</span><b>${b.beat}</b><i></i>`, side);
       el('about', `<small>WEAK TO</small>${[...weak.map((w) => `<span style="color:${EL_INFO[w].colour}">${EL_INFO[w].name}</span>`), ...d.weak.slice(weak.length).map(() => '?')].join(' · ')}`, side);
       el('about', `<small>WHAT IT DOES</small>${[...new Set([...d.moves, ...(d.later ?? [])].map(([m]) => SKILLS[m].name))].join(' · ')}`, side);
-      say(`CHAPTER ${NUMBER[c.ch]}: ${c.name}`);
+      say(c.ch > 9 ? c.name : `${title(c)}: ${c.name}`);
     } });
+  }
+
+  /** Nobody's in a hurry for any of it. */
+  async function odd(): Promise<void> {
+    const p = fresh('notes-page', `ODD JOBS <small>${about.jobs.filter((j) => j.done).length} DONE</small>`), l = el('scroll', '', p);
+    let shown: HTMLElement | null = null;
+    await choose(l, about.jobs.map((j) => ({ text: j.name, side: j.done ? '✓' : j.side, cls: j.done ? 'key' : '' })), { moved: (i) => { shown?.remove(); shown = el('paper', `<b>${about.jobs[i].name}</b>${about.jobs[i].text}`); p.append(shown); say('They’ll keep. It’ll all still go on without them.'); }, other: () => false });
   }
 
   // Reading matter, and how you like it ------------------------------------------------------------------------------------------------------
@@ -226,7 +237,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   tell(); party(); goal();
   let how: 'close' | 'title' = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'BESTIARY', go: book }, { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
     at = await choose(tabs, all, { at, moved: (i) => (all[i].text === 'TITLE SCREEN' ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
     if (at < 0 || at === all.length - 1) break;
     if (!all[at].go) { how = 'title'; break; }

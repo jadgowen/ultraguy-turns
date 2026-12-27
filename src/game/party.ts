@@ -25,6 +25,8 @@ export interface Game {
   notes: number[];
   /** Things that have happened. */
   flags: Record<string, boolean>;
+  /** How many times you've been all the way round. */
+  round?: number;
   map: string;
   x: number;
   z: number;
@@ -53,9 +55,9 @@ export const newGame = (): Game => {
 
 /** All of it, to be at a level. */
 export const xpFor = (lv: number): number => Math.round(16 * (lv - 1) ** 1.85);
-export const MAX_LEVEL = 60;
+export const MAX_LEVEL = 99;
 /** Everybody's the same level: nobody gets left behind for having been dead. */
-export const level = (g: Game): number => {
+export const level = (g: Pick<Game, 'xp'>): number => {
   let lv = 1;
   while (lv < MAX_LEVEL && g.xp >= xpFor(lv + 1)) lv++;
   return lv;

@@ -34,9 +34,16 @@ const ROUTE: readonly Step[] = [
   { rest: true }, { find: { flask: 4, battery: 2, bun: 3, mint: 2 }, bolts: 860 }, { shop: 9 }, { walk: 'farend', n: 4 }, { rest: true }, { find: { battery: 1, fuse: 2 }, bolts: 260 }, { shop: 9 }, { foes: ['seal'], rescue: ['rivet'] }, { find: {}, gear: ['beachball'] }, { rest: true }, { shop: 9 }, { find: { flask: 2, battery: 1 }, bolts: 420 }, { foes: ['bagforlife'] }, { rest: true }, { shop: 9 }, { walk: 'farend', n: 3 }, { find: { flask: 3, mint: 2, battery: 2 }, bolts: 700, gear: ['mintstamp'] }, { rest: true }, { shop: 9 }, { foes: ['guy'] },
   { join: 'pip' }, { find: {}, gear: ['bobble', 'thirdbutton', 'minutehand'] }, { rest: true }, { foes: ['fullstop'], rescue: ['cull', 'tock'] },
 ];
+/** (What you're given's worth more than anything you can buy) */
+const worth = (x: GearId): number => GEAR[x].price || 5000;
+/** The same again, for somebody who does people a favour on the way past. */
+const KIND: readonly Step[] = ROUTE.flatMap((s): Step[] => {
+  const id = 'foes' in s ? s.foes[0] : null, odd = (k: FoeId, x: GearId): Step[] => [s, { rest: true }, { foes: [k] }, { find: {}, gear: [x] }];
+  return id === 'writersblock' ? odd('bigmarrow', 'firstprize') : id === 'spiderplant' ? odd('gotaway', 'anchor') : id === 'jobsworth' ? odd('revolving', 'afteryou') : id === 'fullstop' ? [s, { rest: true }, { shop: 9 }, { find: { flask: 5, battery: 3, fuse: 3 }, bolts: 900, gear: ['pointyhat', 'elevenses', 'lastpost'] }, { walk: 'sofa', n: 5 }, { rest: true }, { shop: 9 }, { foes: ['hoover'] }] : [s];
+});
 /** Everybody in the best there is. */
 function dress(g: Game): void {
-  for (const m of g.party) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === m.id && fits(x, m.id)).sort((a, b) => GEAR[b].price - GEAR[a].price)[0]; if (best) wear(g, m.id, slot, best); }
+  for (const m of g.party) for (const slot of SLOT_IDS) { const best = g.gear.filter((x) => GEAR[x].slot === slot && GEAR[x].who === m.id && fits(x, m.id)).sort((a, b) => worth(b) - worth(a))[0]; if (best) wear(g, m.id, slot, best); }
 }
 function shop(g: Game, ch: number): void {
   for (const id of GEAR_IDS) if (!GEAR[id].found && GEAR[id].ch <= ch && !g.gear.includes(id) && g.party.some((m) => m.id === GEAR[id].who) && g.bolts >= GEAR[id].price) { g.gear.push(id); g.bolts -= GEAR[id].price; }
@@ -71,6 +78,7 @@ const boss = (k: string) => k.trim().split(' ')[1].split('+').some((f) => FOES[f
 it('is fair all the way through, if you never get the timing right', () => {
   for (const [k, t] of go(ROUTE, 'none')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9);
 }, 120000);
+it('is fair to anybody doing odd jobs, too', () => { for (const [k, t] of go(KIND, 'some')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9); }, 120000);
 it('is easier all the way through if you do, and quicker', () => {
   const [none, auto, some, good] = (['none', 'auto', 'some', 'good'] as const).map((h) => go(ROUTE, h, 40));
   for (const [k, t] of none) if (boss(k)) {

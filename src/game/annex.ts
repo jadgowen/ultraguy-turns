@@ -244,3 +244,18 @@ export function canteen(): GameMap {
     npcs: [...npcs, { who: 'vending', x: 14, z: 3, id: 'vending', size: 0.8, face: 's' }],
     exits: [{ x0: 11, z0: 18.9, x1: 17, z1: 20, to: 'windows', x: 31.4, z: 23.4, face: 's' }] });
 }
+
+// AND, DOWN THE BACK OF THE SOFA
+/** Where everything went. */
+export function sofa(): GameMap {
+  const l = new Land(29, 34, 61), R = '#e8505a', B = '#4a90e8', Y = '#f0c040';
+  const seats = warren(l, { x: 3, z: 6, w: 5, h: 4, kind: 'rug', name: 'sf', done: 'hoovered', of: { a: ['sf_red', R], b: ['sf_blue', B], c: ['sf_yellow', Y] }, beside: ['===', ' = ', ' = ', '===', '==='], between: [['+a', '#', '#', '+a'], ['-c', '-a', '#', '#'], ['-b', '+c', 'o', '+a'], ['#', '+c', '+b', '#']] });
+  way(l, 16, 30, 18, 33, 'rug');
+  l.each((c) => { if (c.tree) Object.assign(c, { tree: false, solid: true, bare: true, h: 1.5, kind: 'soil' }); });
+  return make('sofa', 'DOWN THE BACK OF THE SOFA', l, { season: 'home', mood: 'works', music: 'lost', ch: 9, arena: 'sofa', calm: 1.6, houses: [],
+    things: [...seats, pull('sf_red', R)(3, 21), pull('sf_blue', B)(15, 16), pull('sf_yellow', Y)(3, 26), { kind: 'sign', x: 20, z: 28, id: 'sign_sofa' }, { kind: 'chest', x: 24, z: 17, id: 'c_sofa1' }, { kind: 'chest', x: 23, z: 12, id: 'c_sofa2' }, { kind: 'jar', x: 25, z: 22, id: 'sf_jar' }, { kind: 'papers', x: 13, z: 11, id: 'sf_papers' }, { kind: 'sack', x: 25, z: 28, id: 'sf_sack' }, { kind: 'pot', x: 4, z: 16, id: 'sf_pot' },
+      { kind: 'lamp', x: 9, z: 26 }, { kind: 'lamp', x: 21, z: 21 }, { kind: 'lamp', x: 9, z: 16 }, { kind: 'lamp', x: 3, z: 6 }, { kind: 'lamp', x: 25, z: 6 }, { kind: 'lamp', x: 7, z: 11 }],
+    npcs: [{ who: 'hoover', x: 14.5, z: 6.9, id: 'hoover', awake: true, size: 0.8, when: (f) => !f.hoovered }],
+    exits: [{ x0: 15, z0: 32.9, x1: 20, z1: 34, to: 'nans', x: 14.6, z: 12.2, face: 's' }],
+    danger: (_x, z) => (z > 25.5 || z < 10.5 ? null : 'sofa') });
+}

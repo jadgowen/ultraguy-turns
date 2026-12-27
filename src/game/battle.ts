@@ -15,6 +15,7 @@
 //
 // TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
+import { tough } from './tough';
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { meet } from './book';
 import { FRONT, join, level, skillsOf, stats, type Game } from './party';
@@ -123,7 +124,7 @@ export class Battle {
     const all = g.party.map((m) => this.hero(m.id)), us = all.slice(0, FRONT);
     this.bench = all.slice(FRONT);
     const them = foes.map((k, i): Unit => {
-      const d = FOES[k], same = foes.filter((x) => x === k).length > 1;
+      const d = tough(g, k), same = foes.filter((x) => x === k).length > 1;
       return { ...blank(), id: `foe${i}`, side: 'them', key: k, name: d.name + (same ? ` ${'ABC'[foes.slice(0, i).filter((x) => x === k).length]}` : ''), hp: d.stats.hp, maxHp: d.stats.hp, en: 0, maxEn: 0, atk: d.stats.atk, mag: d.stats.mag, def: d.stats.def, spd: d.stats.spd, at: 0, weak: d.weak, grip: d.grip, maxGrip: d.grip, skills: d.moves.map(([s]) => s), fight: d.moves[0][0] };
     });
     this.units = [...us, ...them];
@@ -471,7 +472,7 @@ export class Battle {
     meet(this.g, this.foes, this.over === 'won');
     for (const m of this.g.party) { const u = this.unit(m.id); m.hp = Math.max(1, u.hp); m.en = u.en; }
     if (this.over !== 'won') return { xp: 0, bolts: 0, found: [] };
-    const ds = this.foes.map((k) => FOES[k]);
+    const ds = this.foes.map((k) => tough(this.g, k));
     return { xp: ds.reduce((n, d) => n + d.xp, 0), bolts: ds.reduce((n, d) => n + d.bolts, 0), found: ds.flatMap((d) => (d.drop && this.rnd() < d.drop[1] ? [d.drop[0]] : [])) };
   }
 }

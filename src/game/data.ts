@@ -301,6 +301,33 @@ const S = {
   didnotcome: { name: 'DID NOT COME FORWARD', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.45, shove: 1.5, weight: 1.15, back: 1350 },
   clears: { name: 'CLEARS ITS THROAT', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'allofthem', weight: 0.9 },
   allofthem: { name: 'EVERY NUMBER THERE IS', text: '', aim: 'foes', look: 'ticket', cost: 0, by: 'mag', power: 0.38, weight: 1.2, back: 1150, beats: [420, 360, 700, 340, 340] },
+  // ODD JOBS
+  thwack: { name: 'THWACK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, shove: 0.8, back: 1150 },
+  rollsover: { name: 'ROLLS OVER IN BED', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 0.42, back: 780, beats: [420, 420] },
+  swells: { name: 'IS STILL GROWING', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'bursts', weight: 0.9 },
+  bursts: { name: 'WANTS PICKING', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 0.5, weight: 1.2, back: 1150, beats: [380, 380, 640] },
+  thisbig: { name: 'IT WAS THIS BIG', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.35, back: 1350 },
+  odd_slaps: { name: 'SLAP. SLAP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.64, back: 660, beats: [460] },
+  offthehook: { name: 'IS OFF THE HOOK', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.44, back: 820, beats: [400, 400] },
+  goesunder: { name: 'HAS GONE UNDER', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'comesup', weight: 0.9 },
+  comesup: { name: 'HAS COME UP', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.54, weight: 1.2, back: 1250, beats: [340, 800] },
+  roundagain: { name: 'ROUND YOU GO', text: '', aim: 'foe', look: 'revolve', cost: 0, by: 'atk', power: 0.44, shove: 0.4, back: 640, beats: [420, 420] },
+  pushpull: { name: 'YOU PUSHED. IT SAID PULL', text: '', aim: 'foe', look: 'stamp', cost: 0, by: 'atk', power: 1.2, shove: 1, back: 980 },
+  draught: { name: 'THERE’S A TERRIBLE DRAUGHT', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.8, back: 900 },
+  spinsup: { name: 'IS GOING ROUND A BIT FAST', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'odd_allround', weight: 0.9 },
+  odd_allround: { name: 'ROUND, AND ROUND, AND ROUND', text: '', aim: 'foes', look: 'revolve', cost: 0, by: 'atk', power: 0.36, weight: 1.2, back: 1100, beats: [480, 420, 360, 330] },
+  clings: { name: 'GETS ON YOU', text: '', aim: 'foe', look: 'dust', cost: 0, by: 'mag', power: 0.6, back: 700, beats: [420] },
+  achoo: { name: 'AH. AH. CHOO', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.44, back: 700, beats: [900] },
+  headsyou: { name: 'HEADS', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 1, back: 700 },
+  tailsyou: { name: 'TAILS. HEADS. TAILS', text: '', aim: 'foe', look: 'snip', cost: 0, by: 'atk', power: 0.42, back: 640, beats: [360, 360] },
+  mutes: { name: 'MUTE', text: '', aim: 'foe', look: 'ring', cost: 0, by: 'mag', power: 0.95, shove: 1.2, back: 980 },
+  channels: { name: 'THERE’S NOTHING ON. THERE’S NOTHING ON', text: '', aim: 'foes', look: 'zap', cost: 0, by: 'mag', power: 0.46, back: 760, beats: [560] },
+  sucksup: { name: 'GETS RIGHT INTO THE CORNERS', text: '', aim: 'foe', look: 'dust', cost: 0, by: 'atk', power: 1.3, shove: 1.4, back: 1250 },
+  flexes: { name: 'THE FLEX', text: '', aim: 'foe', look: 'cord', cost: 0, by: 'atk', power: 0.48, back: 620, beats: [380, 380] },
+  beaterbar: { name: 'BEATS. AS IT SWEEPS', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 0.36, back: 740, beats: [360, 360, 360] },
+  fullbag: { name: 'ITS BAG’S FULL', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.96, back: 1350 },
+  setting9: { name: 'HAS FOUND ANOTHER SETTING', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'deepclean', weight: 0.9 },
+  deepclean: { name: 'A DEEP CLEAN', text: '', aim: 'foes', look: 'dust', cost: 0, by: 'mag', power: 0.36, weight: 1.2, back: 1100, beats: [420, 360, 340, 700, 340] },
   // FIVE
   staples: { name: 'STAPLES YOU TO THE DESK', text: '', aim: 'foe', look: 'case', cost: 0, by: 'atk', power: 0.45, back: 760, beats: [360, 360] },
   chomp: { name: 'KER-CHUNK', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.3, weight: 1.15, back: 1150 },
@@ -416,6 +443,15 @@ const G = {
   minutehand: { name: 'THE MINUTE HAND', text: 'It came off in his hand. It seemed a shame to put it down.', price: 900, who: 'tock', slot: 'hands', gives: { atk: 30, mag: 16 }, ch: 9, found: true },
   beachball: { name: 'THE BALL', text: 'It wants you to have it. It wants you to throw it back.', price: 900, who: 'any', slot: 'extra', gives: { atk: 16, spd: 3 }, ch: 9, found: true },
   mintstamp: { name: 'A STAMP, NEVER STUCK', text: 'You could go anywhere with that.', price: 900, who: 'any', slot: 'extra', gives: { hp: 80, def: 12 }, ch: 9, found: true },
+  // ODD JOBS: not in any shop, and nobody'll mind if you never find them
+  sofathing: { name: 'THE THING YOU LOST', text: 'It was down there the whole time. He’d stopped looking. It’s got his name on it, in biro.', price: 0, who: 'ultraguy', slot: 'hands', gives: { atk: 58, spd: 4 }, ch: 10, found: true },
+  pointyhat: { name: 'A POINTY HAT', text: 'It’s one of them, now. They had a meeting.', price: 0, who: 'pip', slot: 'body', gives: { def: 34, hp: 80, mag: 22 }, ch: 10, found: true },
+  firstprize: { name: 'FIRST PRIZE', text: 'It’s red, this one. She’s got it on the inside of her overalls, where nobody can see her looking at it.', price: 0, who: 'rivet', slot: 'extra', gives: { atk: 20, hp: 110, def: 14 }, ch: 10, found: true },
+  anchor: { name: 'TARRY’S ANCHOR', text: 'IT IS FOR STAYING WHERE YOU ARE. I AM USING IT FOR THE OTHER THING.', price: 0, who: 'cull', slot: 'hands', gives: { mag: 40, atk: 20, def: 10 }, ch: 10, found: true },
+  elevenses: { name: 'ELEVENSES', text: 'A tin, with a slice in it, and a flask lid. It’s always just about time for it.', price: 0, who: 'tock', slot: 'extra', gives: { hp: 100, mag: 20, spd: 4 }, ch: 10, found: true },
+  lastpost: { name: 'AN EMPTY BAG', text: 'There’s nothing IN it— I’ve LOOKED— there’s NOTHING IN IT— I can go so FAST—', price: 0, who: 'dash', slot: 'hands', gives: { atk: 56, spd: 3 }, ch: 10, found: true },
+  afteryou: { name: 'AFTER YOU', text: 'A little brass plate, off a door! It’s for the person coming the OTHER way! That’s ME!', price: 0, who: 'stile', slot: 'extra', gives: { hp: 120, def: 20, spd: 3 }, ch: 10, found: true },
+  thelot: { name: 'THE LOT', text: 'It’s a stamp that says SEEN. There’s one of everything in the book, and she’s stamped every one.', price: 0, who: 'any', slot: 'extra', gives: { atk: 16, mag: 16, def: 16, spd: 4, en: 30 }, ch: 10, found: true },
   // EIGHT: refreshments are available
   newarms: { name: 'CHROME ARMS', text: 'Ooh! You can see everybody coming!', price: 860, who: 'stile', slot: 'hands', gives: { atk: 24 }, ch: 8 },
   welcomemat: { name: 'WELCOME MAT', text: 'It says WELCOME. It’s always wanted to say WELCOME.', price: 840, who: 'stile', slot: 'body', gives: { def: 18, hp: 34 }, ch: 8 },
@@ -459,6 +495,8 @@ export interface FoeDef {
   /** Finishes one of you off for good, each time it's down to this much life. And lets go of all of you, at this much. */
   seals?: readonly number[];
   unseals?: number;
+  /** One you can leave till later, and it'll have been getting ready (src/game/tough.ts). */
+  grows?: boolean;
   /** Has timing to it: you can dodge it, and PUSH IN (src/game/timing.ts). */
   timed?: boolean;
 }
@@ -533,6 +571,14 @@ const F = {
   board: { name: 'THE BOARD', timed: true, stats: { hp: 8800, atk: 140, mag: 134, def: 50, spd: 23 }, weak: ['shot', 'spark', 'clang'], grip: 8, moves: [['callsout', 5], ['bingbong', 4], ['didnotcome', 3]], later: [['callsout', 4], ['bingbong', 3], ['didnotcome', 3], ['clears', 4]], xp: 2300, bolts: 1200, boss: true, cry: 'THE BOARD: “FORTY. FIFTY. A HUNDRED. IS NOBODY LISTENING?”', size: 0.95 },
   audit: { name: 'THE AUDIT', timed: true, stats: { hp: 8000, atk: 130, mag: 124, def: 44, spd: 18 }, weak: ['fire', 'cut', 'frost'], grip: 7, moves: [['tallies', 5], ['discrepancy', 4], ['strikesoff', 3]], later: [['tallies', 4], ['discrepancy', 3], ['strikesoff', 2], ['addsup', 4]], xp: 1700, bolts: 900, boss: true, cry: 'THE AUDIT: “IT DOES NOT ADD UP. YOU DO NOT ADD UP.”', size: 0.95 },
   franker: { name: 'THE FRANKER', timed: true, stats: { hp: 3300, atk: 110, mag: 106, def: 42, spd: 17 }, weak: ['fire', 'clang', 'frost'], grip: 7, moves: [['franks', 5], ['thanks', 4], ['insufficient', 3]], later: [['franks', 4], ['thanks', 3], ['insufficient', 2], ['loads', 4]], xp: 1300, bolts: 700, boss: true, cry: 'THE FRANKER: “EVERYTHING. MUST GO. OUT.”', size: 0.95, helpAt: 0.6 },
+  // ODD JOBS
+  bigmarrow: { name: 'THE MARROW', timed: true, grows: true, stats: { hp: 4400, atk: 100, mag: 88, def: 34, spd: 14 }, weak: ['cut', 'fire', 'clang'], grip: 6, moves: [['thwack', 5], ['rollsover', 5]], later: [['thwack', 4], ['rollsover', 4], ['swells', 4]], xp: 650, bolts: 500, boss: true, cry: 'THE MARROW has got ideas about FIRST.', size: 1 },
+  gotaway: { name: 'THE ONE THAT GOT AWAY', timed: true, grows: true, stats: { hp: 5400, atk: 110, mag: 104, def: 35, spd: 18 }, weak: ['spark', 'frost', 'shot'], grip: 6, moves: [['odd_slaps', 5], ['thisbig', 3], ['offthehook', 4]], later: [['odd_slaps', 4], ['thisbig', 3], ['offthehook', 3], ['goesunder', 4]], xp: 800, bolts: 600, boss: true, cry: 'THE ONE THAT GOT AWAY is getting away.', size: 1 },
+  revolving: { name: 'THE REVOLVING DOOR', timed: true, grows: true, stats: { hp: 9400, atk: 152, mag: 142, def: 50, spd: 24 }, weak: ['clang', 'cut', 'frost'], grip: 7, moves: [['roundagain', 5], ['pushpull', 4], ['draught', 3]], later: [['roundagain', 4], ['pushpull', 3], ['draught', 3], ['spinsup', 4]], xp: 1600, bolts: 1100, boss: true, cry: 'THE REVOLVING DOOR: “IN! OUT! IN! OUT! DON’T STOP IN THE DOORWAY!”', size: 1 },
+  fluff: { name: 'A BIT OF FLUFF', timed: true, grows: true, stats: { hp: 1340, atk: 176, mag: 188, def: 56, spd: 33 }, weak: ['fire', 'frost'], grip: 3, moves: [['clings', 5], ['achoo', 3]], xp: 210, bolts: 90, flies: true, drop: ['mint', 0.25] },
+  coin: { name: 'LOOSE CHANGE', timed: true, grows: true, stats: { hp: 1280, atk: 190, mag: 150, def: 74, spd: 30 }, weak: ['clang', 'spark'], grip: 3, moves: [['headsyou', 5], ['tailsyou', 4]], xp: 220, bolts: 420, drop: ['fuse', 0.15] },
+  remote: { name: 'THE REMOTE', timed: true, grows: true, stats: { hp: 1760, atk: 184, mag: 192, def: 60, spd: 27 }, weak: ['shot', 'cut', 'clang'], grip: 4, moves: [['mutes', 5], ['channels', 4]], xp: 260, bolts: 160, drop: ['battery', 0.4] },
+  hoover: { name: 'THE HOOVER', timed: true, grows: true, stats: { hp: 30000, atk: 224, mag: 216, def: 68, spd: 38 }, weak: ['spark', 'cut', 'clang'], grip: 9, moves: [['flexes', 5], ['sucksup', 4], ['beaterbar', 4], ['fullbag', 2]], later: [['flexes', 4], ['sucksup', 3], ['beaterbar', 4], ['fullbag', 3], ['setting9', 5]], xp: 6000, bolts: 4000, boss: true, cry: 'THE HOOVER: “I’VE NOT EVEN GOT THE ATTACHMENTS OUT.”', size: 1 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;
 export const FOES: Record<FoeId, FoeDef> = F;
@@ -556,5 +602,6 @@ export const PACKS = {
   windows: [['seat', 'seat'], ['blind'], ['velvet', 'velvet'], ['blind', 'velvet'], ['seat', 'velvet']],
   stacks: [['brolly', 'brolly'], ['oddglove', 'oddglove'], ['hatstand'], ['hatstand', 'brolly'], ['oddglove', 'brolly']],
   post: [['circular', 'circular'], ['donotbend'], ['second', 'circular'], ['second', 'second'], ['donotbend', 'circular']],
+  sofa: [['fluff', 'fluff'], ['coin', 'coin', 'coin'], ['remote', 'fluff'], ['coin', 'remote'], ['fluff', 'fluff', 'coin']],
 } satisfies Record<string, readonly (readonly FoeId[])[]>;
 export type PackId = keyof typeof PACKS;

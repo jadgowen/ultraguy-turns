@@ -82,6 +82,15 @@ export const BOOK: readonly { ch: number; name: string; of: readonly (readonly [
     ['guy', 'He had a go. It was a minute and a half. He jumped over a thing.'],
     ['fullstop', 'It isn’t wicked. It’s what goes at the end. It just always turns up a bit before you’ve finished.'],
   ] },
+  { ch: 10, name: 'ODD JOBS', of: [
+    ['bigmarrow', 'She only popped out to get the string. It came second out of one, and it’s been in that shed ever since, thinking about it.'],
+    ['gotaway', 'Every time he tells it, it’s a bit bigger. It’s been listening.'],
+    ['revolving', 'KEEP IT MOVING, they said. Nobody’s ever been out of it on the side they meant.'],
+    ['fluff', 'Nobody knows what it’s off. Nobody’s ever owned anything that colour.'],
+    ['coin', 'There’s eleven of them. It comes to about enough for a mint.'],
+    ['remote', 'You looked down here. You looked down here TWICE.'],
+    ['hoover', 'It only ever wanted to give it a quick go round. It’s got the lot in there, look. It’s got everything anybody ever lost.'],
+  ] },
 ];
 export const BOOKED: readonly FoeId[] = BOOK.flatMap((c) => c.of.map(([k]) => k));
 

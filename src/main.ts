@@ -18,6 +18,7 @@ import { load, save as write } from './save';
 import { hush, noise, play, type Tune } from './sound';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
 import { HOLDS } from './story/nine';
+import { ODD_AT, jobs } from './story/odd';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { CRAWL, opening } from './story/one';
 import { openMenu } from './ui/menu';
@@ -38,7 +39,7 @@ const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: st
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
   guy: ['GUY', 230], nought: ['NOUGHT', 380], cross: ['CROSS', 290], shopping: ['A SHOPPING LIST', 360], lady: ['A LADY ON A STAMP', 420], moggy: ['HALF A CAT', 610], seal: ['THE SEAL', 180], fullstop: ['THE FULL STOP', 60, 'cull'], comma: ['THE COMMA', 300],
-  fingerpost: ['THE FINGERPOST', 310], fret: ['THE SEA FRET', 540], leaves: ['LEAVES ON THE LINE', 430], writersblock: ['WRITER’S BLOCK', 105, 'cull'], spiderplant: ['THE SPIDER PLANT', 240], chainletter: ['THE CHAIN LETTER', 88, 'cull'], temper: ['LOST TEMPER', 460], vending: ['THE VENDING MACHINE', 120, 'cull'], bagforlife: ['BAG FOR LIFE', 135, 'cull'],
+  fingerpost: ['THE FINGERPOST', 310], fret: ['THE SEA FRET', 540], leaves: ['LEAVES ON THE LINE', 430], writersblock: ['WRITER’S BLOCK', 105, 'cull'], spiderplant: ['THE SPIDER PLANT', 240], chainletter: ['THE CHAIN LETTER', 88, 'cull'], temper: ['LOST TEMPER', 460], vending: ['THE VENDING MACHINE', 120, 'cull'], bagforlife: ['BAG FOR LIFE', 135, 'cull'], bigmarrow: ['THE MARROW', 140], gotaway: ['THE ONE THAT GOT AWAY', 200], revolving: ['THE REVOLVING DOOR', 510], hoover: ['THE HOOVER', 78, 'cull'], gnome: ['A GNOME', 340],
   stile: ['STILE', 600], ogden: ['OGDEN', 165], ida: ['IDA', 370], tuppence: ['TUPPENCE', 720], maude: ['MAUDE', 340], bert: ['BERT', 200], des: ['DES', 250], fern: ['FERN', 410], board: ['THE BOARD', 95, 'cull'], jobsworth: ['WINDOW NINE', 150, 'cull'], misslay: ['MISS LAY', 330], bill: ['BILL', 700], audit: ['THE AUDIT', 85, 'cull'], dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : () => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : id === 'guy' ? ['red', 'blue', 'green', 'yellow'].filter((k) => g.flags[`scarf_${k}`]).map((k) => `guy_${k}`)[0] ?? key : key), foe = !('s0' in s.names); return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
@@ -169,6 +170,9 @@ async function use(): Promise<void> {
   if (!n || busy) return;
   busy = true; f.free = false; f.hide();
   noise('move');
+  // An odd job, if there's one going
+  const odd = ODD_AT[n.kind === 'npc' ? n.npc.id : n.id]?.(g);
+  if (odd) { if (n.kind === 'npc') f.turn(n.npc.id); await scene(odd); keep(); free(); return; }
   if (n.kind === 'npc') {
     f.turn(n.npc.id); const four = !!g.flags.four;
     await scene(TALK[n.npc.id] ?? (async () => undefined));
@@ -306,7 +310,7 @@ async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
-  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), save: () => { field!.keep(); return keep(); } });
+  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), save: () => { field!.keep(); return keep(); } });
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }
