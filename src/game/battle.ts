@@ -18,7 +18,7 @@
 //
 // TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
-import { tough } from './tough';
+import { levelOf, tough } from './tough';
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { meet } from './book';
 import { FRONT, duosOf, join, level, skillsOf, stats, type Game } from './party';
@@ -173,6 +173,26 @@ export class Battle {
   alive(side: 'us' | 'them'): Unit[] { return this.units.filter((u) => u.side === side && u.hp > 0); }
   get over(): 'won' | 'lost' | 'fled' | null {
     return this.fled || (this.away && !this.alive('them').length) ? 'fled' : this.let ? 'won' : !this.alive('us').length && !this.short ? 'lost' : !this.alive('them').length ? 'won' : null;
+  }
+
+  /** What somebody's ordinary go would do, on a bad day. */
+  private least(u: Unit, t: Unit): number {
+    const s = SKILLS[u.fight], stat = s.by === 'mag' ? u.mag : u.atk;
+    return ((stat * stat) / (stat + t.def)) * 1.25 * (s.power ?? 1) * 0.92 * (s.el && t.weak.includes(s.el) ? 1.4 : 1);
+  }
+  /** Whether there's any point in having it. There isn't if the whole lot'd go down in a go each; or if you're miles past them, and it'd be two at the most.
+   *  (Never anybody big, or anything that hardly ever turns up) */
+  get walkover(): boolean {
+    const us = this.alive('us'), them = this.alive('them'), lv = level(this.g);
+    if (!us.length || !them.length || this.foes.some((k) => FOES[k].boss || FOES[k].off || FOES[k].grows)) return false;
+    const goes = them.map((t) => t.hp / (us.reduce((n, u) => n + this.least(u, t), 0) / us.length));
+    if (goes.every((n) => n <= 1) && them.length <= Math.max(2, us.length)) return true;
+    return this.foes.every((k) => lv >= levelOf(this.g, k) + 15) && goes.reduce((n, x) => n + Math.ceil(x), 0) <= us.length * 2.2;
+  }
+  /** That was that. What each of them got. */
+  flatten(): { who: string; n: number }[] {
+    const us = this.alive('us');
+    return this.alive('them').map((t, i) => { const n = Math.round(Math.max(t.hp, this.least(us[i % us.length], t)) * (1.05 + this.rnd() * 0.3)); t.hp = 0; if (us.length > 1) this.fill(2); return { who: t.id, n }; });
   }
 
   /** Back in the queue. How much of it took. */

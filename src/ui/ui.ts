@@ -102,4 +102,6 @@ export async function ask(title: string, options: readonly Option[], back = true
 }
 export function toast(text: string, ms = 1900): void { const w = el('win toast', ''); w.textContent = text; setTimeout(() => w.remove(), ms); }
 export function place(name: string): void { root.querySelector('.place')?.remove(); const w = el('place', ''); w.textContent = name; setTimeout(() => w.remove(), 3500); }
+/** That long, or till you press something. */
+export const moment = (ms: number): Promise<void> => new Promise((done) => { const go = () => { off(); clearTimeout(t); removeEventListener('pointerdown', go); done(); }; const off = listen((b) => { if (b === 'ok' || b === 'back') go(); }), t = setTimeout(go, ms); addEventListener('pointerdown', go); });
 export const anyKey = (): Promise<void> => new Promise((done) => { const go = () => { off(); removeEventListener('pointerdown', go); done(); }; const off = listen((b) => { if (b === 'ok' || b === 'back') go(); }); setTimeout(() => addEventListener('pointerdown', go), 60); });

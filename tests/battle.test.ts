@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Battle } from '../src/game/battle';
 import { FOES, HERO_IDS, HEROES, PACKS, SKILLS } from '../src/game/data';
-import { gain, join, level, newGame, stats, xpFor } from '../src/game/party';
+import { AT } from '../src/game/tough';
+import { gain, join, level, newGame, rest, stats, xpFor } from '../src/game/party';
 import { play, rng } from './bot';
 
 const three = () => { const g = newGame(); join(g, 'pip'); join(g, 'rivet'); return g; };
@@ -140,4 +141,16 @@ describe('two of you', () => {
     expect(ev[0]).toMatchObject({ t: 'act', pal: 'pip' }); expect(ev.some((e) => e.t === 'hit')).toBe(true);
   });
   it('is worked out as soon as you’re both good enough', () => { const g = newGame(); join(g, 'pip'); expect(gain(g, xpFor(4)).learned).toContainEqual({ who: 'ultraguy', and: 'pip', skill: 'pipshot' }); });
+});
+
+describe('walkovers', () => {
+  const at = (lv: number, foes: Parameters<typeof play>[1]) => { const g = three(); gain(g, xpFor(lv)); rest(g); return new Battle(g, foes, undefined, rng(2)); };
+  it('aren’t, the first time you’re somewhere', () => { for (const [k, ps] of Object.entries(PACKS)) if (!['edge', 'sofa'].includes(k)) for (const p of ps) expect(at(Math.round(Math.max(...p.map((f) => AT[f]))), p).walkover, `${k} ${p}`).toBe(false); });
+  it('are, once you’re miles past them', () => { expect(at(9, ['bud']).walkover).toBe(true); for (const p of PACKS.near) expect(at(34, p).walkover, `${p}`).toBe(true); });
+  it('never are, with anybody big, or anything you hardly ever see, or anything that grows', () => { for (const k of Object.keys(FOES) as (keyof typeof FOES)[]) if (FOES[k].boss || FOES[k].off || FOES[k].grows) expect(at(99, [k]).walkover, k).toBe(false); });
+  it('get you the same as if you’d done it all yourself, and cost you nothing', () => {
+    const b = at(34, ['tout', 'moth']), was = b.alive('us').map((u) => [u.hp, u.en]), got = b.flatten();
+    expect(got).toHaveLength(2); expect(b.over).toBe('won'); expect(b.alive('us').map((u) => [u.hp, u.en])).toEqual(was);
+    const w = b.finish(); expect(w.xp).toBe(FOES.tout.xp + FOES.moth.xp); expect(b.g.book.tout?.beat).toBe(1);
+  });
 });

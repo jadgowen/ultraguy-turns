@@ -11,11 +11,13 @@ import { KEY, key } from './ui/keys';
 import { hush, noise as sound, play, speak, warm, type Noise } from './sound';
 import { rumble } from './rumble';
 import { DUETS, SOLOS, type Stagehand } from './duets';
+import { walkovers } from './prefs';
+import { WALLOPS } from './wallop';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
 import { blows, both, clearRings, drawRings, frame, guard, helped, hold, late, line, post, tune } from './ui/knack';
-import { anyKey, choose, el, face, say, sleep as nap, type Line, type Option } from './ui/ui';
+import { anyKey, moment, choose, el, face, say, sleep as nap, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
 const ICON: Record<El, string> = { shot: '•', clang: '⚒', spark: '⚡', fire: '♨', frost: '❄', cut: '✂' };
@@ -25,7 +27,9 @@ let turn = 0, loud = 1;
 const sleep = (ms: number): Promise<void> => { const mine = turn; return new Promise((done) => { void nap(ms).then(() => { if (mine === turn) done(); }); }); };
 const noise = (n: Noise, rate = 1, vol = 1): void => { if (loud) sound(n, rate, vol * loud); };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
+/** How the last one went, so it isn't the same again. */
+let lately: (typeof WALLOPS)[number] | null = null;
+interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number }
 
 /** What it says, the first time, on whatever you're holding. */
 const teach = (what: string): readonly Line[] => {
@@ -82,7 +86,7 @@ export class BattleScene {
   private readonly gauge: HTMLElement;
 
   /** `lines`: what's said, at the `start`, at `half` way, when somebody turns up to help (`join`), and at the `end`. */
-  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: readonly HeroId[]; lines?: Record<string, readonly Line[]>; /** It's only for show, in here. */ show?: HTMLElement } = {}) {
+  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: readonly HeroId[]; lines?: Record<string, readonly Line[]>; /** It's only for show, in here. */ show?: HTMLElement; /** It's only something you bumped into, so it needn't be a fight if it isn't going to be one. */ bump?: boolean } = {}) {
     this.world = new World(getMap(`arena_${where}`), 1 / Math.cos(PITCH));
     // Stood further back than when you're walking about, so the mist is too
     Object.assign(this.world.scene.fog!, { near: 27, far: 54 });
@@ -209,8 +213,8 @@ export class BattleScene {
       a.s.mesh.position.y = a.fly ? 1 + Math.sin(this.t * 2.6 + a.k) * 0.14 : u.key === 'pip' && !out ? 0.6 + Math.sin(this.t * 3) * 0.08 : u.key === 'cull' && !out ? 0.12 : 0;
       if (a.lift) a.s.mesh.position.y += a.lift;
       const w = a.wind ?? 0;
-      a.s.mesh.rotation.z = (u.lost ? Math.sin(this.t * 3) * 0.05 : 0) + w * 0.13 + (w > 0.3 ? Math.sin(this.t * 60) * 0.014 * w : 0);
-      a.s.root.scale.set(1 + w * 0.09, 1 - w * 0.12, 1);
+      a.s.mesh.rotation.z = (u.lost ? Math.sin(this.t * 3) * 0.05 : 0) + w * 0.13 + (w > 0.3 ? Math.sin(this.t * 60) * 0.014 * w : 0) + (a.spin ?? 0);
+      const far = a.small ?? 1; a.s.root.scale.set((1 + w * 0.09) * far, (1 - w * 0.12) * far, 1);
       const f = a.s.fx.uFlash.value;
       if (f.w > 0 && !this.pointing.includes(u.id)) f.w = Math.max(0, f.w - dt * 4.5); else if (this.pointing.includes(u.id)) a.s.flash('#ffffff', 0.14 + 0.12 * Math.sin(this.t * 9));
     }
@@ -233,6 +237,7 @@ export class BattleScene {
 
   // The fight -----------------------------------------------------------------------------------------------------------------
   async fight(): Promise<'won' | 'lost' | 'fled'> {
+    if (this.o.bump && walkovers.is() === 'DO THEMSELVES' && this.b.walkover) return this.wallop();
     const names = [...new Set([...this.b.alive('them')].map((u) => u.name.replace(/ [ABC]$/, '')))];
     await sleep(500);
     this.banner(`${names.join(' and ')} ${this.b.alive('them').length > 1 ? 'want' : 'wants'} a go!`, 1300);
@@ -264,6 +269,21 @@ export class BattleScene {
     const over = this.b.over;
     if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'fled' && !this.b.away) count(this.g, 'fled'); if (over === 'lost') { count(this.g, 'lost'); hush(0.6); noise('lost'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
     return over;
+  }
+  /** It isn't going to be one. Nobody has to press anything. */
+  private async wallop(): Promise<'won'> {
+    const A = (side: 'us' | 'them') => this.b.alive(side).map((u) => this.actors.get(u.id)!), us = A('us'), them = A('them'), all = WALLOPS.filter((w) => w !== lately), how = (lately = all[Math.floor(Math.random() * all.length)]);
+    warm(us.map((a) => a.u.key));
+    this.bars(true); await sleep(260);
+    this.banner(how.name, 1300); speak(us[Math.floor(Math.random() * us.length)].u.key, 'big');
+    await sleep(380);
+    const n = new Map(this.b.flatten().map((x) => [x.who, x.n]));
+    await how.do(this.hand(), us, them, (t) => { const a = t as Actor; a.hp = 0; a.s.flash('#ffffff', 0.9); this.pop(a, `${n.get(a.u.id)}`, 'crit'); });
+    for (const a of them) { a.gone = true; a.s.root.visible = false; }
+    this.bars(false); this.queue.style.display = 'none'; this.sync();
+    count(this.g, 'walk');
+    await this.won(true);
+    return 'won';
   }
   private banner(text: string, ms = 1000): void { if (this.o.show) return; for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
 
@@ -712,7 +732,8 @@ export class BattleScene {
     }
   }
 
-  private async won(): Promise<void> {
+  /** `quick`: it wasn't much of a fight, so it isn't much of a fuss either. */
+  private async won(quick = false): Promise<void> {
     play('won', false); this.g.tally.won++;
     // One of them's pleased about it
     const glad = this.b.alive('us').filter((u) => u.key !== 'ultraguy');
@@ -723,9 +744,9 @@ export class BattleScene {
     const w = this.b.finish(), up = gain(this.g, w.xp);
     this.g.bolts += w.bolts;
     for (const i of w.found) this.g.bag[i]++;
-    await sleep(500);
+    await sleep(quick ? 160 : 500);
     const s = el('win spoils', `<b>THEIR TURN’S OVER</b><div>${w.xp} EXPERIENCE · ${w.bolts} BOLTS</div>${w.found.map((i) => `<div>Found: ${ITEMS[i].name}</div>`).join('')}`);
-    await anyKey(); s.remove();
+    await (quick ? moment(1500) : anyKey()); s.remove();
     if (up.to > up.from) {
       noise('clear');
       for (const a of this.actors.values()) if (a.u.side === 'us') this.fx.burst(this.mid(a), ['#ffe080', '#ffffff'], { n: 24, up: 3, speed: 2, g: -1 });

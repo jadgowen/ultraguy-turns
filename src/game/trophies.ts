@@ -20,6 +20,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'pairs', name: 'MATCHING PAIR', hint: 'For doing something TOGETHER.', text: 'It takes two. It’s one trophy, mind. You’ll have to have it on alternate weeks.', far: (g) => [flags(g, 'did:'), 1] },
   { id: 'everypair', name: 'GOES WITH EVERYTHING', hint: `For doing every single thing there is to do TOGETHER.`, text: 'All of them, with everybody. There’s a chart. TOCK did the chart. It’s nearly finished.', far: (g) => [DUOS.filter((s) => g.flags[`did:${s}`]).length, DUOS.length] },
   { id: 'allowed', name: 'IT ISN’T ALLOWED', hint: 'For everybody going AT ONCE, ten times.', text: 'Ten times. TURNSTILE’s still got it written down somewhere.', far: odd('once', 10) },
+  { id: 'walk', name: 'WALKOVER', hint: 'For twenty-five fights that weren’t.', text: 'Twenty-five times, it was over before anybody’d sat down.', far: odd('walk', 25) },
   { id: 'big', name: 'WAS THAT YOU?', hint: 'For one hit, of a thousand or more.', text: 'They heard that one at the seaside.', far: (g) => [Math.min(1000, g.odd?.hit ?? 0), 1000] },
   { id: 'tickle', name: 'THAT TICKLES', hint: 'For one hit, of not very much at all.', text: 'You hit it as hard as you could, and it came to less than ten. It said thank you.', far: odd('tickle', 1) },
   { id: 'nobody', name: 'NOBODY HOME', hint: 'For not being in, when somebody very important called.', text: 'It landed on nobody. Nobody was ever so brave about it.', far: odd('nobody', 1) },

@@ -6,7 +6,7 @@ import type { Fx } from './render/fx';
 import type { Sprite } from './render/sprite';
 import type { Noise } from './sound';
 
-export interface Player { s: Sprite; home: THREE.Vector3; pose: string | null; u: { key: string }; lift?: number }
+export interface Player { s: Sprite; home: THREE.Vector3; pose: string | null; u: { key: string }; lift?: number; /** How far round it's gone, and how much of it there is (from a long way off). */ spin?: number; small?: number }
 export interface Stagehand {
   fx: Fx;
   sleep(ms: number): Promise<void>;

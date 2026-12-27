@@ -114,7 +114,7 @@ async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<vo
 
 /** Something's bumped into you. Nearly always, it's one of the usual. */
 async function bump(k: PackId, where: string): Promise<void> {
-  const rare = HARDLY[k], odd = rare && !g.flags[`rare:${rare}`] && Math.random() < ODDS, how = await battle(odd ? [rare] : PACKS[k][Math.floor(Math.random() * PACKS[k].length)], where);
+  const rare = HARDLY[k], odd = rare && !g.flags[`rare:${rare}`] && Math.random() < ODDS, how = await battle(odd ? [rare] : PACKS[k][Math.floor(Math.random() * PACKS[k].length)], where, { bump: true });
   if (how !== 'lost') void light(300);
   if (odd && how === 'won') { g.flags[`rare:${rare}`] = true; await scene((c) => c.got(`It left something behind: ${pocket({ gear: FOES[rare].prize })}`)); keep(); }
   free();
@@ -139,7 +139,7 @@ setInterval(() => {
 const prizes: ReturnType<typeof award> = [];
 
 /** A fight. Leaves it dark, and whoever asked for it puts the lights back on. */
-async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theatre['fight']>[2] = {}): Promise<'won' | 'lost' | 'fled'> {
+async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theatre['fight']>[2] & { bump?: boolean } = {}): Promise<'won' | 'lost' | 'fled'> {
   busy = true;
   document.body.classList.remove('scene');
   field!.free = false; field!.hide(); field!.keep();
@@ -470,7 +470,7 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   for (const id of (q.get('party') ?? '').split(',')) if (id) join(g, id as HeroId);
   playing = true; rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
-  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
+  if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', bump: q.has('bump'), rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
 if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick } });
 requestAnimationFrame(frame);

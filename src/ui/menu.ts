@@ -18,6 +18,7 @@ import { rumbles, toggleRumble } from '../rumble';
 import { slot } from '../save';
 import { copyOut } from './backup';
 import { helpName, moreHelp } from './knack';
+import { walkovers } from '../prefs';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
 import { key } from './keys';
 import { ask, choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
@@ -453,11 +454,23 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     } finally { clearInterval(t); }
   }
   async function options(): Promise<void> {
-    const text = ['The tunes.', 'Clangs and beeps.', 'What people shout, in a fight. (Not ULTRAGUY. He’s never been one for it.)', 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', 'How quickly people talk.', 'What colour all this is, and what goes round it.', 'There’s four of him. He doesn’t mind which.', 'A copy of your game, to keep somewhere safe or take to something else.'];
+    const onOff = (b: boolean): string => (b ? 'ON' : 'OFF');
+    const all: readonly { text: string; tip: string; side?: () => string; go: () => unknown }[] = [
+      { text: 'MUSIC', tip: 'The tunes.', side: () => onOff(soundOn('music')), go: () => toggleSound('music') },
+      { text: 'SFX', tip: 'Clangs and beeps.', side: () => onOff(soundOn('sfx')), go: () => { toggleSound('sfx'); noise('select'); } },
+      { text: 'VOICES', tip: 'What people shout, in a fight. (Not ULTRAGUY. He’s never been one for it.)', side: () => onOff(soundOn('voice')), go: () => { toggleSound('voice'); speak('rivet', 'win'); } },
+      { text: 'RUMBLE', tip: 'Whether you feel it in your hands, when something lands. (If what you’re holding can.)', side: () => onOff(rumbles()), go: toggleRumble },
+      { text: 'TIMING', tip: 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', side: helpName, go: moreHelp },
+      { text: 'WALKOVERS', tip: 'When it’s not going to be a fight, everybody just piles in. Or you can still do it all BY HAND.', side: walkovers.is, go: walkovers.next },
+      { text: 'TALKING', tip: 'How quickly people talk.', side: speedName, go: nextSpeed },
+      { text: 'WINDOWS', tip: 'What colour all this is, and what goes round it.', side: () => READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN', go: windows },
+      { text: 'ULTRAGUY', tip: 'There’s four of him. He doesn’t mind which.', side: () => HIM[wearing()][0], go: him },
+      { text: 'BACK UP', tip: 'A copy of your game, to keep somewhere safe or take to something else.', go: () => { about.save(); return copyOut(g, `taking turns game ${slot() + 1}`); } },
+    ];
     for (let at = 0; ; ) {
-      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), [{ text: 'MUSIC', side: soundOn('music') ? 'ON' : 'OFF' }, { text: 'SFX', side: soundOn('sfx') ? 'ON' : 'OFF' }, { text: 'VOICES', side: soundOn('voice') ? 'ON' : 'OFF' }, { text: 'RUMBLE', side: rumbles() ? 'ON' : 'OFF' }, { text: 'TIMING', side: helpName() }, { text: 'TALKING', side: speedName() }, { text: 'WINDOWS', side: READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN' }, { text: 'ULTRAGUY', side: HIM[wearing()][0] }, { text: 'BACK UP' }], { at, moved: (i) => say(text[i]) });
+      at = await choose(el('scroll', '', fresh('list-page', 'HOW YOU LIKE IT')), all.map((x) => ({ text: x.text, side: x.side?.() })), { at, moved: (i) => say(all[i].tip) });
       if (at < 0) return;
-      if (at === 0) toggleSound('music'); else if (at === 1) { toggleSound('sfx'); noise('select'); } else if (at === 2) { toggleSound('voice'); speak('rivet', 'win'); } else if (at === 3) toggleRumble(); else if (at === 4) moreHelp(); else if (at === 5) nextSpeed(); else if (at === 6) await windows(); else if (at === 7) await him(); else { about.save(); await copyOut(g, `taking turns game ${slot() + 1}`); }
+      await all[at].go();
     }
   }
 

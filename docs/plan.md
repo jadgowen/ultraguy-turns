@@ -63,6 +63,8 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **Hardly ever:** `HARDLY` in `data.ts` says what might turn up where instead of the usual, one time in sixteen (`ODDS`), till you've seen it off. They leave after three goes. `tests/tricks.test.ts` checks that's a race: about half the time with no timing, nearly always with some.
 
+**Walkovers:** when everybody'd drop the lot of them in a go each, or they're fifteen levels behind you and it'd be two at the most, nobody has to press anything (`Battle.walkover`). `src/wallop.ts` is what it looks like: there's three ways it goes. You get just the same for it. Only for things you've bumped into: never anybody big, anything in the story, or a hardly-ever. WALKOVERS, in OPTIONS, turns it off.
+
 **Trophies:** `src/game/trophies.ts`, one line each. Most of them are worked out from the game as it stands; anything else gets counted with `count(g, 'what')`. MISS LAY’s book doesn't need the hardly-evers.
 
 **By the fire:** `src/story/fires.ts`, one each time you sit down. `when` ones only make sense for a while, so they're said first.
