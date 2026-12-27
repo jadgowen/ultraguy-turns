@@ -18,13 +18,14 @@ import { rumbles, toggleRumble } from '../rumble';
 import { slot } from '../save';
 import { copyOut } from './backup';
 import { helpName, moreHelp } from './knack';
-import { walkovers } from '../prefs';
+import { gearShows, walkovers } from '../prefs';
 import { BORDERS, PAINTS, PATTERNS, READY, USUAL, keep, kept, same, swatch, type BorderId, type Look, type Paint, type PatternId } from './look';
 import { key } from './keys';
 import { ask, choose, clock, el, face, nextSpeed, speedName, type Option } from './ui';
 
 export interface About {
-  art(id: string): Sheet;
+  /** (`on`: if they'd got that on) */
+  art(id: string, on?: Game['on']): Sheet;
   place: string;
   goal: string;
   notes: readonly { name: string; text: string }[];
@@ -39,7 +40,8 @@ export interface About {
   /** Everywhere you could get to from here. */
   roads(): Promise<Map<string, Trip>>;
   /** He's got something else on. */
-  changed(): void;
+  /** (`look`: it's him that's changed, and not just what's on him) */
+  changed(look?: boolean): void;
 }
 /** A cup, with two handles, and a dent. */
 export const CUP = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#74481c" d="M3 1h10v1h2v5h-2v2h-2v2H9v2h2v2H5v-2h2v-2H5V9H3V7H1V2h2z"/><path fill="#f0c050" d="M4 2h8v6h-2v2H6V8H4zM2 3h1v3H2zM13 3h1v3h-1zM6 13h4v1H6z"/><path fill="#fff0b0" d="M5 3h1v4H5zM6 13h2v1H6z"/><path fill="#b88028" d="M9 4h2v2H9z"/></svg>';
@@ -205,7 +207,10 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
         const m = g.party[n], p = fresh('equip-page'), on = g.on[m.id] ?? {};
         let turn = 0;
         p.append(head(m, g.party.length > 1));
-        const left = el('col', '', p), right = el('col', table(m), p);
+        const left = el('col', '', p), right = el('col', '', p);
+        /** How they'd look in it, and what it'd do for them. */
+        const trying = (o: typeof on): void => { right.innerHTML = table(m, stats(m.id, lv(), { [m.id]: o })); const f = document.createElement('div'); f.className = 'figure'; f.append(face(about.art(m.id, { [m.id]: o }), 'idle0', true)); right.prepend(f); };
+        trying(on);
         const i = await choose(left, SLOT_IDS.map((k) => { const o = document.createElement('span'); o.className = 'slot'; o.innerHTML = `<small>${SLOTS[k]}</small>${on[k] ? GEAR[on[k]!].name : '...'}`; return { text: '', el: o }; }), { at, moved: (k) => { const x = on[SLOT_IDS[k]]; say(x ? `${GEAR[x].text} ${gearDoes(x)}.` : 'Nothing there.'); }, other: (b) => { turn = b === 'left' || b === 'less' ? -1 : 1; return g.party.length > 1; } });
         if (turn) { n = (n + turn + g.party.length) % g.party.length; noise('move'); continue; }
         if (i < 0) break;
@@ -215,7 +220,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
         const list: (GearId | undefined)[] = [...have, undefined];
         el('title-bar', SLOTS[slot], left);
         const j = await choose(el('scroll', '', left), list.map((x) => { const by = x && worn(g, x); return { text: x ? GEAR[x].name : 'TAKE IT OFF', side: by === m.id ? 'ON' : by ? `${HEROES[by].name} has it` : '' }; }), {
-          at: Math.max(0, list.indexOf(on[slot])), moved: (k) => { const x = list[k]; right.innerHTML = table(m, stats(m.id, lv(), { [m.id]: { ...on, [slot]: x } })); say(x ? `${GEAR[x].text} ${gearDoes(x)}.` : 'Goes without.'); },
+          at: Math.max(0, list.indexOf(on[slot])), moved: (k) => { const x = list[k]; trying({ ...on, [slot]: x }); say(x ? `${GEAR[x].text} ${gearDoes(x)}.` : 'Goes without.'); },
         });
         if (j < 0) continue;
         wear(g, m.id, slot, list[j]); noise('door', 1.7, 0.5);
@@ -465,6 +470,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
       { text: 'TALKING', tip: 'How quickly people talk.', side: speedName, go: nextSpeed },
       { text: 'WINDOWS', tip: 'What colour all this is, and what goes round it.', side: () => READY.find(([, l]) => same(l, kept()))?.[0] ?? 'YOUR OWN', go: windows },
       { text: 'ULTRAGUY', tip: 'There’s four of him. He doesn’t mind which.', side: () => HIM[wearing()][0], go: him },
+      { text: 'GEAR', tip: 'Whether you can see what everybody’s got on. Some of it’s knitted.', side: gearShows.is, go: () => { gearShows.next(); about.changed(false); } },
       { text: 'BACK UP', tip: 'A copy of your game, to keep somewhere safe or take to something else.', go: () => { about.save(); return copyOut(g, `taking turns game ${slot() + 1}`); } },
     ];
     for (let at = 0; ; ) {

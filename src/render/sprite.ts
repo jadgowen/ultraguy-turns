@@ -62,7 +62,7 @@ export class Sprite {
     this.mesh.castShadow = true;
     const z = sheet.scale ?? 1;
     this.mesh.scale.set(sheet.w * PX * z, sheet.h * PX * stand * z, 1);
-    this.blob.scale.set(sheet.w * PX * 0.72 * z, 1, 0.55 * z);
+    this.blob.scale.set((sheet.w - (sheet.spare ?? 0) * 2) * PX * 0.72 * z, 1, 0.55 * z);
     this.blob.position.y = 0.02;
     this.blob.renderOrder = 1;
     this.root.add(this.mesh, this.blob);

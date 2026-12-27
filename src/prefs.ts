@@ -9,3 +9,5 @@ export function pref<T extends string>(k: string, of: readonly T[], changed?: (n
 }
 /** The ones that aren't going to be a fight. */
 export const walkovers = pref('walkovers', ['DO THEMSELVES', 'BY HAND']);
+/** Whether you can see what everybody's got on. */
+export const gearShows = pref('gear', ['SHOWS', 'DOESN’T']);

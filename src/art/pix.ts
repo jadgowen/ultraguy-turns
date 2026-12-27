@@ -32,13 +32,16 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => 
 export class Pix {
   c: string[];
   lit: boolean[];
+  /** Where nought is: there might be a hat on top. */
+  dx = 0;
+  dy = 0;
   constructor(readonly w: number, readonly h: number) {
     this.c = new Array(w * h).fill('');
     this.lit = new Array(w * h).fill(false);
   }
   part(inside: Inside, ramp: Ramp, o: { glow?: boolean; flat?: boolean; line?: boolean; shade?: number } = {}): this {
     const { w, h } = this, m = new Uint8Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x + 0.5, y + 0.5)) m[y * w + x] = 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x + 0.5 - this.dx, y + 0.5 - this.dy)) m[y * w + x] = 1;
     const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] === 1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!at(x, y)) continue;
@@ -60,9 +63,11 @@ export class Pix {
     }
     return this;
   }
+  /** Whether there's anything there. */
+  has(x: number, y: number): boolean { const a = x + this.dx, b = y + this.dy; return a >= 0 && b >= 0 && a < this.w && b < this.h && !!this.c[b * this.w + a]; }
   px(x: number, y: number, c: string, w = 1, h = 1, glow = false): this {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const a = Math.round(x) + i, b = Math.round(y) + j;
+      const a = Math.round(x) + i + this.dx, b = Math.round(y) + j + this.dy;
       if (a >= 0 && b >= 0 && a < this.w && b < this.h) { this.c[b * this.w + a] = c; this.lit[b * this.w + a] = glow; }
     }
     return this;
@@ -101,11 +106,13 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
 }
 
 /** A set of same-sized frames, side by side, and what of them glows. */
-export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
-export function sheet(w: number, h: number, frames: Record<string, (p: Pix) => void>): Sheet {
+export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** How much of it's only there to make room for whatever they're holding, either side. */ spare?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
+/** `top` and `side`: more room, for hats and things. */
+export function sheet(w0: number, h0: number, frames: Record<string, (p: Pix) => void>, { top = 0, side = 0 } = {}): Sheet {
+  const w = w0 + side * 2, h = h0 + top;
   const names = Object.keys(frames), [c, g] = canvas(w * names.length, h), [gc, gg] = canvas(w * names.length, h);
-  names.forEach((name, i) => { const p = new Pix(w, h); frames[name](p); p.to(g, i * w, 0); p.to(gg, i * w, 0, true); });
-  return { w, h, n: names.length, names: Object.fromEntries(names.map((x, i) => [x, i])), canvas: c, glow: gc };
+  names.forEach((name, i) => { const p = new Pix(w, h); p.dx = side; p.dy = top; frames[name](p); p.to(g, i * w, 0); p.to(gg, i * w, 0, true); });
+  return { w, h, n: names.length, names: Object.fromEntries(names.map((x, i) => [x, i])), canvas: c, glow: gc, spare: side };
 }
 
 /** Chance you can count on: the same seed, the same tree. */

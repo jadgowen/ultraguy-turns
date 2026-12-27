@@ -25,7 +25,7 @@ export function trying(g: Game, id: HeroId, x: GearId): { now: Stats; then: Stat
   return { now: stats(id, level(g), g.on), then: stats(id, level(g), { ...g.on, [id]: { ...on, [slot]: x } }), was: on[slot] };
 }
 
-export async function openShop(g: Game, v: Vendor, ch: number, art: (id: string) => Sheet): Promise<void> {
+export async function openShop(g: Game, v: Vendor, ch: number, art: (id: string, on?: Game['on']) => Sheet): Promise<void> {
   const away = !!v.away?.(g.flags), who = v.by ? VOICES[v.by] : undefined, w = el('win shop');
   w.style.setProperty('--stripe', v.stripe); w.style.setProperty('--wall', v.wall);
   el('awning', '', w);
@@ -56,7 +56,7 @@ export async function openShop(g: Game, v: Vendor, ch: number, art: (id: string)
     name(x, d.text, `${ONE[d.slot]} · ${d.who === 'any' ? 'ANYBODY' : HEROES[d.who].name}`);
     for (const m of on) {
       const { now, then, was } = trying(g, m.id, x.gear!), c = el('fitting', '', side), h = el('wearer', '', c), all = on.length === 1 ? STATS : STATS.filter((k) => now[k] !== then[k]);
-      h.append(small(m.id, 'big'));
+      const pic = document.createElement('i'); pic.className = 'mug big whole'; pic.append(face(art(m.id, { [m.id]: { ...g.on[m.id], [d.slot]: x.gear } }), 'idle0', true)); h.append(pic);
       el('', `<b>${HEROES[m.id].name}</b>${g.party.indexOf(m) >= FRONT ? '<small>ON THE BENCH</small>' : ''}<div><small>${SLOTS[d.slot]}</small> ${was ? GEAR[was].name : 'Nothing'}</div>`, h);
       el('before', `<small></small><small>NOW</small><small></small><small>WITH IT</small>${all.map((k) => { const n = then[k] - now[k], cl = n > 0 ? 'up' : n < 0 ? 'down' : 'same'; return `<span>${STAT_NAMES[k]}</span><b>${now[k]}</b><i class="${cl}">${n > 0 ? '▲' : n < 0 ? '▼' : ''}</i><b class="${cl}">${then[k]}${n ? `<small>${n > 0 ? '+' : '−'}${Math.abs(n)}</small>` : ''}</b>`; }).join('')}`, c);
     }

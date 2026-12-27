@@ -241,3 +241,6 @@ body::before { top: 0; transform: translateY(-101%); } body::after { bottom: 0; 
 /* The queue, all over the floor */
 .queue.jumble .q { animation: jumble .52s ease-in-out both; } .queue.jumble .q:nth-child(2n) { animation-name: jumble2; } .queue.jumble .q:nth-child(3n) { animation-duration: .4s; }
 @keyframes jumble { 40% { transform: translate(5em, 2.4em) rotate(200deg); } } @keyframes jumble2 { 40% { transform: translate(-5em, 3.4em) rotate(-240deg); } }
+.equip-page .figure { height: 6.4em; } .equip-page .figure canvas { height: 5.8em; } .mug.whole { width: 3.8em; height: 3.8em; padding: .15em; }
+@media (max-height: 480px) { .equip-page .col:has(.figure) { flex-direction: row; } .equip-page .col .stats { flex: 1; } .equip-page .figure { width: 5em; height: 6em; } .equip-page .figure canvas { height: 4.2em; } .mug.whole { width: 2.6em; height: 2.6em; } }
+@media (max-width: 640px) { .equip-page .figure { height: 5.4em; } .equip-page .figure canvas { height: 5em; } }

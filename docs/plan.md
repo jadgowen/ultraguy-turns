@@ -71,6 +71,8 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 
 **What ULTRAGUY looks like:** there are four of him in `src/art/ug.ts` (`classic`, `helmet`, `traveller`, `knight`), and `LOOK` picks. Change that word and he's changed everywhere, GUY included, unless whoever's playing has picked another in OPTIONS. `?ug=knight` tries one on while it's being made.
 
+**What everybody's got on:** `src/art/worn.ts` has a look for everything in `GEAR`: hats, bags, what's on the end of his arm, and little charms (a few dots) for the odds and ends. Whoever's wearing it is drawn again with it on, in fights, walking about and in the menus. A new thing to wear wants a line in there: `tests/worn.test.ts` says if you couldn't tell it was on. GEAR, in OPTIONS, hides it all.
+
 **Copies:** `src/backup.ts` squashes a whole game into a bit of text you can keep (`UGTT1.…`), and looks it over on the way back in. BACK UP, on the title and in OPTIONS. Anything new in `Game` needs a line in `proper`, or it won't come back (the test'll say).
 
 **Rumble:** `src/rumble.ts`. Whatever shakes the picture shakes the pad.

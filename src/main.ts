@@ -6,6 +6,8 @@ import { FOLK, cull, dash, guy, pip, rivet, stile, tock } from './art/cast';
 import { KINDS, hero, wearing } from './art/ug';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
+import { plainly, type On } from './art/worn';
+import { gearShows } from './prefs';
 import type { Sheet } from './art/pix';
 import { BattleScene } from './battleScene';
 import { Field } from './field';
@@ -44,9 +46,17 @@ let busy = false;
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
 const ug = () => KINDS[(import.meta.env.DEV && (new URLSearchParams(location.search).get('ug') as keyof typeof KINDS | null)) || wearing()];
-const CAST: Record<string, () => Sheet> = { ultraguy: () => hero(ug()), rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART, guy: () => guy(ug()), guy_red: () => guy(ug(), '#d8384a'), guy_blue: () => guy(ug(), '#3a78e0'), guy_green: () => guy(ug(), '#3aa060'), guy_yellow: () => guy(ug(), '#f0c030'),
+const CAST: Record<string, () => Sheet> = { ...FOLK, ...FOE_ART, guy: () => guy(ug()), guy_red: () => guy(ug(), '#d8384a'), guy_blue: () => guy(ug(), '#3a78e0'), guy_green: () => guy(ug(), '#3aa060'), guy_yellow: () => guy(ug(), '#f0c030'),
   next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
-const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
+/** Everybody who gets changed. */
+const WARDROBE: Record<HeroId, (on: On) => Sheet> = { ultraguy: (on) => hero(ug(), undefined, on), rivet, pip, cull, tock, dash, stile };
+/** What they've got on, or would have. */
+const outfit = (id: string, on = g.on): On => (gearShows.is() === 'SHOWS' ? plainly(on[id as HeroId]) : {});
+const art = (id: string, on?: Game['on']): Sheet => {
+  const hero_ = Object.hasOwn(WARDROBE, id), o = hero_ ? outfit(id, on) : {}, k = hero_ ? `${id} ${o.hands ?? ''} ${o.body ?? ''} ${o.extra ?? ''}` : id;
+  if (!drawn.has(k)) drawn.set(k, hero_ ? WARDROBE[id as HeroId](o) : CAST[id]());
+  return drawn.get(k)!;
+};
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
   rivet: ['RIVET', 330], pip: ['PIP', 880], pipstill: ['PIP', 880], cull: ['CULL', 130, 'cull'], tock: ['TOCK', 520], tick: ['TICK', 660], mayor: ['THE MAYOR', 210], dot: ['DOT', 400], percy: ['PERCY', 280], plum: ['PLUM', 420], wick: ['WICK', 170], miles: ['MILES', 190], reed: ['REED', 230],
   bram: ['BRAM', 160], agnes: ['AGNES', 350], pike: ['PIKE', 240], june: ['JUNE', 440, '', 'twin'], hob: ['HOB', 175], hob2: ['HOB', 175, '', 'hob'], nan: ['NAN', 390], mo: ['MO', 620], flo: ['FLO', 680], beryl: ['BERYL', 310], touter: ['TICKET TOUT', 270, '', 'tout'], grind: ['THE DAILY GRIND', 70, 'cull'], horn: ['THE LOUDSPEAKER', 90, 'cull', 'none'], firstcome: ['FIRST COME', 300], firstserved: ['FIRST SERVED', 285],
@@ -98,7 +108,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) away(
 
 /** What it sounds like where you are. */
 const tune = (): void => play(field!.map.music as Tune, true, field!.still);
-const free = (): void => { field!.free = true; busy = false; };
+const free = (): void => { field!.free = true; busy = false; fresh(); };
+/** Somebody's got changed since they were last drawn. */
+function fresh(): void { if (field!.party.some((s, i) => s.sheet !== art(i ? 'pip' : 'ultraguy'))) { field!.gather(); field!.snap(); } }
 async function go(map: string, x: number, z: number, way: 's' | 'n'): Promise<void> {
   busy = true;
   noise('door', 0.9, 0.5);
@@ -345,7 +357,7 @@ function rehearse(): Rehearsal {
   return r;
 }
 /** ULTRAGUY's got something else on. So has GUY, since he's him. */
-function changed(): void { count(g, 'dress'); for (const k of [...drawn.keys()]) if (/^(ultraguy|guy)/.test(k)) drawn.delete(k); field!.gather(); field!.snap(); }
+function changed(look = true): void { if (look) count(g, 'dress'); for (const k of [...drawn.keys()]) if (/^(ultraguy|guy)/.test(k)) drawn.delete(k); field!.gather(); field!.snap(); }
 async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
@@ -353,7 +365,7 @@ async function menu(): Promise<void> {
   const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, changed, roads: () => roads(g, { map: g.map, x: field!.pos.x, z: field!.pos.z }, SPOTS, ENTER), save: () => { field!.keep(); return keep(); } });
   if (typeof how === 'object') { noise('whoosh', 0.8, 0.7); count(g, 'trip'); return go(how.map, how.x, how.z, how.face); }
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
-  field.free = true; busy = false;
+  free();
 }
 
 /** All three of them, and who's in each. */
@@ -362,7 +374,7 @@ const which = (title: string, all: readonly (Game | null)[], ok: (i: number) => 
   c.className = 'save';
   c.innerHTML = `<b>GAME ${i + 1}</b><span>${s ? getMap(s.map).name : taken(i) ? 'SOMETHING. IT WON’T OPEN' : 'NOBODY YET'}</span><small>${s ? `LEVEL ${level(s)} · ${clock(s.secs)}${s.round ? ` · TIME ROUND ${s.round + 1}` : ''}${s.flags.finished ? ' · FINISHED' : ''}` : ''}</small>`;
   const who = document.createElement('div');
-  who.className = 'crew'; who.append(...(s?.party ?? []).map((m) => face(art(m.id), 's0', true)));
+  who.className = 'crew'; who.append(...(s?.party ?? []).map((m) => face(art(m.id, s!.on), 's0', true)));
   c.append(who);
   return { text: '', el: c, no: !ok(i) };
 }), true, at, 'saves');
