@@ -195,7 +195,7 @@ const struck: Scene = async (c) => {
 /** She's had a cake on her knee since Tuesday. */
 const edie: Scene = async (c) => {
   if (!c.is('tick')) return c.say(['', 'She’s got a cake tin on her knee, and both hands on the lid. There’s a label: FOR WHEN HE GETS HERE.']);
-  if (c.is('caked')) return chat('edie', [[['edie', 'You gave it him? What did he say? What’s he LIKE?'], ['rivet', 'He’s lovely. He’s a bit sketchy.'], ['edie', 'That’ll be my side.']], [['edie', 'I’ve started another one. He’ll be hungry, when he’s finished.']]]);
+  if (c.is('caked')) return chat('edie', [[['edie', 'You gave it him? What did he say? What’s he LIKE?'], ...(c.g.party.some((m) => m.id === 'rivet') ? [['rivet', 'He’s lovely. He’s a bit sketchy.'], ['edie', 'That’ll be my side.']] as const : [['', '(He holds a hand out, about so high. It wobbles a bit.)'], ['edie', 'That’ll be my side.']] as const)], [['edie', 'I’ve started another one. He’ll be hungry, when he’s finished.']]]);
   if (c.is('cake')) return chat('edie1', [[['edie', 'You’ll know him. He’ll be the one stood nicely.']], [['edie', 'It’s a coffee and walnut. I don’t know if he likes coffee and walnut. I don’t know if he likes ANYTHING. Isn’t that exciting?']]]);
   await c.say(['edie', 'It’s come in! The 5:04! It’s come in, and he’s not got off it.'], ['rivet', 'Who’s that, love?'], ['edie', 'My grandson. I’ve never met him. He’s only ever been mentioned.'], ['edie', '“EDIE, AT THE STATION. (HAS A GRANDSON.)” It’s all I’ve got to go on. I thought, well, there’s only one train.']);
   await c.emote('cull', '...', 1000);
@@ -256,7 +256,7 @@ export const THREE: Chapter = {
     sign_cuckoo: (c) => c.say(['', 'DO NOT DISTURB THE CUCKOO. IT DISTURBS.']),
     th_sign: (c) => c.say(['', 'TOCK. TO LET YOURSELF UP: it’s set in the floor, like a clock. The HOUR’s at the top. You start at QUARTER PAST, love, and you go round the way it goes, and you do the hour LAST. It’s only sums. T.']),
     sign_works: (c) => c.say(['', 'STAFF ONLY. BOTH OF YOU.']),
-    bench_works: async (c) => { await c.say(['', 'There’s a cup of tea on the bench. There’s a saucer on top, to keep it warm.'], ['', 'It’s stone cold.']); if (c.is('tock') && !c.is('tea')) { c.set('tea'); await c.out('s'); await c.say(['tock', '...He puts two sugars in. I don’t take sugar. I’ve never liked to say.']); await c.in(); } },
+    bench_works: async (c) => { await c.say(['', 'There’s a cup of tea on the bench. There’s a saucer on top, to keep it warm.'], ['', 'It’s stone cold.']); if (c.g.party.some((m) => m.id === 'tock') && !c.is('tea')) { c.set('tea'); await c.out('s'); await c.say(['tock', '...He puts two sugars in. I don’t take sugar. I’ve never liked to say.']); await c.in(); } },
   },
   spots: [
     { map: 'cuckoos', x0: 6, z0: 8, x1: 20, z1: 14.6, when: (f) => !f.cuckood, run: cuckoo },

@@ -18,7 +18,7 @@ export const opening: Scene = async (c) => {
   c.face('ultraguy', 'e'); await c.wait(450); c.face('ultraguy', 'w'); await c.wait(450); c.face('ultraguy', 's'); await c.wait(300);
   await c.say(['', 'The HAULER’s parked. The engine’s warm. There’s nobody in it.'], ['', 'There’s a note on the windscreen.']);
   await c.walk('ultraguy', 17.6, 29.4, 2.6); c.face('ultraguy', 'w');
-  await c.say(['rivet', '“Gone up the road to look at a gate. PIP’s come with me. You were asleep, you looked like you needed it.”'], ['rivet', '“Back in five minutes. Tea’s in the flask. R.”'], ['', 'It says 5 O’CLOCK, TUESDAY, at the top. The tea’s still hot.']);
+  await c.say(['note', '“Gone up the road to look at a gate. PIP’s come with me. You were asleep, you looked like you needed it.”'], ['note', '“Back in five minutes. Tea’s in the flask. R.”'], ['', 'It says 5 O’CLOCK, TUESDAY, at the top. The tea’s still hot.']);
   c.look(20, 24, 1);
   await c.wait(900);
   await c.say(['', 'It’s very quiet. The river isn’t going anywhere. There’s a leaf in front of his face, and it’s not coming down.']);
@@ -111,15 +111,15 @@ const woodGate: Scene = async (c) => {
 const notebook: Scene = async (c) => {
   await c.say(
     ['', 'It’s RIVET’s notebook. It’s open. She’d have wanted him to look. She’d have said she didn’t.'],
-    ['rivet', '“SUNDAY. Kitchen clock’s a second behind my watch. Fixed the clock.”'],
-    ['rivet', '“MONDAY. Clock’s two seconds behind. Watch is wrong too. RIVER’s wrong. You can’t fix a river. Somebody’s letting the seconds through ONE AT A TIME.”'],
-    ['rivet', '“MONDAY NIGHT. Lay down in the road and put my ear on it. It’s ticking. It’s coming down from the old gate, past NEARLY.”'],
-    ['rivet', '“Gates don’t tick.”'],
+    ['note', '“SUNDAY. Kitchen clock’s a second behind my watch. Fixed the clock.”'],
+    ['note', '“MONDAY. Clock’s two seconds behind. Watch is wrong too. RIVER’s wrong. You can’t fix a river. Somebody’s letting the seconds through ONE AT A TIME.”'],
+    ['note', '“MONDAY NIGHT. Lay down in the road and put my ear on it. It’s ticking. It’s coming down from the old gate, past NEARLY.”'],
+    ['note', '“Gates don’t tick.”'],
   );
   if (c.is('notebook')) return;
   c.set('notebook');
   await c.wait(400);
-  await c.say(['', 'There’s one more bit, at the bottom, squeezed in.'], ['rivet', '“Didn’t wake U.G. He sleeps like somebody’s only just put him down.”']);
+  await c.say(['', 'There’s one more bit, at the bottom, squeezed in.'], ['note', '“Didn’t wake U.G. He sleeps like somebody’s only just put him down.”']);
   await c.emote('ultraguy', '...', 1100);
 };
 
@@ -248,9 +248,9 @@ export const ONE: Chapter = {
     sign_plots: (c) => c.say(['', 'THE ALLOTMENTS, west. NO DOGS. NO FOOTBALL. NO HURRY.']),
     tree_back: tree, m_tuba: tuba, gate_wood: woodGate, w_desk: notebook,
     w_table: (c) => c.say(['', 'Two mugs, and a plate. The other mug’s got a U on it. She did it in nail varnish. She hasn’t got any nail varnish. She must have made some.']),
-    chalk1: (c) => c.say(['', 'There’s an arrow, in chalk, and RIVET’s writing.'], ['rivet', '“THIS WAY, if you’re following me, which you’d better not be. PIP wanted to go in the pond. I said no. PIP’s been in the pond.”']),
-    chalk2: (c) => c.say(['', 'More chalk.'], ['rivet', '“Ticking’s louder. It isn’t a clock. Clocks go tick TOCK. This one only goes tick.”']),
-    chalk3: (c) => c.say(['', 'More chalk. It’s smaller, this one. She must’ve been running out.'], ['rivet', '“Leaving PIP at the top to mind the path. If you ARE following me: bring a coat. You never bring a coat.”']),
+    chalk1: (c) => c.say(['', 'There’s an arrow, in chalk, and RIVET’s writing.'], ['note', '“THIS WAY, if you’re following me, which you’d better not be. PIP wanted to go in the pond. I said no. PIP’s been in the pond.”']),
+    chalk2: (c) => c.say(['', 'More chalk. RIVET’s been past here, as well.'], ['note', '“Ticking’s louder. It isn’t a clock. Clocks go tick TOCK. This one only goes tick.”']),
+    chalk3: (c) => c.say(['', 'RIVET’s chalk again. It’s smaller, this one. She must’ve been running out.'], ['note', '“Leaving PIP at the top to mind the path. If you ARE following me: bring a coat. You never bring a coat.”']),
     door_dot: (c) => (c.is('gate') ? c.say(['', 'DOT’s. She’s out. She’s at the table. She’s always at the table.']) : c.say(['', 'It’s locked. There’s a card in the window: AT THE TABLE. BACK WHEN I’M BACK. D.'])),
     door_wick: (c) => c.say(['', 'Knock knock.'], ['', 'It’s locked. WICK does the lamps for the whole of HALFWAY, and there’s never been one on in here.']),
     ...NEAR.things, ...TOP.things,

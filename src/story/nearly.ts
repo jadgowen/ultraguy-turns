@@ -292,8 +292,8 @@ export const NEAR = {
     horn1: horn('WILL NUMBER TWENTY-TWO PLEASE COME TO THE GATE. ...WILL ANYBODY.'), horn2: horn('IS THERE SOMEBODY THERE? ...IT DOES NOT MATTER. PLEASE TAKE A TICKET.'), horn3: horn('YOU ARE VERY CLOSE NOW. PEOPLE DO NOT USUALLY COME THIS CLOSE. I DO NOT KNOW WHAT HAPPENS NEXT.'),
     honesty: async () => undefined,
     l_hatch: hatch,
-    chalk4: (c: Cue) => c.say(['', 'Chalk. There’s only a stub of it left, on the grass.'], ['rivet', '“There’s a voice. It’s calling out numbers. It’s calling them ever so politely. I don’t think it’s cross. I think it’s LONELY.”']),
-    chalk5: (c: Cue) => c.say(['', 'This one’s scratched on with a nail.'], ['rivet', '“Somebody’s been and talked that gate into this. Gates don’t want anything. Whoever it is, they’ve got little feet, and a hat, and they’re in a tearing hurry.”']),
+    chalk4: (c: Cue) => c.say(['', 'RIVET’s chalk. There’s only a stub of it left, on the grass.'], ['note', '“There’s a voice. It’s calling out numbers. It’s calling them ever so politely. I don’t think it’s cross. I think it’s LONELY.”']),
+    chalk5: (c: Cue) => c.say(['', 'It’s RIVET’s writing. She’s run out of chalk. This one’s scratched on with a nail.'], ['note', '“Somebody’s been and talked that gate into this. Gates don’t want anything. Whoever it is, they’ve got little feet, and a hat, and they’re in a tearing hurry.”']),
     door_kids: (c: Cue) => (c.is('gate') ? c.say(['', 'It’s locked, and there’s a note on: GONE TO THE DO. MO: WIPE YOUR FEET. FLO: SO DO YOU.']) : c.say(['', 'MO AND FLO’S HOUSE, it says. NO GROWN UPS. It’s locked. You can see half a den through the letterbox.'])),
   } as Record<string, Scene>,
   spots: [

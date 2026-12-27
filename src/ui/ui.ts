@@ -23,7 +23,8 @@ export function face(s: Sheet, frame: string, whole = false): HTMLCanvasElement 
 
 export interface Voice { name: string; pitch: number; art?: () => HTMLCanvasElement; cls?: string }
 export type Line = readonly [who: string, text: string];
-export const VOICES: Record<string, Voice> = {};
+/** (`note`: something written down. Whoever wrote it isn't here, so there's no face, and nobody's reading it out) */
+export const VOICES: Record<string, Voice> = { note: { name: '', pitch: 0, cls: 'written' } };
 
 /** The one window everybody talks in. It stays up till nobody's got anything else to say, so it only opens the once. */
 let talk: HTMLElement | null = null, shutting = 0;
@@ -48,7 +49,7 @@ export async function say(lines: readonly Line[]): Promise<void> {
     await new Promise<void>((done) => {
       let n = 0;
       const ms = SPEEDS[speed][1], show = () => { seen.innerHTML = rich(text.slice(0, n)); rest.innerHTML = rich(text.slice(n)); };
-      const t = setInterval(() => { n++; show(); if (v && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n >= text.length) full(); }, ms || 1);
+      const t = setInterval(() => { n++; show(); if (v?.pitch && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n >= text.length) full(); }, ms || 1);
       const full = () => { clearInterval(t); n = text.length; show(); if (!w.querySelector('.more')) el('more', '▼', w); };
       const go = () => { if (n < text.length) full(); else { off(); w.removeEventListener('pointerdown', go); noise('move', 0.9, 0.5); done(); } };
       const off = listen((b) => { if (b === 'ok' || b === 'back') go(); });

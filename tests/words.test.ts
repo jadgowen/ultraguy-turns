@@ -14,3 +14,15 @@ it('has only one of anything there is to look in, everywhere', async () => {
   expect([...at].filter(([, m]) => m.length > 1).map(([id, m]) => `${id}: ${m}`)).toEqual([]);
   expect(has.filter((id) => !at.has(id))).toEqual([]);
 });
+it('only has you talking if you’re there', async () => {
+  const { getMap } = await import('../src/game/maps'), HEROES = ['rivet', 'pip', 'cull', 'tock', 'dash', 'stile'], heard = async (id: string, flags: string[], party: string[], what: 'things' | 'talk' = 'things'): Promise<string[]> => {
+    const f = Object.fromEntries(flags.map((k) => [k, true])), who: string[] = [], none = async () => undefined;
+    const c = new Proxy({ is: (k: string) => !!f[k], set: (...k: string[]) => { for (const x of k) f[x] = true; }, say: async (...l: [string, string][]) => { who.push(...l.map(([w]) => w)); }, g: { flags: f, party: party.map((x) => ({ id: x })) } }, { get: (t, k) => (k in t ? t[k as 'is'] : none) });
+    await CHAPTERS.filter((x) => x[what]?.[id]).at(-1)![what]![id](c as never);
+    return who.filter((w) => HEROES.includes(w) && !party.includes(w));
+  };
+  // RIVET's gone on ahead. She's only left notes
+  for (const m of ['wood', 'nearly', 'deep', 'workshop']) for (const t of getMap(m).things) if (t.id && /^(chalk|sign_|w_)/.test(t.id) && CHAPTERS.some((x) => x.things?.[t.id!])) expect(await heard(t.id, ['mayor', 'pip', 'bridge', 'bridge2'], ['ultraguy', 'pip']), t.id).toEqual([]);
+  expect(await heard('bench_works', ['gate', 'ch3', 'tock', 'tick', 'six'], ['ultraguy', 'dash'])).toEqual([]);
+  expect(await heard('bench_works', ['gate', 'ch3', 'tock'], ['ultraguy', 'tock'])).toEqual([]);
+});
