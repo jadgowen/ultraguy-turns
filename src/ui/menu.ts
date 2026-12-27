@@ -1,5 +1,6 @@
 // The menu: the whole screen of it. Who you are, what you've got, who's wearing it, and what you're meant to be doing.
 import type { Sheet } from '../art/pix';
+import { icon } from '../art/icons';
 import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats, worthOf } from '../game/data';
 import { BOOK, BOOKED } from '../game/book';
 import { FRONT, MAX_LEVEL, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
@@ -53,10 +54,32 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   };
 
   // Things ---------------------------------------------------------------------------------------------------------------------
-  const listed = (): { text: string; side: string; tip: string; item?: ItemId }[] => [
-    ...ITEM_IDS.filter((i) => g.bag[i] > 0).map((i) => ({ text: ITEMS[i].name, side: `×${g.bag[i]}`, tip: ITEMS[i].text, item: i })),
-    ...about.keys.map((k) => ({ text: k.name, side: '', tip: k.text })),
+  /** Three sorts: what you use up, what you wear, and what you're looking after. */
+  interface Had { sort: string; icon: string; text: string; side: string; tip: string; item?: ItemId; gear?: GearId }
+  // (Everybody's together, in the order you're stood in. Then what's anybody's, then what's for somebody who isn't here)
+  const whose = (x: GearId): number => { const n = g.party.findIndex((m) => m.id === GEAR[x].who); return n >= 0 ? n : GEAR[x].who === 'any' ? 90 : 99; };
+  const listed = (): Had[] => [
+    ...ITEM_IDS.filter((i) => g.bag[i] > 0).map((i): Had => ({ sort: 'CONSUMABLES', icon: icon(i), text: ITEMS[i].name, side: `×${g.bag[i]}`, tip: ITEMS[i].text, item: i })),
+    ...SLOT_IDS.flatMap((s) => g.gear.filter((x) => GEAR[x].slot === s).sort((a, b) => whose(a) - whose(b) || worthOf(GEAR[b].gives) - worthOf(GEAR[a].gives))).map((x): Had => ({ sort: 'EQUIPMENT', icon: icon(GEAR[x].slot), text: GEAR[x].name, side: worn(g, x) ? 'ON' : '', tip: `${GEAR[x].who === 'any' ? 'Anybody' : HEROES[GEAR[x].who as HeroId].name}, ${SLOTS[GEAR[x].slot].toLowerCase()}. ${GEAR[x].text} ${gearDoes(x)}.`, gear: x })),
+    ...about.keys.map((k): Had => ({ sort: 'KEY ITEMS', icon: icon('key'), text: k.name, side: '', tip: k.text })),
   ];
+  /** (With whoever it's on, or whoever it'd go on) */
+  const thing = (x: Had): HTMLElement => {
+    const r = document.createElement('span'), by = x.gear && (worn(g, x.gear) ?? (GEAR[x.gear].who as HeroId | 'any'));
+    r.className = 'good'; r.innerHTML = `${x.icon}<span>${x.text}</span>`;
+    if (by && by !== 'any') { const d = document.createElement('i'); d.className = 'mug'; d.append(pic(by)); r.append(d); }
+    return r;
+  };
+  /** On it goes, on whoever it's for. */
+  async function don(x: GearId): Promise<void> {
+    const on = g.party.filter((m) => fits(x, m.id));
+    if (!on.length) { no('Whoever that’s for isn’t here.'); await pause(); return; }
+    const n = on.length > 1 ? await who(`${GEAR[x].name}: who for?`, Math.max(0, g.party.findIndex((m) => m.id === worn(g, x)))) : g.party.indexOf(on[0]);
+    if (n < 0) return;
+    const m = g.party[n];
+    if (worn(g, x) === m.id) { no(`${HEROES[m.id].name}’s already got it on.`); await pause(); return; }
+    wear(g, m.id, GEAR[x].slot, x); noise('door', 1.7, 0.5);
+  }
   const itemPage = (): HTMLElement => { const p = fresh('list-page', 'THE BAG'); if (!listed().length) el('none', 'Nothing in it. Some fluff.', p); return p; };
   /** Whether there'd be any point. */
   const needs = (i: ItemId, m: Member): boolean => { const it = ITEMS[i], s = of(m); return 'heal' in it ? m.hp < s.hp : 'en' in it ? m.en < s.en : false; };
@@ -66,10 +89,16 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     for (let at = 0; ; ) {
       const l = listed(), p = itemPage();
       if (!l.length) return;
-      const i = await choose(el('scroll two', '', p), l.map((x) => ({ text: x.text, side: x.side, cls: x.item ? '' : 'key' })), { at: Math.min(at, l.length - 1), moved: (n) => say(l[n].tip) });
+      const first = l.map((x, n) => (x.sort !== l[n - 1]?.sort ? n : -1)).filter((n) => n >= 0);
+      const i = await choose(el('scroll two sorted', '', p), l.map((x, n): Option => ({ text: '', el: thing(x), side: x.side, cls: x.sort === 'KEY ITEMS' ? 'key' : '', head: first.includes(n) ? x.sort : undefined })), {
+        at: Math.min(at, l.length - 1), look: true, moved: (n) => say(l[n].tip),
+        // A sort at a time
+        other: (b, n) => { const k = first.filter((f) => f <= n).length - 1; return first.length < 2 ? undefined : first[(k + (b === 'left' || b === 'less' ? -1 : 1) + first.length) % first.length]; },
+      });
       if (i < 0) return;
       at = i;
-      const id = l[i].item;
+      const id = l[i].item, x = l[i].gear;
+      if (x) { await don(x); continue; }
       if (!id) continue;
       if (ITEMS[id].aim === 'fallen') { no('Everybody’s up already.'); await pause(); continue; }
       if (ITEMS[id].aim === 'allies') { if (!g.party.some((m) => needs(id, m))) { no('Everybody’s fine as they are.'); await pause(); continue; } g.bag[id]--; for (const m of g.party) give(id, m); noise('checkpoint'); continue; }
