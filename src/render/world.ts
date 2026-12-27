@@ -16,6 +16,7 @@ const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; 
   snow: { sun: '#ffc8a0', sunK: 2.2, from: [-9, 10, 7], sky: '#7a8ad8', earth: '#5a6088', skyK: 1.7, fog: '#5c64a0', near: 19, far: 50, rim: '#ffd8b8', mote: '#ffffff' },
   works: { sun: '#ffc888', sunK: 3, from: [6, 13, 6], sky: '#b07870', earth: '#4a2a38', skyK: 2, fog: '#3a2030', near: 17, far: 42, rim: '#ffd090', mote: '#ffc860', shafts: '#ffb870' },
   blank: { sun: '#fff8f0', sunK: 1.9, from: [-7, 13, 7], sky: '#e8ecff', earth: '#c8cce4', skyK: 1.6, fog: '#e4e6f4', near: 20, far: 50, rim: '#ffffff', mote: '#c0c8f0' },
+  paper: { sun: '#ffe0b0', sunK: 2.5, from: [-9, 11, 6], sky: '#d8d0f0', earth: '#c89c70', skyK: 1.5, fog: '#d8b890', near: 21, far: 52, rim: '#fff0d0', mote: '#8c9cd8' },
   home: { sun: '#ffd8a8', sunK: 1.7, from: [-5, 14, 8], sky: '#d8b8a0', earth: '#5a3c40', skyK: 1.9, fog: '#100a12', near: 26, far: 60, rim: '#ffd8a0', mote: '#8a6a40' },
   desk: { sun: '#ffd8a0', sunK: 3, from: [9, 13, 4], sky: '#5a5a90', earth: '#403858', skyK: 1.2, fog: '#1c1830', near: 18, far: 42, rim: '#ffe0b0', mote: '#ffe0a0', shafts: '#ffd8a0' },
 };
@@ -154,7 +155,7 @@ export class World {
     const floor = tex(ground(w, h, map.season, (x, z) => map.at(x, z)));
     this.scene.add(top.mesh(new THREE.MeshLambertMaterial({ map: floor })), side.mesh(new THREE.MeshLambertMaterial({ map: cliffTex(map.season) })));
     // Rails along a bridge
-    const wood = new THREE.MeshLambertMaterial({ color: ({ gold: '#8a5a3c', coast: '#a08a78', snow: '#584a5c', works: '#8a5a38', blank: '#dfe2f0' } as Record<string, string>)[map.season] ?? '#5a4a44' });
+    const wood = new THREE.MeshLambertMaterial({ color: ({ gold: '#8a5a3c', coast: '#a08a78', snow: '#584a5c', works: '#8a5a38', blank: '#dfe2f0', manila: '#c89c60' } as Record<string, string>)[map.season] ?? '#5a4a44' });
     const planks = map.cells.flatMap((c, i) => (c.kind === 'plank' ? [[i % w, Math.floor(i / w)]] : []));
     if (planks.length) {
       const xs = planks.map(([x]) => x), zs = planks.map(([, z]) => z), z0 = Math.min(...zs), z1 = Math.max(...zs) + 1;
@@ -198,7 +199,7 @@ export class World {
     const put = (n: string, x: number, z: number, k: number) => (spots[n] ??= []).push(new THREE.Matrix4().compose(new THREE.Vector3(x, map.height(x, z), z), new THREE.Quaternion(), new THREE.Vector3(2 * k * (r() < 0.5 ? -1 : 1), 1.5 * k * this.stand, 1)));
     for (let z = 0; z < map.h; z++) for (let x = 0; x < map.w; x++) {
       const c = map.at(x, z)!;
-      if (c.kind !== 'grass' || c.bare || ((map.season === 'snow' || map.season === 'blank' || map.season === 'works') && !c.tree && r() < 0.72)) continue;
+      if (c.kind !== 'grass' || c.bare || ((map.season === 'snow' || map.season === 'blank' || map.season === 'manila' || map.season === 'works') && !c.tree && r() < 0.72)) continue;
       const lush = noise(x / 4, z / 4, 12);
       for (let i = 0; i < (c.tree ? 1 : lush > 0.55 ? 3 : 1); i++) { const q = r(); put(q < 0.36 ? 'tuft0' : q < 0.62 ? 'tuft1' : q < 0.82 ? 'tuft2' : c.tree ? 'fern' : q < 0.89 ? 'flower0' : q < 0.95 ? 'flower1' : 'fern', x + r(), z + 0.1 + r() * 0.8, 0.6 + r() * 0.3); }
       if (c.tree && r() < 0.05) put('rock', x + 0.5, z + 0.5, 0.8 + r() * 0.5);
@@ -317,7 +318,7 @@ export class World {
     else if (t.kind === 'bars') { const n = t.h ?? 3, iron = flat(t.colour ?? '#6a6f88'); for (let i = 0; i < n * 2; i++) this.box(0.13, 1.7 + (i % 2) * 0.14, 0.13, t.x + 0.25 + i * 0.5, y + 0.85, z, iron); for (const h of [0.35, 1.45]) this.box(n, 0.13, 0.17, x, y + h, z, iron); }
     else if (t.kind === 'rack' || t.kind === 'roller') {
       const n = t.h ?? 1, roll = t.kind === 'roller', h = roll ? 1.24 : 1.35, d = roll ? 0.72 : 0.94, w = n - (roll ? 0.06 : 0);
-      this.box(w, h, d, x, y + h / 2, z, [dark, dark, top, dark, pic('lost', w, h), wood]);
+      { const card = flat('#ecd4a8'); this.box(w, h, d, x, y + h / 2, z, this.map.season === 'manila' ? [card, card, flat('#fff0d0'), card, card, card] : [dark, dark, top, dark, pic('lost', w, h), wood]); }
       if (roll) { const c = t.colour!, m = new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.45 }); this.box(w, 0.1, d + 0.04, x, y + h + 0.03, z, m); this.box(0.42, 0.42, 0.06, x, y + 0.74, z + d / 2 + 0.03, m); this.box(w, 0.05, 0.1, x, y + 0.03, z + d / 2 + 0.08, flat('#c8ccd8')); this.rollers.set(t.id!, { o: this.into, n }); }
       else for (let i = 0; i < n; i++) if ((seed * 7 + i * 5) % 3 === 0) this.box(0.4, 0.26, 0.4, t.x + i + 0.5, y + h + 0.13, z - 0.05, flat(['#b84848', '#4a78a8', '#d0a040', '#d8c8a8'][(seed + i) % 4])).rotation.y = ((seed + i) % 5) * 0.2;
     }
@@ -344,6 +345,23 @@ export class World {
       const m = new THREE.MeshLambertMaterial({ map: tex(c), emissive: '#ffffff', emissiveMap: tex(c), emissiveIntensity: shut ? 0.08 : 0.5 }), side = flat('#4a302c');
       this.box(2.96, 2.1, 0.6, x, y + 1.05, z - 0.18, [side, side, side, side, m, side]); this.box(3, 0.14, 0.86, x, y + 0.72, z - 0.04, flat('#a87850')); this.box(0.9, 0.36, 0.1, x, y + 2.3, z + 0.05, flat('#2a2440')); this.box(0.5, 0.18, 0.04, x, y + 2.3, z + 0.12, new THREE.MeshLambertMaterial({ color: '#ff7a5a', emissive: '#ff5a3a' }));
     }
+    else if (t.kind === 'nought' || t.kind === 'cross' || (t.kind === 'block' && t.mark)) { const s = new Sprite(getBits(), this.stand, 0); s.set(t.mark ?? t.kind); s.fx.uRim.value.set(this.rim); s.pos.set(x, y, z); s.size(0.95); this.into.add(s.root); if (t.mark) this.box(0.86, 0.06, 0.86, x, y + 0.03, z, flat('#8ea0f0')); }
+    else if (t.kind === 'cup') {
+      // Somebody's made a cup of tea. It's about as big as a shed, from down here
+      const lathe = (pts: [number, number][], c: string) => { const o = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 28), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; this.into.add(o); return o; };
+      lathe([[0, 0.06], [1.1, 0.06], [2.3, 0.3], [2.36, 0.36], [1.1, 0.16], [0, 0.16]], '#f4ece0');
+      lathe([[0, 0.2], [0.9, 0.2], [1.22, 0.6], [1.4, 1.3], [1.46, 2.1], [1.38, 2.1], [1.3, 1.3], [1.1, 0.6]], '#fff8ee'); lathe([[1.41, 1.35], [1.45, 1.62]], '#f28c28');
+      lathe([[0, 1.86], [1.36, 1.86]], '#a8622c');
+      const h = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.13, 8, 20), new THREE.MeshLambertMaterial({ color: '#fff8ee' })); h.position.set(x + 1.72, y + 1.18, z); h.castShadow = true; this.into.add(h);
+      const c = document.createElement('canvas'); c.width = 24; c.height = 40; const g = c.getContext('2d')!; for (let j = 0; j < 40; j++) for (const [o, w] of [[6, 2], [15, 3]]) { g.fillStyle = `rgba(255,250,240,${0.42 * Math.sin((j / 40) * Math.PI)})`; g.fillRect(Math.round(o + Math.sin(j / 5 + o) * 2.4), j, w, 1); }
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.8), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false })); s.position.set(x, y + 3.2, z + 0.2); this.into.add(s);
+    }
+    else if (t.kind === 'oxo' && t.mark) {
+      const c = document.createElement('canvas'); c.width = c.height = 18; const g = c.getContext('2d')!, R = t.mark === 'nought' ? ['#4050a0', '#6478d0'] : ['#a83450', '#e0586c'];
+      for (let i = 0; i < 18; i++) for (let j = 0; j < 18; j++) { const a = Math.hypot(i - 8.5, j - 8.5), on = t.mark === 'nought' ? a > 5 && a < 8.2 : Math.min(Math.abs(i - j), Math.abs(17 - i - j)) < 2 && i > 1 && i < 16; if (on && (i * 7 + j * 5) % 11) { g.fillStyle = R[(i + j * 3) % 5 ? 0 : 1]; g.fillRect(i, j, 1, 1); } }
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), new THREE.MeshLambertMaterial({ map: tex(c), alphaTest: 0.5 })); o.rotation.x = -Math.PI / 2; o.position.set(t.x + 0.5, y + 0.035, t.z + 0.5); this.into.add(o);
+    }
+    else if (t.kind === 'oxo') { const pen = flat('#4c5cac'); for (const i of [1, 2]) { this.box(0.09, 0.03, 3.3, t.x + i, y + 0.015, t.z + 1.5, pen); this.box(3.3, 0.03, 0.09, t.x + 1.5, y + 0.015, t.z + i, pen); } }
     else if (t.kind === 'plate') { this.box(0.96, 0.06, 0.96, x, y + 0.02, z, dark); this.box(0.78, 0.07, 0.78, x, y + 0.04, z, new THREE.MeshLambertMaterial({ color: t.colour ?? '#c8a050', emissive: t.colour ?? '#c8a050', emissiveIntensity: 0.35 })); }
     else if (t.kind === 'block' && t.whose) { const s = new Sprite(stoned(t.whose), this.stand, 0); s.set('s0'); s.fx.uRim.value.set(this.rim); s.pos.set(x, y + 0.12, z); s.size(1.2); this.into.add(s.root); this.box(0.8, 0.14, 0.7, x, y + 0.07, z, flat('#8a90a0')); }
     else if (t.kind === 'block') { const m = new THREE.MeshLambertMaterial({ map: tex(wall(1, 1, { wall: 'timber', colour: t.colour ?? '#c89868', roof: '' }).map) }), s = flat('#f4ead0'); this.box(0.92, 0.86, 0.92, x, y + 0.43, z, m); this.box(0.95, 0.89, 0.1, x, y + 0.44, z, s); this.box(0.1, 0.89, 0.95, x, y + 0.44, z, s); }
@@ -357,6 +375,8 @@ export class World {
   /** Somebody's gone through. */
   async click(id: string): Promise<void> { const o = this.stiles.get(id)?.arms, t0 = performance.now(); if (!o) return; for (;;) { const k = Math.min(1, (performance.now() - t0) / 300); o.rotation.x = -k * 2.094; if (k >= 1) { o.rotation.x = 0; return; } await new Promise((r) => setTimeout(r, 14)); } }
   private readonly rollers = new Map<string, { o: THREE.Object3D; n: number }>();
+  /** Whether it's out of the way. */
+  rolled(id: string): boolean { return (this.rollers.get(id)?.o.position.x ?? 0) > 0; }
   /** Shelves on wheels: along, in behind the next lot, or back. */
   async roll(id: string, open: boolean, ms = 520): Promise<void> { const r = this.rollers.get(id), t0 = performance.now(); if (!r) return; const a = r.o.position.x, b = open ? r.n : 0; if (a === b) return; for (;;) { const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1; r.o.position.x = a + (b - a) * k * k * (3 - 2 * k); if (k >= 1) return; await new Promise((f) => setTimeout(f, 14)); } }
   /** Up or down, and lit or not. */

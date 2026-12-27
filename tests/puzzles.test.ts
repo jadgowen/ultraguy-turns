@@ -1,7 +1,7 @@
 // Every puzzle can be got to, and done, and lets you on; and none of them can be got round.
 import { describe, expect, it } from 'vitest';
 import { getMap, middle, placeIds } from '../src/game/maps';
-import { PUZZLES, pull } from '../src/game/puzzles';
+import { PUZZLES, held, hold, pull } from '../src/game/puzzles';
 import { FROM } from './from';
 import { reach } from './reach';
 
@@ -11,7 +11,7 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
   // Whatever's done before it is done
   for (const q of PUZZLES) if (q.id === p.id) break; else flags[q.id] = true;
   it('is all there, and you can get to it', () => {
-    const got = reach(m, ...FROM[p.map], p.how === 'gates' ? undefined : flags);
+    const got = reach(m, ...FROM[p.map], p.how === 'gates' || p.how === 'hold' ? undefined : flags);
     things.forEach((t, i) => { expect(t, p.of[i]).toBeTruthy(); expect(near(m, got, ...middle(t)), t.id).toBe(true); });
     for (const k of Object.keys(p.also ?? {})) for (const o of [k, ...p.also![k]]) expect(p.of).toContain(o);
   });
@@ -28,6 +28,7 @@ describe.each(PUZZLES.map((p) => [p.id, p] as const))('%s', (_id, p) => {
       const g = { flags: { ...flags } }; expect(pull(g, p.of[0]).how).toBe('on'); expect(pull(g, p.of[2]).how).toBe('wrong'); expect(g.flags[`on:${p.of[0]}`]).toBe(false);
       expect(p.of.map((s) => pull(g, s).how).at(-1)).toBe('done'); for (const s of p.of) expect(p.look![s]).toBeTruthy();
     } else if (p.how === 'gates') gates(m, p.of, p.to!, flags);
+    else if (p.how === 'hold') holds(m, p.of, p.to!, flags);
     else pads(m, things, flags);
   });
 });
@@ -53,6 +54,26 @@ function gates(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly
     of.forEach((id, i) => { const [tx, tz] = middle(m.things.find((t) => t.id === id)!); if (Math.hypot(x + 0.5 - tx, z + 0.5 - tz) < 1.3) on((s ^ (1 << i)) * N + k); });
   }
   for (const [what, goal] of [['the end', end], ['out', F0]] as const) { const ok = new Set([...seen].filter((n) => n % N === goal)), r = [...ok]; for (const n of r) for (const p of back.get(n) ?? []) if (!ok.has(p)) { ok.add(p); r.push(p); } expect([...seen].filter((n) => !ok.has(n)).map((n) => `${(n % N) % m.w},${Math.floor((n % N) / m.w)} at ${Math.floor(n / N)}`).slice(0, 4), what).toEqual([]); }
+}
+/** With three friends: there's a way through that leaves nobody behind, from either end, and however you've left them, you can get everybody back. */
+function holds(m: ReturnType<typeof getMap>, of: readonly string[], to: readonly [number, number], flags: Record<string, boolean>): void {
+  const start = FROM[m.id], at = (n: number) => ({ ...flags, ...Object.fromEntries(of.map((s, i) => [`on:${s}`, !!(n & (1 << i))])) }), bits = (n: number) => of.filter((_, i) => n & (1 << i)).length, spots = of.map((id) => middle(m.things.find((t) => t.id === id)!));
+  const go = (from: readonly [number, number], end: readonly [number, number]) => {
+    // (Which bit of it you're in, by the first square of it)
+    const area = (k: number, s: number) => { const got = reach(m, k % m.w, Math.floor(k / m.w), at(s)); return { got, id: Math.min(...got) * 64 + s }; };
+    const first = area(from[1] * m.w + from[0], 0), seen = new Map([[first.id, { n: 0, got: first.got, s: 0 }]]), back = new Map<number, number[]>(), q = [first.id], E = end[1] * m.w + end[0]; let best = -1;
+    for (const a of q) { const { n, got, s } = seen.get(a)!; if (!s && got.has(E) && best < 0) best = n;
+      of.forEach((_, i) => { const by = [...got].find((c) => Math.hypot((c % m.w) + 0.5 - spots[i][0], Math.floor(c / m.w) + 0.5 - spots[i][1]) < 1.3), t = s ^ (1 << i); if (by === undefined || bits(t) > 3) return; const b = area(by, t); (back.get(b.id) ?? back.set(b.id, []).get(b.id)!).push(a); if (!seen.has(b.id)) { seen.set(b.id, { n: n + 1, got: b.got, s: t }); q.push(b.id); } }); }
+    expect(best).toBeGreaterThan(3);
+    const ok = new Set([...seen].filter(([, v]) => !v.s && v.got.has(E)).map(([k]) => k)), r = [...ok]; for (const k of r) for (const p of back.get(k) ?? []) if (!ok.has(p)) { ok.add(p); r.push(p); }
+    expect([...seen.keys()].filter((k) => !ok.has(k)).length).toBe(0);
+    return best;
+  };
+  expect(go(start, to)).toBeLessThan(13); go(to, start);
+  // One each, and then there's nobody left to ask
+  const g = { flags: { ...flags } as Record<string, boolean>, party: ['ultraguy', 'dash', 'stile', 'rivet'].map((id) => ({ id })) as never };
+  expect(of.slice(0, 3).map((s) => hold(g, s)?.who)).toEqual(['dash', 'stile', 'rivet']); expect(hold(g, of[3])).toBeNull();
+  expect(hold(g, of[1])).toEqual({ who: 'stile', on: false }); expect(hold(g, of[3])).toEqual({ who: 'stile', on: true }); expect(held(g.flags).length).toBe(3);
 }
 /** Goes through every way of pushing them about, till they're all where they're meant to be. */
 function pads(m: ReturnType<typeof getMap>, plates: { x: number; z: number }[], flags: Record<string, boolean>): void {

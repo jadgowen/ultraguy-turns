@@ -333,7 +333,7 @@ export const EIGHT: Chapter = {
     sign_serving: (c) => c.say(['', 'ONE TICKET PER PARTY. PLEASE WAIT UNTIL YOUR NUMBER IS CALLED. DO NOT GO UNDER THE ROPES. DO NOT SIT DOWN. (Somebody’s added that last one by hand.)']),
     sign_windows: (c) => c.say(['', 'ONE WAY. FOLLOW THE ARROW. PAINTED TURNSTILES ARE TURNED ROUND BY THE HANDLE THAT MATCHES. RED DOES RED. BLUE DOES BLUE. NOBODY DOES GREY.']),
     takeone: take, box_serving: SIX.things!.box_lost,
-    farend: (c) => c.say(['', c.is('boarded') ? 'The other lift. It goes one way. THE FAR END. The button’s warm. Something’s on its way up.' : 'A lift. THE FAR END. There’s dust on the button. PLEASE WAIT UNTIL YOUR NUMBER IS CALLED.'], ...(c.is('boarded') ? [['', '(That’s as far as it goes, for now.)'] as const] : [])),
+    farend: (c) => c.say(['', 'A lift. THE FAR END. There’s dust on the button. PLEASE WAIT UNTIL YOUR NUMBER IS CALLED.']),
     sv_fenn: (c) => c.say(['', 'MRS FENN. She was number five. She’s got her coat done up, and her bag on her arm. She’s been one away for longer than anybody.'], ['', '(There’s a card in her pocket. DES’S TEAS. ONE BACON ROLL, TO COME.)']),
     sv_waltz: (c) => c.say(['', 'There’s two of them, here, face to face. They must’ve got talking. One of them’s got a foot out. You can nearly hear the music.']),
     sv_joke: (c) => c.say(['', 'He’s got one finger up. He’s got to the bit just before the end of the joke.'], ['', 'ULTRAGUY waits for a second. In case.']),
@@ -398,6 +398,5 @@ export const EIGHT: Chapter = {
     [(f) => !!f.four && !f.late, 'You’ve got TICKET NUMBER 4! Back to the TICKET HALL. Run!'],
     [(f) => !!f.late && !f.came, 'PIP’s been called. Push it to the window, round the ends of the ropes, and onto the yellow mark. (If it’s stuck, go out and come in.)'],
     [(f) => !!f.came && !f.boarded, 'THE BOARD’s going to call everybody. It wants stopping.'],
-    [(f) => !!f.boarded, 'Number 4 went to THE FAR END. It’s the lift in the corner of the TICKET HALL. It hasn’t come up yet. RIVET ought to know about PIP.'],
   ],
 };

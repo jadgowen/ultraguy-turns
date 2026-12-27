@@ -38,7 +38,7 @@ export class Cue {
 
   /** Everybody who's with you steps out from behind him, for a talk. */
   async out(way: Way = 'n'): Promise<void> {
-    const { x, z } = this.at, side = way === 'n' || way === 's', spots = [[-1.35, 0.35], [1.35, 0.35], [-2.5, 0.75], [2.5, 0.75]];
+    const { x, z } = this.at, side = way === 'n' || way === 's', spots = [[-1.35, 0.35], [1.35, 0.35], [-2.5, 0.75], [2.5, 0.75], [-3.6, 1.2], [3.6, 1.2]];
     const list = this.g.party.map((m) => m.id).filter((id) => id !== 'ultraguy');
     this.f.face = way;
     await Promise.all(list.map(async (id, i) => {

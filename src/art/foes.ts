@@ -58,7 +58,68 @@ export const nextDone = (fill: Ramp): (() => Sheet) => () => sheet(30, 34, Objec
   p.outline();
 }])));
 
-export const FOE_ART: Record<FoeId, () => Sheet> = {
+const BLOT: Ramp = ['#8a90d0', '#34386a', '#1e2040', '#10122a'], WAX: Ramp = ['#ffc0b0', '#e04850', '#a82440', '#64142c'], RIB: Ramp = ['#d8c8ff', '#8c70e0', '#5c44a8', '#382870'];
+/** What it says. It's said four for years; then it's five; and in the end there's nobody waiting at all. */
+const boards = (n9: '4' | '5' | '0') => foe(108, 96, (p, pose, y) => {
+    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, B: Ramp = ['#7a86b0', '#48527c', '#2f3658', '#1c2038'], a = pose === 'attack';
+    // Two chains it used to hang from, and a stand it didn't use to need
+    p.line(30 + x, 0, 28 + x, 14 + y, '#8a8fa8').line(80 + x, 0, 82 + x, 14 + y, '#8a8fa8').part(box(48, 74, 62, 90, 1), IRON).part(box(32, 88, 78, 95, 2), IRON);
+    p.part(box(8 + x, 12 + y, 102 + x, 78 + y, 4), B).part(box(12 + x, 16 + y, 98 + x, 34 + y, 2), DARK).part(box(26 + x, 38 + y, 84 + x, 73 + y, 2), DARK);
+    // NOW SERVING, in bulbs, and behind that, looking out
+    const w = '#ffd8a0'; for (let i = 0; i < 11; i++) if (i !== 3) p.px(18 + i * 7 + x, 18 + y, w, 4, 1, true).px(18 + i * 7 + x, 18 + y, w, 1, 4, true).px(20 + i * 7 + x, 20 + y, w, 2, 1, true);
+    if (pose === 'hurt') p.px(30 + x, 29 + y, '#ff9a5a', 14, 2, true).px(66 + x, 29 + y, '#ff9a5a', 14, 2, true); else for (const e of [37, 73]) p.part(ell(e + x, 28 + y, 8, 4.6), FLAME, { glow: true }).part(ell(e + 2 + x, 28 + y, 2.4, 3.4), DARK, { line: false });
+    // The number. A four, or everything at once
+    const n = '#ff5a3a', seg = (dx: number, on: string) => { const g = [[0, 0, 14, 4], [0, 0, 4, 14], [10, 0, 4, 14], [0, 12, 14, 4], [0, 12, 4, 15], [10, 12, 4, 15], [0, 23, 14, 4]]; [...on].forEach((c) => { const [q, b, ww, h] = g[+c]; p.px(dx + q + x, 42 + b + y, n, ww, h, true); }); };
+    if (a) { seg(29, '0123456'); seg(48, '0123456'); seg(67, '0123456'); } else { seg(29, pose === 'hurt' ? '3' : '012456'); seg(48, pose === 'hurt' ? '3' : '012456'); seg(67, pose === 'hurt' ? '3' : { 4: '1235', 5: '01356', 0: '012456' }[n9]); }
+    // A loudspeaker each side, for arms
+    for (const s of [-1, 1]) { const cx = 55 + s * 48 + x, up = a ? -8 : 0; p.part(cap(55 + s * 44 + x, 52 + y, cx, 58 + y + up, 3), IRON).part(poly([cx - s * 3, 54 + y + up], [cx - s * 3, 64 + y + up], [cx + s * 6, 70 + y + up], [cx + s * 6, 47 + y + up]), BRASS); }
+    p.part(ell(55 + x, 9 + y, 6, 5), REDS, { glow: a });
+});
+/** `guy` is ULTRAGUY's own sheet, gone over: main.ts puts him in, once that's loaded. */
+export const FOE_ART: Record<Exclude<FoeId, 'guy'> | 'board5' | 'board0', () => Sheet> = {
+  // NINE: whatever's at the end of things
+  dots: foe(62, 38, (p, pose, y) => {
+    const a = pose === 'attack', x = pose === 'hurt' ? -3 : 0;
+    for (const [i, cx, rr] of [[0, 11, 8], [1, 30, 9], [2, 49, 10]] as const) { const up = a ? [2, 8, 14][i] : pose === 'idle1' ? [0, 4, 1][i] : [3, 0, 4][i], cy = 27 - up + (i === 1 ? y : 0); p.part(ell(cx + x + (a ? i * 1.2 : 0), cy, rr, rr), BLOT).px(cx - rr * 0.5 + x, cy - rr * 0.6, '#c8ccf4', 3, 2); eyes(p, pose, cx + 1 + x, cx + rr * 0.62 + x, cy - 1, 1.6 + i * 0.3); }
+  }),
+  dustsheet: foe(58, 60, (p, pose, y) => {
+    // There's a chair under there. There might be
+    const x = pose === 'attack' ? 5 : pose === 'hurt' ? -4 : 0, up = pose === 'attack' ? 9 : 0;
+    p.part(poly([5 + x, 58], [8 + x, 32 + y], [15 + x, 8 + y], [28 + x, 3 + y], [39 + x, 10 + y], [43 + x, 30 + y], [54 + x, 34 + y - up], [55 + x, 57]), SHEET);
+    for (const [a, b, c, d] of [[14, 56, 18, 24], [25, 57, 26, 34], [36, 56, 34, 24], [46, 56, 44, 38]]) p.line(a + x, b, c + x, d + y, '#b8bad4');
+    for (let i = 0; i < 6; i++) p.part(ell(9 + i * 8.6 + x, 57.5, 4.4, 2.2), SHEET, { line: false });
+    for (const e of [24, 34]) if (pose === 'hurt') p.px(e - 2 + x, 18 + y, '#5a5c88', 5, 1); else p.part(ell(e + x, 18 + y, 2.6, 4), ['#4a4c78', '#30325c', '#22244a', '#22244a']);
+    if (pose === 'attack') p.part(ell(29 + x, 27 + y, 4, 5), ['#4a4c78', '#30325c', '#22244a', '#22244a']);
+  }),
+  tidybow: foe(60, 50, (p, pose, y) => {
+    const x = pose === 'hurt' ? -3 : pose === 'attack' ? 3 : 0, w = pose === 'attack' ? 5 : pose === 'idle1' ? 1 : 0;
+    p.part(poly([27 + x, 24], [18 + x - w, 47], [25 + x - w, 43], [30 + x - w, 48], [33 + x, 26]), RIB).part(poly([30 + x, 26], [36 + x + w, 48], [41 + x + w, 42], [48 + x + w, 45], [35 + x, 24]), RIB);
+    for (const s of [-1, 1]) p.part(poly([30 + x, 20 + y], [30 + x + s * 14, 5 + y - w], [30 + x + s * (26 + w * 0.5), 9 + y - w], [30 + x + s * (25 + w * 0.5), 28 + y + w], [30 + x + s * 13, 33 + y]), RIB).part(ell(30 + x + s * 18, 19 + y, 5, 6), ['#5c44a8', '#44308a', '#2e2068', '#2e2068'], { line: false });
+    p.part(box(21 + x, 11 + y, 39 + x, 30 + y, 5), RIB); eyes(p, pose, 27 + x, 34 + x, 19 + y, 2.4); p.px(28 + x, 25 + y, K, 5, 1);
+  }),
+  seal: foe(108, 88, (p, pose, y) => {
+    const x = pose === 'attack' ? 6 : pose === 'hurt' ? -4 : 0, up = pose === 'attack' ? 5 : 0;
+    // A wax one. Somebody's thumb's still in the back of it
+    p.part(poly([4, 82], [10, 66], [0, 60], [14, 56], [26, 66], [30, 84]), WAX).part(ell(42, 66 + y * 0.5, 34, 19), WAX).part(poly([44 + x * 0.3, 76], [46 + x * 0.5, 34 + y], [60 + x, 22 + y], [78 + x, 34 + y], [82 + x * 0.5, 82]), WAX);
+    p.part(ell(69 + x, 27 + y - up, 16, 14.5), WAX).part(ell(80 + x, 32 + y - up, 9, 7), WAX);
+    for (const [a, b, c, d] of [[74, 80, 92, 85], [34, 80, 20, 86]]) p.part(cap(a, b, c, d, 5, 3), WAX);
+    // What it was pressed with
+    p.part(ell(62 + x * 0.4, 61 + y * 0.5, 14, 14), ['#a82440', '#8c1c38', '#701430', '#501024']).part(ell(62 + x * 0.4, 61 + y * 0.5, 11, 11), WAX); for (const [a, b, w, h] of [[-5, -5, 9, 3], [-6, -4, 3, 8], [-5, 3, 9, 3]]) p.px(62 + a + x * 0.4, 61 + b + y * 0.5, '#701430', w, h);
+    if (pose === 'hurt') p.px(66 + x, 24 + y, K, 6, 2).px(78 + x, 24 + y, K, 5, 2); else for (const e of [69, 80]) p.part(ell(e + x, 24 + y - up, 3.4, 4), ['#3a2030', '#241420', '#180c18', '#180c18']).px(e + 1 + x, 22 + y - up, '#ffffff', 2, 2);
+    p.part(ell(86 + x, 29 + y - up, 3.4, 2.6), DARK); for (let i = 0; i < 3; i++) p.line(84 + x, 34 + i * 2 + y - up, 98 + x, 33 + i * 4 + y - up, '#fff0e0');
+    p.px(76 + x, 38 + y - up, '#501024', 9, pose === 'attack' ? 4 : 1);
+    // It's kept the ball up this whole time
+    p.part(ell(87 + x + (pose === 'attack' ? 7 : 0), 14 + y * 2 - up * 2, 9, 9), ['#ffffff', '#ffe070', '#f0a030', '#a86020']).part(ell(87 + x + (pose === 'attack' ? 7 : 0), 14 + y * 2 - up * 2, 3.6, 8.6), ['#a8c8ff', '#4a80e0', '#2c54a8', '#1c3470'], { line: false });
+    p.part(poly([50 + x * 0.5, 47 + y], [68 + x * 0.6, 44 + y], [69 + x * 0.6, 50 + y], [51 + x * 0.5, 53 + y]), BRASS);
+  }),
+  fullstop: foe(104, 104, (p, pose, y) => {
+    // It's just a dot. It's how near it is
+    const x = pose === 'attack' ? 7 : pose === 'hurt' ? -5 : 0, sq = pose === 'attack' ? 3 : pose === 'idle1' ? 1 : 0, B: Ramp = ['#6a70b8', '#282a52', '#181a36', '#0a0b1e'];
+    p.part(ell(52 + x, 55 + y + sq, 46 + sq, 46 - sq), B).part(ell(34 + x, 28 + y, 11, 6), ['#ffffff', '#b8bcec', '#6a70b8', '#4a4e90'], { line: false }).part(ell(22 + x, 42 + y, 3.4, 5), ['#ffffff', '#b8bcec', '#6a70b8', '#4a4e90'], { line: false });
+    if (pose === 'hurt') p.px(50 + x, 54 + y, '#fff0b0', 12, 3, true).px(76 + x, 54 + y, '#fff0b0', 11, 3, true);
+    else for (const e of [56, 81]) p.part(ell(e + x, 54 + y, 7, 9), ['#ffffff', '#fff4c0', '#ffe08a', '#e8b050'], { glow: true }).part(ell(e + 2 + x, 55 + y, 3, 4.4), DARK, { line: false });
+    if (pose === 'attack') p.part(ell(70 + x, 75 + y, 9, 7), DARK); else p.px(62 + x, 74 + y, '#6a70b8', 14, 2);
+  }),
   tick, next: nextArt(),
   gull: foe(46, 38, (p, pose, y) => {
     const f = pose === 'idle1' ? 9 : 0, x = pose === 'attack' ? 3 : 0;
@@ -367,21 +428,7 @@ export const FOE_ART: Record<FoeId, () => Sheet> = {
     const [sx, sy] = pose === 'attack' ? [74, 50] : [64, 40 + y]; p.part(cap(57 + x, 44 + y, sx, sy, 3.2, 2.6), SUIT).part(box(sx - 5, sy + 2, sx + 6, sy + 7, 1), BARK).part(ell(sx, sy - 1, 3.4, 4), REDS).px(sx - 4, sy + 7, '#e8505a', 9, 1);
     for (let i = 0; i < 4; i++) p.px(20 + i * 14, 14, '#c89a50', 1, 40);
   }),
-  board: foe(108, 96, (p, pose, y) => {
-    const x = pose === 'attack' ? 4 : pose === 'hurt' ? -3 : 0, B: Ramp = ['#7a86b0', '#48527c', '#2f3658', '#1c2038'], a = pose === 'attack';
-    // Two chains it used to hang from, and a stand it didn't use to need
-    p.line(30 + x, 0, 28 + x, 14 + y, '#8a8fa8').line(80 + x, 0, 82 + x, 14 + y, '#8a8fa8').part(box(48, 74, 62, 90, 1), IRON).part(box(32, 88, 78, 95, 2), IRON);
-    p.part(box(8 + x, 12 + y, 102 + x, 78 + y, 4), B).part(box(12 + x, 16 + y, 98 + x, 34 + y, 2), DARK).part(box(26 + x, 38 + y, 84 + x, 73 + y, 2), DARK);
-    // NOW SERVING, in bulbs, and behind that, looking out
-    const w = '#ffd8a0'; for (let i = 0; i < 11; i++) if (i !== 3) p.px(18 + i * 7 + x, 18 + y, w, 4, 1, true).px(18 + i * 7 + x, 18 + y, w, 1, 4, true).px(20 + i * 7 + x, 20 + y, w, 2, 1, true);
-    if (pose === 'hurt') p.px(30 + x, 29 + y, '#ff9a5a', 14, 2, true).px(66 + x, 29 + y, '#ff9a5a', 14, 2, true); else for (const e of [37, 73]) p.part(ell(e + x, 28 + y, 8, 4.6), FLAME, { glow: true }).part(ell(e + 2 + x, 28 + y, 2.4, 3.4), DARK, { line: false });
-    // The number. A four, or everything at once
-    const n = '#ff5a3a', seg = (dx: number, on: string) => { const g = [[0, 0, 14, 4], [0, 0, 4, 14], [10, 0, 4, 14], [0, 12, 14, 4], [0, 12, 4, 15], [10, 12, 4, 15], [0, 23, 14, 4]]; [...on].forEach((c) => { const [q, b, ww, h] = g[+c]; p.px(dx + q + x, 42 + b + y, n, ww, h, true); }); };
-    if (a) { seg(29, '0123456'); seg(48, '0123456'); seg(67, '0123456'); } else { seg(29, pose === 'hurt' ? '3' : '012456'); seg(48, pose === 'hurt' ? '3' : '012456'); seg(67, pose === 'hurt' ? '3' : '1235'); }
-    // A loudspeaker each side, for arms
-    for (const s of [-1, 1]) { const cx = 55 + s * 48 + x, up = a ? -8 : 0; p.part(cap(55 + s * 44 + x, 52 + y, cx, 58 + y + up, 3), IRON).part(poly([cx - s * 3, 54 + y + up], [cx - s * 3, 64 + y + up], [cx + s * 6, 70 + y + up], [cx + s * 6, 47 + y + up]), BRASS); }
-    p.part(ell(55 + x, 9 + y, 6, 5), REDS, { glow: a });
-  }),
+  board: boards('4'), board5: boards('5'), board0: boards('0'),
   audit: foe(100, 92, (p, pose, y) => {
     const x = pose === 'hurt' ? -4 : 0, a = pose === 'attack', V: Ramp = ['#a0f0b8', '#3aa868', '#227048', '#12402e'], COVER: Ramp[] = [REDS, ['#a8c8ff', '#4a78c8', '#2e4e90', '#1c2c5a'], BRASS, V, CLOAK];
     // Ledgers, all the way down

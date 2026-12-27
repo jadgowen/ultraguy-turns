@@ -75,9 +75,9 @@ export class BattleScene {
   /** Where they stand: us down the right, in the order we joined, and them wherever there's room. */
   private enter(u: Unit): Actor {
     const s = new Sprite(this.art(u.key), this.world.stand), us = u.side === 'us', d = us ? null : FOES[u.key as FoeId], n = this.foes.length;
-    const mine = us ? HERO_IDS.filter((id) => this.g.party.some((m) => m.id === id) || this.o.rescue?.includes(id)) : [], i = mine.indexOf(u.key as HeroId), wide = mine.length > 4 ? 1.36 : 1.75;
+    const mine = us ? HERO_IDS.filter((id) => this.g.party.some((m) => m.id === id) || this.o.rescue?.includes(id)) : [], i = mine.indexOf(u.key as HeroId), many = mine.length > 5, wide = mine.length > 4 ? 1.36 : 1.75;
     const spots: Record<number, [number, number][]> = { 1: [[17.8, 11.6]], 2: [[15.8, 10.4], [18.6, 12.8]], 3: [[19.8, 9.2], [14.8, 10.6], [18, 12.8]] };
-    const [x, z] = us ? (mine.length === 1 ? [25.6, 12] : [24.2 + i * wide, 10.6 + i * (mine.length > 4 ? 0.95 : 1.15)]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
+    const [x, z] = us ? (mine.length === 1 ? [25.6, 12] : many ? [i % 2 ? 23.4 + (i - 1) * 1.15 : 22.5 + i * 1.12, i % 2 ? 12.1 : 9.8] : [24.2 + i * wide, 10.6 + i * (mine.length > 4 ? 0.95 : 1.15)]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
     if (d?.size) s.size(d.size);
     s.fx.uRim.value.set(this.world.rim);
     s.set('idle0', us); s.pos.set(x, 0, z);

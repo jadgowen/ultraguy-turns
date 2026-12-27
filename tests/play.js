@@ -70,5 +70,11 @@ const S = {
     if (!F().late) { await post('TICKET'); await on('serving'); await until('late', 120000); }
     if (!F().came) { await push('pipstone', 1, 0, 8); await push('pipstone', 0, -1, 4); await push('pipstone', -1, 0, 10); await push('pipstone', 0, -1, 4); await push('pipstone', 1, 0, 10); await push('pipstone', 0, -1, 4); await push('pipstone', -1, 0, 5); }
     await until('boarded', 400000); r('board', ug.field.near?.npc?.id); r('party', ug.g.party.map((m) => m.id)); },
+  async nine() { if (ug.field.map.id === 'serving' && !F().again) { await to(24.5, 5.4, 0.8); const t = ug.field.map.things.find((t) => t.id === 'farend'); r('lift', await use(t.x + 0.5, t.z + 0.5)); await on('farend'); } await until('farend', 60000);
+    if (!F().oxo) { await finds(); await chests(); for (const n of ['nought', 'cross', 'shopping', 'moggy']) { const p = ug.field.npcs.get(n); await walk(p.x, p.z, n === 'shopping' ? 2.6 : 1.5); r(n, await use(p.x, p.z)); await free(); } await push('ox_o', 0, -1, 3); await push('ox_o', -1, 0, 3); await push('ox_o', 0, 1, 1); await until('oxo', 30000); }
+    if (!F().sealed) { await walk(23.5, 8.5, 0.5); await until('sealed', 400000); await finds(); await chests(); const p = ug.field.npcs.get('lady'); await walk(p.x, p.z, 1.6); r('lady', await use(p.x, p.z)); await free(); }
+    if (ug.field.map.id === 'farend') { await walk(23.5, 0.5, 0.5); await on('fold'); } if (ug.field.map.id === 'fold') { await until('fold', 60000); for (const h of ['gold1', 'gold2', 'gold1', 'gold2', 'green1', 'red1', 'green2', 'green1', 'red2', 'red1', 'green2', 'red2']) { await levers('hd_' + h); } await finds(); await chests(); await walk(8.5, 0.5, 0.5); await on('corner'); }
+    if (ug.field.map.id === 'corner') { await until('corner', 60000); await finds(); await chests(); await room('guys', 13.5, 9.4); }
+    if (!F().guyed) { await finds(); await to(13, 10.8, 0.6); r('guy', await use(13, 9.2)); } await until('finished', 900000); r('map', ug.field.map.id); r('party', ug.g.party.map((m) => m.id)); },
 };
 window.play = async (...of) => { if (of[0] !== 'title') await free(); for (const k of of) { r('== ' + k); await S[k]().catch((e) => r('ERR', e.stack)); } r('END'); };

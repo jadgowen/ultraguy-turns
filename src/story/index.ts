@@ -4,13 +4,14 @@ import type { Chapter, Scene, Spot } from './cue';
 import { EIGHT } from './eight';
 import { FIVE } from './five';
 import { FOUR } from './four';
+import { NINE } from './nine';
 import { ONE } from './one';
 import { SEVEN } from './seven';
 import { SIX, grey } from './six';
 import { THREE } from './three';
 import { TWO } from './two';
 
-export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT];
+export const CHAPTERS: readonly Chapter[] = [ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE];
 export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk),
   // And then they've all had their turn, everywhere from HALFWAY to the JUNCTION
   ...[ONE, TWO, THREE].map((ch) => Object.fromEntries(Object.entries(ch.talk).map(([id, f]): [string, Scene] => [id, (c) => (c.is('six') && !c.is('again') ? grey(id)(c) : f(c))]))));
@@ -33,5 +34,6 @@ export const NOTES: Record<number, { name: string; text: string }> = {
   7: { name: 'THANK YOU LETTERS', text: 'Aunt sent a fiver. Must write and say thank you. Mum says if you leave it too long it’s worse than not writing. What do you even PUT? “Thank you for the fiver. I have had it.” -C (Not sent.)' },
   8: { name: 'THE GOOD PENCIL', text: 'Lent somebody my good pencil. It’s always the good one. You never get lent the good one BACK. -C' },
   9: { name: 'TAKE A TICKET', text: 'Put a machine in. Now nobody can say I forgot whose turn it was. Gave the envelope fella number four, for being good about it. Told him I’d shout. -C' },
+  10: { name: 'THE ENVELOPE', text: 'Can’t find the envelope. The one with the fella on. Had it on the side. He was only a try, but he was a GOOD one. Must have gone out with the post. Going to go and ask. -C' },
   5: { name: 'THE WHOLE IDEA', text: 'Everybody gets a go. That was the whole idea. Back in a minute. -C' },
 };

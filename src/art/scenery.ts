@@ -1,7 +1,7 @@
 // The places: trees, houses, the ground. All painted here, sixteen pixels to a square, the same as the people.
-import { K, Pix, box, canvas, cap, ell, noise, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
+import { K, Pix, box, canvas, cap, ell, noise, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
-export type Season = 'gold' | 'deep' | 'coast' | 'snow' | 'works' | 'blank' | 'home';
+export type Season = 'gold' | 'deep' | 'coast' | 'snow' | 'works' | 'blank' | 'home' | 'manila';
 const LEAVES: Record<Season, Ramp[]> = {
   gold: [['#ffe890', '#f0b040', '#c87028', '#80381e'], ['#f8f0a0', '#c8c048', '#8a8a30', '#4a5028'], ['#ffc080', '#e87838', '#b0442a', '#6a2426'], ['#d8f0a0', '#90b850', '#527e3c', '#2c4e34']],
   deep: [['#a8f0c0', '#4aa888', '#23685e', '#123c42'], ['#c0f0a0', '#5aa05a', '#2a6444', '#143a34'], ['#90d8e8', '#3a88a0', '#20566e', '#122f48']],
@@ -9,10 +9,11 @@ const LEAVES: Record<Season, Ramp[]> = {
   snow: [['#ffffff', '#e8f2ff', '#a8c4e4', '#5a78a4'], ['#ffffff', '#dcecfc', '#7ca4b8', '#36586c'], ['#ffffff', '#f0f6ff', '#b8cce8', '#6a84b0']],
   works: [['#ffe0c0', '#f0a068', '#b8683c', '#743a24'], ['#fff0b0', '#f0c050', '#b88028', '#74481c'], ['#c0c8dc', '#7e88a4', '#525a78', '#30364e']],
   home: [['#d8f0a0', '#90b850', '#527e3c', '#2c4e34']],
+  manila: [['#fff4dc', '#f0d8ac', '#dcbc88', '#c09c6c'], ['#fff8e8', '#f4e0ba', '#e2c696', '#c8a678'], ['#e4ecff', '#b4c4e8', '#8498cc', '#5c6ca4']],
   blank: [['#ffffff', '#fcfbff', '#eeeef8', '#d8daea'], ['#ffffff', '#ffffff', '#f4f4fc', '#dfe1f0']],
 };
-const EDGE: Record<Season, string> = { gold: '#3a1c24', deep: '#0c1c2c', coast: '#1c2c3c', snow: '#24304c', works: '#201420', blank: '#7a84b0', home: '#201418' };
-const TRUNK: Record<Season, Ramp> = { gold: ['#d8a878', '#a07048', '#6e4632', '#422822'], deep: ['#90a0a8', '#5e6a78', '#3e4658', '#24283c'], coast: ['#c8b098', '#8e7460', '#5e4c48', '#38303a'], snow: ['#a898a0', '#6e6070', '#483e54', '#2c263c'], works: ['#a8b0c8', '#6a7290', '#444a68', '#282c46'], blank: ['#ffffff', '#f4f4fc', '#dfe1f0', '#c4c8de'], home: ['#d8a878', '#a07048', '#6e4632', '#422822'] };
+const EDGE: Record<Season, string> = { gold: '#3a1c24', deep: '#0c1c2c', coast: '#1c2c3c', snow: '#24304c', works: '#201420', blank: '#7a84b0', home: '#201418', manila: '#4c5890' };
+const TRUNK: Record<Season, Ramp> = { gold: ['#d8a878', '#a07048', '#6e4632', '#422822'], deep: ['#90a0a8', '#5e6a78', '#3e4658', '#24283c'], coast: ['#c8b098', '#8e7460', '#5e4c48', '#38303a'], snow: ['#a898a0', '#6e6070', '#483e54', '#2c263c'], works: ['#a8b0c8', '#6a7290', '#444a68', '#282c46'], blank: ['#ffffff', '#f4f4fc', '#dfe1f0', '#c4c8de'], home: ['#d8a878', '#a07048', '#6e4632', '#422822'], manila: ['#fff0d0', '#e8cc9c', '#c8a878', '#9c8060'] };
 
 /** A tree, 72 by 88, standing on the bottom middle. */
 export function tree(season: Season, seed: number): Pix {
@@ -61,7 +62,7 @@ const rag = (cx: number, cy: number, rx: number, ry: number, seed: number) => (x
 
 /** Things that stand about: tufts, ferns, flowers, mushrooms... */
 export const props = (season: Season): Sheet => {
-  const G = ({ gold: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], deep: ['#a0e8b0', '#4a9a78', '#286258', '#163c40'], coast: ['#f4f0b8', '#c0c880', '#7c9a68', '#48685a'], snow: ['#ffffff', '#e0ecfc', '#a0b8d8', '#6880a8'], works: ['#ffe0a0', '#c89050', '#805030', '#4c2c28'], blank: ['#ffffff', '#c8cce4', '#a4aaca', '#8088b0'], home: ['#e0e880', '#a0b048', '#687c38', '#3c5030'] } as Record<Season, Ramp>)[season];
+  const G = ({ gold: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], deep: ['#a0e8b0', '#4a9a78', '#286258', '#163c40'], coast: ['#f4f0b8', '#c0c880', '#7c9a68', '#48685a'], snow: ['#ffffff', '#e0ecfc', '#a0b8d8', '#6880a8'], works: ['#ffe0a0', '#c89050', '#805030', '#4c2c28'], blank: ['#ffffff', '#c8cce4', '#a4aaca', '#8088b0'], home: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], manila: ['#fff4dc', '#8c9cd0', '#5c6cac', '#404c84'] } as Record<Season, Ramp>)[season];
   const blade = (p: Pix, x: number, h: number, lean: number, c: string) => { for (let i = 0; i < h; i++) p.px(x + lean * (i / h) ** 2, 23 - i, i > h * 0.7 ? G[0] : c); };
   const tuft = (seed: number, n: number) => (p: Pix) => { const r = seeded(seed); for (let i = 0; i < n; i++) blade(p, 8 + r() * 16, 5 + r() * 9, (r() - 0.5) * 9, r() > 0.5 ? G[1] : G[2]); };
   const flower = (c: Ramp, seed: number) => (p: Pix) => { tuft(seed, 9)(p); const r = seeded(seed); for (let i = 0; i < 5; i++) { const x = 8 + r() * 15, y = 9 + r() * 8; p.px(x, y, c[1], 3, 3).px(x + 1, y, c[0], 1, 3).px(x + 1, y + 1, '#ffe14a').px(x + 1, y + 3, G[2], 1, 24 - y - 4); } };
@@ -81,6 +82,8 @@ export const bits = (): Sheet => sheet(32, 48, {
   lamp: (p) => { p.part(box(14.5, 18, 17.5, 47, 1), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).part(box(12, 44, 20, 48, 1), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).part(box(11, 6, 21, 18, 2), ['#ffffff', '#fff1a0', '#ffd060', '#ffb040'], { glow: true }).part(poly([9, 7], [16, 0], [23, 7]), ['#8a8fa8', '#55607a', '#3a3f58', '#24263c']).px(15, 7, '#55607a', 1, 11).outline(); },
   sign: (p) => { p.part(box(14, 26, 18, 48, 1), ['#d8a878', '#a07048', '#6e4632', '#422822']).part(poly([3, 18], [24, 18], [29, 23], [24, 29], [3, 29]), ['#ffe0b0', '#d8a060', '#a8743a', '#7a4a22']).px(7, 21, '#5a3018', 13, 1).px(7, 24, '#5a3018', 10, 1).outline(); },
   barrel: (p) => { p.part(box(7, 28, 25, 48, 4), ['#e8b888', '#b07848', '#7e4e30', '#4a2c20']).px(8, 33, '#55607a', 17, 2).px(8, 42, '#55607a', 17, 2).part(ell(16, 30, 8, 2.4), ['#c89060', '#a87048', '#7e4e30', '#4a2c20']).outline(); },
+  nought: (p) => { const I: Ramp = ['#b8c8ff', '#6478d0', '#4050a0', '#283470']; p.part(not(ell(16, 31, 13, 15), ell(16, 31, 7, 9)), I); for (let i = 0; i < 9; i++) p.px(4 + i * 3, 45 - ((i * 5) % 26), '#8ea0f0', 2, 1); p.outline('#283470'); },
+  cross: (p) => { const I: Ramp = ['#ffc0c0', '#e0586c', '#a83450', '#701c34']; p.part(cap(6, 19, 26, 44, 3.4), I).part(cap(26, 19, 6, 44, 3.4), I); p.outline('#701c34'); },
   crate: (p) => { p.part(box(5, 28, 27, 48, 0.5), ['#f0c890', '#c89058', '#98643a', '#5e3a24']).line(6, 47, 26, 29, '#5e3a24').line(6, 29, 26, 47, '#5e3a24').px(5, 28, '#f0c890', 22, 1).outline(); },
   fire0: (p) => fire(p, 0), fire1: (p) => fire(p, 1), fire2: (p) => fire(p, 2),
   pot: (p) => { p.part(ell(16, 38, 9, 9.4), CLAY).part(box(11, 26, 21, 31, 1), CLAY).part(box(9, 24, 23, 27.5, 1), CLAY).px(9, 36, '#f4d8a0', 15, 1).px(9, 39, '#f4d8a0', 15, 1).outline(); },
@@ -126,6 +129,7 @@ const GROUND: Record<Season, Record<'grass' | 'path' | 'plank' | 'stone' | 'clif
   snow: { grass: ['#a8bcdc', '#c4d4ec', '#dce8f8', '#ecf4ff', '#ffffff'], path: ['#7c80a0', '#9498b4', '#acb2ca', '#c4cade', '#e4ecf8'], plank: ['#3c3440', '#5e5060', '#786878', '#948494', '#b8aab8'], stone: ['#585c78', '#747a96', '#9096b0', '#acb2c8', '#dce4f4'], cliff: ['#4a5070', '#646c8c', '#828cac', '#a4b0cc', '#d0dcf0'] },
   works: { grass: ['#3a2a34', '#48343a', '#583e40', '#6a4c48', '#8a6450'], path: ['#7a4c30', '#9a6438', '#b87c44', '#d09858', '#f0c078'], plank: ['#40302c', '#604438', '#7c5a44', '#987252', '#b89068'], stone: ['#444660', '#5c607c', '#767c98', '#9098b2', '#b4bcd0'], cliff: ['#38283c', '#543a48', '#745050', '#96685a', '#c08c68'] },
   home: { grass: ['#2a1c20', '#34242a', '#402c30', '#4c363a', '#5a4244'], path: ['#6a4c3c', '#805e48', '#967056', '#ac8464', '#c89e78'], plank: ['#4a2c20', '#7a4e34', '#986644', '#b48058', '#d0a074'], stone: ['#4a4450', '#645c66', '#7c747a', '#948c8e', '#b0a8a4'], cliff: ['#241820', '#34242a', '#463234', '#58403e', '#705248'] },
+  manila: { grass: ['#c8a474', '#d6b486', '#dfc094', '#e6caa0', '#f0dab6'], path: ['#7c88b8', '#e8d2ac', '#f2e2c2', '#f8ecd4', '#fff6e4'], plank: ['#8a6844', '#dcb070', '#e8c080', '#f0cc90', '#fae0b0'], stone: ['#4c5c94', '#6c7cb4', '#8494c8', '#a0b0dc', '#d8e0f8'], cliff: ['#8c6c4c', '#b08c60', '#c8a478', '#dcbc90', '#f0d8b4'] },
   blank: { grass: ['#dcdeee', '#eaebf6', '#f2f2fa', '#f6f6fc', '#ffffff'], path: ['#c4c8e0', '#d4d8ea', '#dfe2f0', '#e6e8f4', '#f0f2fa'], plank: ['#a8b0d0', '#dfe2f0', '#ebedf8', '#f2f3fb', '#ffffff'], stone: ['#a8b0d4', '#e4e6f4', '#eeeff9', '#f3f4fb', '#ffffff'], cliff: ['#a0a8cc', '#c8cce2', '#dfe2f0', '#ecedf7', '#ffffff'] },
 };
 /** The whole floor of a map as one picture: no tiles to see, and edges that wander. */

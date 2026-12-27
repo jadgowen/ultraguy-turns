@@ -7,8 +7,9 @@ export interface Puzzle {
   map: string;
   /** `order`: one after the other, and the wrong one puts them all back. `lights`: each does itself and its neighbours, and they've all
    *  got to be on. `pads`: every plate's got to have something pushed onto it. `pairs`: `of` goes two and two; open a matching two and they
-   *  stay open. `gates`: up or down as you like, and it's never done: things with `until: 'on:<switch>'` (or `'!on:<switch>'`) come and go. */
-  how: 'order' | 'lights' | 'pads' | 'pairs' | 'gates';
+   *  stay open. `gates`: up or down as you like, and it's never done: things with `until: 'on:<switch>'` (or `'!on:<switch>'`) come and go. `hold`:
+   *  the same, only somebody's got to stop there and keep hold of it, and there's only so many of you. */
+  how: 'order' | 'lights' | 'pads' | 'pairs' | 'gates' | 'hold';
   /** The switches, in order. (For `pads`, the plates.) */
   of: readonly string[];
   /** `lights`: what else each of them does. */
@@ -46,13 +47,31 @@ export const PUZZLES: readonly Puzzle[] = [
   { id: 'rollcall', map: 'overflow', how: 'order', of: ['bl_ogden', 'bl_ida', 'bl_tuppence', 'bl_maude', 'bl_bert'], wrong: 'All the bells go at once, and then none of them. Somebody shouts “AS YOU WERE.” That isn’t who’s behind who.' },
   { id: 'turnstiles', map: 'windows', how: 'gates', of: ['wn_red', 'wn_blue'], to: [16, 4] },
   { id: 'came', map: 'serving', how: 'pads', of: ['window1'] },
+  // NINE
+  { id: 'oxo', map: 'farend', how: 'pads', of: ['ox_last'] },
+  { id: 'doors', map: 'fold', how: 'hold', of: ['hd_gold1', 'hd_gold2', 'hd_green1', 'hd_green2', 'hd_red1', 'hd_red2'], to: [8, 2] },
 ];
 type Flags = Record<string, boolean>;
 export const puzzleOf = (sw: string): Puzzle | undefined => PUZZLES.find((p) => p.how !== 'pads' && p.of.includes(sw));
 export const isOn = (f: Flags, sw: string): boolean => !!f[`on:${sw}`] || !!puzzleOf(sw)?.how && !!f[puzzleOf(sw)!.id];
 
 /** Whether something that's in the way till `until` isn't, now. */
-export const gone = (f: Flags, until: string): boolean => (until[0] === '!' ? !f[until.slice(1)] : !!f[until]);
+/** (`'a|b'`: either) */
+export const gone = (f: Flags, until: string): boolean => until.split('|').some((u) => (u[0] === '!' ? !f[u.slice(1)] : !!f[u]));
+
+/** Who's got hold of that one. */
+export const holder = (f: Flags, sw: string): string | undefined => (f[`on:${sw}`] ? Object.keys(f).find((k) => f[k] && k.startsWith(`with:${sw}:`))?.slice(`with:${sw}:`.length) : undefined);
+/** Everything anybody's got hold of. */
+export const held = (f: Flags): string[] => PUZZLES.filter((p) => p.how === 'hold').flatMap((p) => p.of.filter((s) => f[`on:${s}`]));
+/** Asks whoever's free to hang on to it; or, if somebody has been, that's them back. Nobody left to ask, and it's null. */
+export function hold(g: Pick<Game, 'flags' | 'party'>, sw: string): { who: string; on: boolean } | null {
+  const f = g.flags, was = holder(f, sw);
+  if (was) { f[`on:${sw}`] = f[`with:${sw}:${was}`] = false; return { who: was, on: false }; }
+  const busy = held(f).map((s) => holder(f, s)), who = g.party.map((m) => m.id as string).find((id) => id !== 'ultraguy' && !busy.includes(id));
+  if (!who) return null;
+  f[`on:${sw}`] = f[`with:${sw}:${who}`] = true;
+  return { who, on: true };
+}
 
 /** Pulls one. What that did, and which of them moved. */
 export function pull(g: Pick<Game, 'flags'>, sw: string): { how: 'on' | 'wrong' | 'done' | 'already'; moved: string[] } {

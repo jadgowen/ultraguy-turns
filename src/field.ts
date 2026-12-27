@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
-import { BIG, HAD, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
+import { BIG, HAD, HOLD_AT, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
 import type { Game } from './game/party';
-import { PUZZLES, gone, isOn } from './game/puzzles';
+import { held as holds, holder, PUZZLES, gone, isOn } from './game/puzzles';
 import { held, stick } from './input';
 import { noise } from './sound';
 import { Sprite } from './render/sprite';
@@ -64,6 +64,7 @@ export class Field {
       if (t.kind === 'block' && (!t.when || t.when(g.flags))) this.blocks.set(t.id!, { x: t.x, z: t.z, x0: t.x, z0: t.z });
     }
     this.lines();
+    for (const s of holds(g.flags)) if (map.things.some((t) => t.id === s)) this.holding(s, holder(g.flags, s));
     // All done: they're where they ought to be
     for (const p of PUZZLES) if (p.map === map.id && p.how === 'pads' && g.flags[p.id] && this.blocks.size) { const at = [...this.blocks]; p.of.forEach((id, i) => { const t = map.things.find((x) => x.id === id)!, [b, o] = at[i]; o.x = t.x; o.z = t.z; this.world.shift(b, t.x - o.x0, t.z - o.z0); }); }
     this.look.copy(this.pos);
@@ -101,6 +102,8 @@ export class Field {
     const s = this.who(id);
     s?.set(this.stood(s, w), w === 'w');
   }
+  /** Somebody's stood by that, keeping hold of it. Or they aren't, now. */
+  holding(sw: string, who?: string): void { const t = this.map.things.find((x) => x.id === sw)!; if (who) this.add(`hold_${sw}`, who, t.x + HOLD_AT[0], t.z + HOLD_AT[1], 'w'); else this.leave(`hold_${sw}`); }
   /** In a straight line, whatever's in the way. */
   async walk(id: string, x: number, z: number, speed: number): Promise<void> {
     const s = this.who(id), [x0, z0] = this.where(id), d = Math.hypot(x - x0, z - z0), t0 = performance.now(), p = this.extras.get(id) ?? this.npcs.get(id);

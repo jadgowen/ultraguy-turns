@@ -30,6 +30,7 @@ why he can move when nobody else can: he hasn't got a number. He was never in th
 | **TOCK** | One of the two little figures off a station clock. Always a bit late, so when everything stopped, he hadn't yet. | Three, out of the clock |
 | **DASH** | Delivers the post, always before you’re in. Has never once seen anybody open a letter. | Six, halfway through the fight with THE FRANKER |
 | **STILE** | A small turnstile. After YOU! Has counted eleven thousand people through, and never been itself. | Eight, at the BACK OFFICES |
+| **GUY** | The first one there was. A few lines, and a scarf nobody'd coloured in. Lost is when somebody's still looking for you. | Never. He gets a house |
 | **TICK** | The other one. Always early. Comes out when he goes in: they've never met. Hands out NEXT's tickets, because NEXT promised that when it's had its turn, everybody can come out *together*. | Never. Nearly. |
 
 ## The chapters
@@ -104,7 +105,11 @@ likes buttons. It's number 5, the board's on 4, and it's been on 4 for years. ST
 and WINDOW NINE's been minding somebody else's window since lunch, thirty-one years ago. Number 4's ticket was handed in: it's the first thing that ever goes *out* of LOST PROPERTY. He'd brought it back himself. *"No, you're all right. I've had my turn."* They run. DASH is late, for the first
 time, by a minute. **PIP's stone.** The board calls five, so they push PIP to the window, one place at a time, round the ropes. *"NUMBER FIVE DID NOT ANSWER."* Then THE BOARD, who only kept it lit in case he came back. If GUY comes to the window, five's the very next, and everybody gets up. NEXT stays, to hold PIP's hand.
 
-**Nine: THE FAR END.** To come. GUY, who was drawn first, on the back of an envelope, and had one go, and was never saved. He isn't bad. He thinks being finished is the kind thing.
+**Nine: THE FAR END.** The back of an envelope, with an address come through from the other side. NOUGHT and CROSS have each been waiting for the other one's go, being polite (*"Can you have ANOTHER one?"*). THE SEAL was told to STAY, and is ever such a good
+boy. RIVET's left the mill on four props, and brings a form from MISS LAY: somebody's been in eleven times asking for *one envelope, used, has a fella on the back*. So he was never forgotten. He's only lost. *INSIDE THE ENVELOPE* the doors are only open while somebody
+holds them, so you leave your friends behind, one at a time, and then you go back for them. (*"You came back."*) GUY's got a kettle on. He had a go, a minute and a half long, and when it was over *nobody said*, so now he says: he writes to everybody. He isn't bad. He thought he'd been finished with, and he
+was on the side. He goes up to the window. *"Could I have another go?"* **"IT IS A ROLL."** Five's next. PIP says the other half of the bwee, and everybody gets up. Then there's nobody waiting at all, and THE FULL STOP turns up, because this is what it looks like at the end. NEXT's drawn CULL again, from memory,
+lopsided, and TOCK's early. You can beat it, but it's still got to go somewhere, so GUY takes the pencil and gives it a tail. *"...AND?"* DASH stops to watch somebody open a letter. You pick what colour his scarf is. THE END, with a comma on. There's a cup of tea on the desk. It's hot.
 
 ## The rules of it
 - RIVET's kind, and doesn't make a thing of it. PIP bwees. CULL IS IN CAPITALS, and is trying. TOCK trails off, or comes in late. TICK

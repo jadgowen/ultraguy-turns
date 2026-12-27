@@ -55,6 +55,40 @@ export async function ultraguy(url: string): Promise<Sheet> {
   return { w: 24, h: 24, n: names.length, names: Object.fromEntries(names.map((x, i) => [x, i])), canvas: c, glow: gc };
 }
 
+/** GUY: the same fella, on the back of an envelope, before they'd thought of any of it. Six lines, and a bit of shading where they'd got
+ *  as far as thinking he might be orange. He had a scarf. `scarf`: what colour it got to be, in the end. */
+export function guy(ug: Sheet, scarf?: string): Sheet {
+  const w = ug.canvas.width, [c, g] = canvas(w, 24), [gc, gg] = canvas(w, 24);
+  g.drawImage(ug.canvas, 0, 0);
+  const d = g.getImageData(0, 0, w, 24), p = d.data, was = p.slice(), glow = gg.createImageData(w, 24), rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const LINE = rgb('#243074'), FAINT = rgb('#7c88c4'), PAPER = rgb('#fffef8'), DIM = rgb('#d4d6ec'), HATCH = rgb('#f49a44'), EYE = rgb('#b8ecdc');
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] < 128) continue;
+    const x = (i / 4) % w, y = Math.floor(i / 4 / w), [R, G, B] = [was[i], was[i + 1], was[i + 2]], v = R * 0.35 + G * 0.5 + B * 0.15;
+    const q = G > 140 && R < 130 ? EYE : v < 48 ? LINE : R > B + 40 ? (v > 130 && (x + y * 2) % 4 === 0 ? HATCH : v < 110 ? DIM : PAPER) : v < 80 ? FAINT : DIM;
+    [p[i], p[i + 1], p[i + 2]] = q;
+  }
+  // The scarf goes where his neck'd be
+  const S = scarf ? ramp(scarf).map(rgb) : [PAPER, PAPER, DIM, DIM];
+  for (let f = 0; f < ug.n; f++) for (let y = 9; y < 15; y++) for (let x = 1; x < 23; x++) {
+    const i = (y * w + f * 24 + x) * 4, on = p[i + 3] > 128 && was[i + 3] > 128;
+    if (!on || !((y < 12 && x > 4 && x < 18) || (y >= 12 && x > 5 && x < 9))) continue;
+    [p[i], p[i + 1], p[i + 2]] = y === 9 ? S[0] : y === 11 && x % 3 === 0 ? S[2] : S[1];
+  }
+  g.putImageData(d, 0, 0);
+  for (let i = 0; i < p.length; i += 4) if (p[i] === EYE[0] && p[i + 1] === EYE[1]) glow.data.set([90, 120, 110, 255], i);
+  gg.putImageData(glow, 0, 0);
+  return { ...ug, canvas: c, glow: gc };
+}
+/** Doodles: whatever else was on there. A pen that was nearly out. */
+const doodle = (w: number, h: number, body: (p: Pix, o: { side: boolean; y: number; l: number; r: number; dir: Dir }) => void, line = '#283470') => (): Sheet => person(w, h, (p, { dir, step, blink }) => {
+  const y = step % 2 ? 0 : 1, side = dir === 'e', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0;
+  body(p, { side, y, l, r, dir });
+  if (dir !== 'n') for (const e of side ? [w / 2 + 1, w / 2 + 5] : [w / 2 - 4, w / 2 + 2]) p.px(e, h * 0.42 + y + (blink ? 1 : 0), K, 2, blink ? 1 : 3);
+  p.outline(line);
+});
+const BIRO: Ramp = ['#d0dcff', '#7088e0', '#4858b0', '#2c3878'], CARD: Ramp = ['#ffffff', '#fbf2dc', '#e4d2ac', '#b89c74'];
+
 // RIVET -------------------------------------------------------------------------------------------------------------------
 const TEAL: Ramp = ['#8ae8d0', '#4ab8a8', '#2e8a84', '#1e5a5a'], DTEAL: Ramp = ['#4ab8a8', '#2e8a84', '#1e5a5a', '#143c40'];
 const RED: Ramp = ['#ff9a9a', '#e8505a', '#b82a3a', '#7a1a2a'], CREAM: Ramp = ['#ffffff', '#f4ead0', '#d8c8a0', '#a8987a'];
@@ -327,6 +361,26 @@ export const FOLK = {
   tuppence: folk({ skin: '#a87048', coat: '#f0c040', legs: '#c85a40', hair: '#2a1a18', hat: { kind: 'bun', colour: '#2a1a18' } }), maude: folk({ skin: '#f0c8a8', coat: '#3a78d0', legs: '#2a3a6a', hair: '#b8583a', hat: { kind: 'bun', colour: '#b8583a' }, apron: '#f4ead0' }),
   bert: folk({ skin: '#e8b890', coat: '#d8404a', legs: '#4a3a40', hair: '#8a6a50', glasses: true }), des: folk({ skin: '#c89068', coat: '#e8e0d0', legs: '#4a5a6a', hat: { kind: 'beret', colour: '#d86a40' }, apron: '#d86a40' }), fern: folk({ skin: '#6a4430', coat: '#4a6a60', legs: '#2a3040', hair: '#1c1418', hat: { kind: 'bun', colour: '#1c1418' }, apron: '#c8b890' }),
   misslay: folk({ skin: '#c89068', coat: '#4a7a70', legs: '#3a3048', hair: '#9a9ab0', hat: { kind: 'bun', colour: '#9a9ab0' }, glasses: true, apron: '#d8b878' }),
+  // THE FAR END: what else there was on the envelope
+  nought: doodle(24, 32, (p, { y, l, r }) => { p.part(box(6, 24 - l, 9, 31 - l, 1), BIRO).part(box(14, 24 - r, 17, 31 - r, 1), BIRO).part(ell(12, 14 + y, 10.5, 11.5), BIRO).part(ell(12, 14 + y, 6.6, 7.8), CARD); }),
+  cross: doodle(24, 32, (p, { y, l, r }) => { const R: Ramp = ['#ffd0d0', '#f07888', '#b83c58', '#7a2040']; p.part(box(4, 25 - l, 7, 31 - l, 1), R).part(box(16, 25 - r, 19, 31 - r, 1), R).part(cap(3, 5 + y, 20, 25 + y, 3), R).part(cap(20, 5 + y, 3, 25 + y, 3), R).part(ell(12, 14.6 + y, 5.4, 5), CARD); }, '#701c34'),
+  shopping: doodle(22, 34, (p, { y, l, r, dir }) => { p.part(box(5, 27 - l, 8, 33 - l, 1), BIRO).part(box(13, 27 - r, 16, 33 - r, 1), BIRO).part(poly([2, 2 + y], [19, 1 + y], [20, 28 + y], [3, 29 + y]), CARD); if (dir !== 'n') { p.px(5, 4 + y, '#6478d0', 9, 1).px(5, 7 + y, '#6478d0', 11, 1).px(3, 7 + y, '#e0586c', 15, 1).px(5, 10 + y, '#6478d0', 7, 1).px(5, 21 + y, '#6478d0', 10, 1).px(5, 24 + y, '#6478d0', 8, 1); } }),
+  lady: folk({ skin: '#d8dcf4', coat: '#8494c8', legs: '#6474ac', hair: '#f4f6ff', hat: { kind: 'bun', colour: '#f0d060' } }),
+  // They only did the front half
+  moggy: (): Sheet => person(24, 20, (p, { dir, step, blink }) => {
+    const y = step % 2 ? 0 : 1;
+    p.part(box(8, 13, 11, 19, 1), CARD).part(box(13, 13, 16, 19, 1), CARD).part(box(4, 9 + y, 17, 16, 3), CARD).part(poly([8, 5 + y], [8, 0 + y], [12, 3 + y]), CARD).part(poly([15, 3 + y], [19, 0 + y], [19, 5 + y]), CARD).part(ell(13.5, 7 + y, 6.4, 5.4), CARD);
+    if (dir !== 'n') { if (blink) p.px(10, 7 + y, K, 3, 1).px(16, 7 + y, K, 3, 1); else p.px(11, 6 + y, K, 1, 2).px(16, 6 + y, K, 1, 2); p.px(13, 9 + y, '#e0586c', 2, 1).px(5, 8 + y, '#4858b0', 3, 1).px(20, 8 + y, '#4858b0', 3, 1).px(5, 10 + y, '#4858b0', 3, 1).px(20, 10 + y, '#4858b0', 3, 1); }
+    p.outline('#4858b0');
+    // (And where the rest of it was going to go)
+    for (let i = 0; i < 3; i++) p.px(3 - i, 10 + i * 3, '#98a4d4', 1, 1);
+  }),
+  comma: (): Sheet => person(20, 24, (p, { dir, step, blink }) => {
+    const y = [0, -2, 0, -1][step], I: Ramp = ['#8a90c8', '#3a3c68', '#22223e', '#141428'];
+    p.part(poly([13, 11 + y], [16.5, 12 + y], [12, 21 + y], [6, 23 + y], [9.6, 17 + y]), I).part(ell(10, 10 + y, 7.4, 7.2), I).part(ell(7.4, 6.6 + y, 2, 1.4), ['#ffffff', '#c8ccf0', '#8a90c8', '#8a90c8'], { line: false });
+    if (dir !== 'n') for (const e of dir === 'e' ? [11, 15] : [7, 12]) if (blink) p.px(e, 11 + y, '#fff0b0', 2, 1, true); else p.px(e, 9 + y, '#fff0b0', 2, 4, true);
+    p.outline('#0c0c1c');
+  }),
   // BILL. There were eleven
   bill: (): Sheet => person(20, 18, (p, { dir, step, blink }) => {
     const y = step % 2 ? -1 : 0, W: Ramp = ['#ffffff', '#fbf4dc', '#e0d0a0', '#a89468'], B: Ramp = ['#ffe080', '#ffb030', '#e07820', '#98481c'];
