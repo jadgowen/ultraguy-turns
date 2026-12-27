@@ -2,7 +2,10 @@
 import type { Sheet } from '../art/pix';
 import { icon } from '../art/icons';
 import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats, worthOf } from '../game/data';
+import { Chart } from '../art/atlas';
+import { LINKS, TALL, WIDE, beenTo, heardOf, spotOf, toward, type Spot, type Way } from '../game/atlas';
 import { BOOK, BOOKED } from '../game/book';
+import { getMap } from '../game/maps';
 import { FRONT, MAX_LEVEL, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { tough } from '../game/tough';
 import { KNACK } from '../game/timing';
@@ -272,6 +275,56 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     } });
   }
 
+  // Where you've been ----------------------------------------------------------------------------------------------------------
+  const BY_WAY: Record<Way, string> = { path: '', hauler: ' (in the HAULER)', train: ' (on the 5:04)', post: ' (by post)', lift: ' (in the lift)' };
+  async function map(): Promise<void> {
+    const been = beenTo(g), heard = heardOf(been), all = [...been, ...heard], here = spotOf(g.map) ?? been[0], done = Math.min(g.inked ?? 0, been.length), chart = new Chart(been.slice(0, done), been.slice(done), heard);
+    const p = fresh('map-page', `THE MAP <small>${been.length === 1 ? 'ONE PLACE' : `${NUMBER[been.length] ?? been.length} PLACES`}, SO FAR</small>`), view = el('chart', '', p), sheet = el('sheet', '', view), what = el('where', '', p);
+    const you = el('you', '', sheet), ring = el('ringed', '', sheet);
+    sheet.prepend(chart.canvas); you.append(face(about.art(g.party[0].id), 's0', true));
+    let at = Math.max(0, all.indexOf(here)), k = 1, x0 = 0, y0 = 0;
+    const put = (x: number, y: number): void => { const { clientWidth: W, clientHeight: H } = view, hold = (v: number, room: number, size: number) => (size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, v))); x0 = hold(x, W, WIDE * k); y0 = hold(y, H, TALL * k); sheet.style.transform = `translate(${x0}px, ${y0}px)`; };
+    const size = (): void => { const { clientWidth: W, clientHeight: H } = view; k = Math.max(1.6, Math.min(W / WIDE, H / TALL)); sheet.style.setProperty('--k', `${k}px`); go(); };
+    const go = (): void => { const s = all[at]; put(view.clientWidth / 2 - s.x * k, view.clientHeight / 2 - s.y * k); };
+    const spot = (e: HTMLElement, s: Spot): void => { e.style.setProperty('--x', `${s.x}`); e.style.setProperty('--y', `${s.y}`); };
+    const show = (): void => {
+      const s = all[at], known = been.includes(s), next = LINKS.flatMap(([a, b, by]): [string, Way][] => (a === s.id ? [[b, by]] : b === s.id ? [[a, by]] : [])).flatMap(([id, by]) => { const o = been.find((q) => q.id === id); return o ? [`${o.name}${BY_WAY[by]}`] : []; }), rooms = (s.in ?? []).filter((r) => g.been?.includes(r)).map((r) => getMap(r).name);
+      spot(ring, s); go();
+      what.innerHTML = known ? `<div><b>${s.name}</b><small>${s === here ? 'YOU’RE HERE' : `CHAPTER ${NUMBER[s.ch]}`}</small></div>${next.length ? `<p><small>NEXT DOOR</small>${next.join(' · ')}</p>` : ''}${rooms.length ? `<p><small>INSIDE</small>${rooms.join(' · ')}</p>` : ''}` : `<div><b>...</b><small>NOT YET</small></div><p><small>FROM</small>${next.join(' · ')}</p>`;
+      say(known ? s.text : 'There’s a way there. Nobody’s been down it to see.');
+    };
+    spot(you, here); size(); show();
+    const seen = new ResizeObserver(size); seen.observe(view);
+    // Whatever's new gets drawn in while you watch
+    if (done < been.length) {
+      noise('whoosh', 0.7, 0.6);
+      const t0 = performance.now(), ms = 1500, step = (): void => { if (!view.isConnected) return; const q = Math.min(1, (performance.now() - t0) / ms); chart.draw(q); if (q < 1) requestAnimationFrame(step); else noise('checkpoint', 1.1, 0.5); };
+      requestAnimationFrame(step);
+      g.inked = been.length;
+    }
+    const to = (i: number): void => { if (i < 0 || i === at) return; at = i; noise('move', 1, 0.8); show(); };
+    await new Promise<void>((over) => {
+      const off = listen((b) => {
+        if (b === 'back' || b === 'menu') { off(); noise('undo'); over(); }
+        else if (b === 'ok') to(all.indexOf(here));
+        else if (b === 'less' || b === 'more') to((at + (b === 'more' ? 1 : all.length - 1)) % all.length);
+        else {
+          const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[b as 'left'] ?? [0, 0], s = all[at];
+          to(all.indexOf(toward(all, s, dx, dy)!));
+        }
+      });
+      let from: [number, number, number, number] | null = null, dragged = false;
+      view.addEventListener('pointerdown', (e) => { from = [e.clientX, e.clientY, x0, y0]; dragged = false; view.setPointerCapture(e.pointerId); });
+      view.addEventListener('pointermove', (e) => { if (!from) return; const x = e.clientX - from[0], y = e.clientY - from[1]; if (dragged || Math.hypot(x, y) > 7) { dragged = true; put(from[2] + x, from[3] + y); } });
+      view.addEventListener('pointerup', (e) => {
+        if (from && !dragged) { const r = view.getBoundingClientRect(), x = (e.clientX - r.left - x0) / k, y = (e.clientY - r.top - y0) / k; let best = 20, hit = -1; all.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - 4 - y); if (d < best) { best = d; hit = i; } }); to(hit); }
+        from = null;
+      });
+      view.addEventListener('pointercancel', () => { from = null; });
+    });
+    seen.disconnect();
+  }
+
   /** Nobody's in a hurry for any of it. */
   async function odd(): Promise<void> {
     const p = fresh('notes-page', `ODD JOBS <small>${about.jobs.filter((j) => j.done).length} DONE</small>`), l = el('scroll', '', p);
@@ -361,7 +414,8 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   tell(); party(); goal();
   let how: 'close' | 'title' = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'MAP', go: map }, { text: 'BESTIARY', go: book }, ...(about.jobs.length ? [{ text: 'ODD JOBS', go: odd }] : []), { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    tabs.style.setProperty('--rows', `${all.length}`);
     at = await choose(tabs, all, { at, moved: (i) => (all[i].text === 'TITLE SCREEN' ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
     if (at < 0 || at === all.length - 1) break;
     if (!all[at].go) { how = 'title'; break; }

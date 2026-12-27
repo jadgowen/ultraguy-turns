@@ -1,4 +1,5 @@
 // What you've got on you: the party, the bag, and how far you've got. All plain data, so it saves as it is.
+import { guess } from './atlas';
 import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, TIERS, baseOf, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
 import { recall } from './book';
 
@@ -23,6 +24,9 @@ export interface Game {
   once: number;
   /** The Creator's notes, by number. */
   notes: number[];
+  /** Everywhere you've set foot, in order; and how much of that's been put on the map (src/game/atlas.ts). */
+  been?: string[];
+  inked?: number;
   /** Things that have happened. */
   flags: Record<string, boolean>;
   /** How many times you've been all the way round. */
@@ -107,7 +111,7 @@ export const wares = (g: Game, ch: number, all: readonly GearId[]): GearId[] => 
 /** All of it again, from the top. You're as good as you were, with everything you had. So's everybody else. */
 export function again(g: Game): Game {
   const n = newGame(), keep = Object.keys(g.flags).filter((k) => /^(weak|taught):/.test(k));
-  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, book: g.book, notes: g.notes, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
+  Object.assign(n, { round: (g.round ?? 0) + 1, xp: g.xp, bolts: g.bolts, bag: g.bag, gear: g.gear, on: g.on, tally: g.tally, book: g.book, notes: g.notes, been: g.been, inked: g.inked, secs: g.secs, party: [], flags: Object.fromEntries(keep.map((k) => [k, true])) });
   join(n, 'ultraguy');
   return n;
 }
@@ -140,6 +144,7 @@ export function mend(g: Game): Game {
   g.bag = { ...empty(), ...g.bag };
   g.tally ??= { won: 0, push: 0, dodge: 0 };
   if (!g.book) { g.book = {}; recall(g); }
+  g.been ??= guess(g);
   if (!g.on) {
     g.on = {};
     // (It all used to count at once: the best of each goes on)

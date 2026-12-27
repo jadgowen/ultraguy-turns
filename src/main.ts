@@ -56,6 +56,7 @@ const light = (ms = 450): Promise<void> => over(ms, (k) => { stage.fade = 1 - k;
 function enter(map: string, x: number, z: number, way: 's' | 'n'): void {
   field?.dispose();
   Object.assign(g, { map, x, z });
+  if (!(g.been ??= []).includes(map)) g.been.push(map);
   const m = getMap(map);
   field = new Field(m, g, art, { fight: (k) => void battle(PACKS[k][Math.floor(Math.random() * PACKS[k].length)], m.arena ?? 'wood').then((how) => { if (how !== 'lost') void light(300); free(); }), exit: (to, ex, ez, f) => void go(to, ex, ez, f), moved: pushed }, way);
   field.free = false;

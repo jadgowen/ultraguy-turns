@@ -49,6 +49,8 @@ from the title to the end, with everybody kept on full life and the foes on a si
 **Windows:** `src/ui/look.ts` has the colours, patterns and borders. Shops and paper have their own and don't change. A colour too bright to read
 pale words on is turned down as it's put on, so nobody can lose the menu.
 
+**The map:** `src/game/atlas.ts` has where everywhere is, what's inside it and how it joins up; `src/art/atlas.ts` draws it. A new place needs a line in the first and a picture in the second, or the tests say so. `been` in the save is where you've been; an older save has it guessed from how far you've got.
+
 **Acting out skills:** `src/rehearsal.ts`, which is a real fight on a pretend game, so a new skill turns up there by itself.
 
 **Could be next:** whatever playing it turns up. Then two heroes doing something together, and bosses that break the rules. After that: foes that only turn up once,
