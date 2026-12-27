@@ -161,7 +161,7 @@ const ROOMS: Record<string, () => Room> = {
     things: [
       { kind: 'stove', x: 8, z: 6, id: 'gy_stove' }, { kind: 'dresser', x: 11, z: 6, id: 'gy_dresser' }, { kind: 'shelf', x: 14, z: 6, id: 'gy_shelf' }, { kind: 'bed', x: 18, z: 6, id: 'gy_bed' }, { kind: 'desk', x: 15, z: 9, id: 'gy_desk' }, { kind: 'table', x: 8, z: 10, id: 'gy_table' }, { kind: 'trunk', x: 16, z: 13, id: 'gy_trunk' }, { kind: 'plant', x: 7, z: 13, id: 'gy_plant' },
     ],
-    npcs: [{ who: 'guy', x: 13, z: 9.2, id: 'guy', face: 's', size: 1.25, when: (f) => !f.called }] }),
+    npcs: [{ who: 'guy', x: 13, z: 9.2, id: 'guy', face: 's', when: (f) => !f.called }] }),
   // EIGHT
   berts: () => ({ w: 12, d: 8, paper: '#c89a80', windows: [2.4, 9.6], rug: [11, 10, 4, 3], out: ['overflow', 7, 13.9], ch: 8, music: 'muzak',
     things: [

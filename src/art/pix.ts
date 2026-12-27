@@ -101,7 +101,7 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
 }
 
 /** A set of same-sized frames, side by side, and what of them glows. */
-export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number }
+export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
 export function sheet(w: number, h: number, frames: Record<string, (p: Pix) => void>): Sheet {
   const names = Object.keys(frames), [c, g] = canvas(w * names.length, h), [gc, gg] = canvas(w * names.length, h);
   names.forEach((name, i) => { const p = new Pix(w, h); frames[name](p); p.to(g, i * w, 0); p.to(gg, i * w, 0, true); });

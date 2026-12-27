@@ -2,7 +2,8 @@
 import '@fontsource/jersey-15/400.css';
 import './style.css';
 import { kept, wear } from './ui/look';
-import { FOLK, cull, dash, guy, pip, rivet, stile, tock, ultraguy } from './art/cast';
+import { FOLK, cull, dash, guy, pip, rivet, stile, tock } from './art/cast';
+import { KINDS, LOOK, hero } from './art/ug';
 import { hand } from './art/hand';
 import { FOE_ART, nextDone } from './art/foes';
 import type { Sheet } from './art/pix';
@@ -37,7 +38,8 @@ let busy = false;
 
 // Pictures of everybody, drawn once each
 const drawn = new Map<string, Sheet>();
-const CAST: Record<string, () => Sheet> = { rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART, guy: () => guy(art('ultraguy')), guy_red: () => guy(art('ultraguy'), '#d8384a'), guy_blue: () => guy(art('ultraguy'), '#3a78e0'), guy_green: () => guy(art('ultraguy'), '#3aa060'), guy_yellow: () => guy(art('ultraguy'), '#f0c030'),
+const UG = KINDS[(import.meta.env.DEV && (new URLSearchParams(location.search).get('ug') as keyof typeof KINDS | null)) || LOOK];
+const CAST: Record<string, () => Sheet> = { ultraguy: () => hero(UG), rivet, pip, cull, tock, dash, stile, ...FOLK, ...FOE_ART, guy: () => guy(UG), guy_red: () => guy(UG, '#d8384a'), guy_blue: () => guy(UG, '#3a78e0'), guy_green: () => guy(UG, '#3aa060'), guy_yellow: () => guy(UG, '#f0c030'),
   next_orange: nextDone(['#ffe8b0', '#ffb84a', '#f28c28', '#a8501c']), next_blue: nextDone(['#d8f4ff', '#78c0f8', '#4088d8', '#285090']), next_green: nextDone(['#e8ffd0', '#98e080', '#50a860', '#2c6848']), next_pink: nextDone(['#ffe8f4', '#ffa8d0', '#e068a8', '#904070']) };
 const art = (id: string): Sheet => { if (!drawn.has(id)) drawn.set(id, CAST[id]()); return drawn.get(id)!; };
 const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: string]> = {
@@ -402,7 +404,6 @@ listen((b) => { if (b === 'ok') void use(); else if (b === 'menu' || b === 'back
 touchPads(() => !!field?.free);
 addEventListener('pointerdown', (e) => { if (!busy && field?.near && e.pointerType === 'mouse' && !(e.target as HTMLElement).closest('.win')) void use(); });
 
-drawn.set('ultraguy', await ultraguy(`${import.meta.env.BASE_URL}assets/hero.png`));
 await document.fonts.load("20px 'Jersey 15'").catch(() => undefined);
 // While it's being made: ?at=wood,16,60 starts there, ?fight=tout,moth or ?fight=turnstile starts that, ?lv=4
 const q = new URLSearchParams(location.search);

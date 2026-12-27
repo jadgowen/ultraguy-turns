@@ -87,7 +87,7 @@ const boards = (n9: '4' | '5' | '0') => foe(108, 96, (p, pose, y) => {
     for (const s of [-1, 1]) { const cx = 55 + s * 48 + x, up = a ? -8 : 0; p.part(cap(55 + s * 44 + x, 52 + y, cx, 58 + y + up, 3), IRON).part(poly([cx - s * 3, 54 + y + up], [cx - s * 3, 64 + y + up], [cx + s * 6, 70 + y + up], [cx + s * 6, 47 + y + up]), BRASS); }
     p.part(ell(55 + x, 9 + y, 6, 5), REDS, { glow: a });
 });
-/** `guy` is ULTRAGUY's own sheet, gone over: main.ts puts him in, once that's loaded. */
+/** (`guy` is ULTRAGUY, gone over in biro: he's in cast.ts, and main.ts puts him in.) */
 export const FOE_ART: Record<Exclude<FoeId, 'guy'> | 'board5' | 'board0', () => Sheet> = {
   // One more in every chapter
   fingerpost: foe(84, 92, (p, pose, y) => {

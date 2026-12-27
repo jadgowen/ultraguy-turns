@@ -266,7 +266,7 @@ export class BattleScene {
     let well = 0, done = false;
     if (u.key === 'ultraguy') {
       let on = false;
-      const hum = async () => { for (let i = 0; on; i++) { const m = me.s.pos.clone().add(V(-0.75, me.s.height * 0.42, 0.35)), o = V((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 0); this.fx.bit(m.clone().add(o), o.clone().multiplyScalar(-3.4), i % 2 ? '#ffd27a' : '#ffffff', { life: 0.3, drag: 0 }); if (i % 5 === 0) this.fx.flash(m, '#ffc060', Math.min(60, 10 + i * 2)); await sleep(24); } };
+      const hum = async () => { for (let i = 0; on; i++) { const m = this.muzzle(me), o = V((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 0); this.fx.bit(m.clone().add(o), o.clone().multiplyScalar(-3.4), i % 2 ? '#ffd27a' : '#ffffff', { life: 0.3, drag: 0 }); if (i % 5 === 0) this.fx.flash(m, '#ffc060', Math.min(60, 10 + i * 2)); await sleep(24); } };
       well = await hold(spots, slack, () => { on = true; me.pose = 'attack'; noise('powerUp', 0.9, 0.6); void hum(); });
       on = false;
     } else if (u.key === 'rivet') {
@@ -454,6 +454,8 @@ export class BattleScene {
   }
 
   // Acting it out -----------------------------------------------------------------------------------------------------------
+  /** Where a shot comes out. */
+  private muzzle(a: Actor): THREE.Vector3 { const { sheet, mesh, height } = a.s, [x, y] = sheet.muzzle ? [(sheet.muzzle[0] / sheet.w) * mesh.scale.x, sheet.muzzle[1] / sheet.h] : [0.75, 0.42]; return a.s.pos.clone().add(V(a.u.side === 'us' ? -x : x, height * y + mesh.position.y, 0.35)); }
   private mid(a: Actor): THREE.Vector3 { return a.s.pos.clone().add(V(0, a.s.height * 0.5 + a.s.mesh.position.y, 0.3)); }
   private async slide(a: Actor, to: THREE.Vector3, ms: number, hop = 0): Promise<void> {
     const from = a.s.pos.clone(), t0 = performance.now(), mine = turn;
@@ -594,7 +596,7 @@ export class BattleScene {
 
   private async perform(look: Look, a: Actor, at: Actor[], again = false): Promise<void> {
     const { fx } = this, us = a.u.side === 'us', dir = us ? -1 : 1, t = at[0], to = t ? this.mid(t) : this.mid(a), rest = again ? 0.45 : 1;
-    const muzzle = a.s.pos.clone().add(V(dir * 0.75, a.s.height * 0.42 + a.s.mesh.position.y, 0.35));
+    const muzzle = this.muzzle(a);
     const rush = async (gap = 1.5) => { a.pose = 'attack'; noise('whoosh', 1.1, 0.5); const p = t.home.clone(); p.x -= dir * (gap + (t.s.mesh.scale.x + a.s.mesh.scale.x) * 0.16); p.z += 0.2; if (a.s.pos.distanceTo(p) > 0.3) await this.slide(a, p, 230 * rest, us ? 0.4 : 0.25); };
     const cast = async (c: string, ms = 480) => { a.pose = 'cast'; noise('rpgSpell', 1.1, 0.5); fx.ring(a.home, c, 1.6, 0.6); fx.flash(this.mid(a), c, 40); for (let i = 0; i < 6; i++) { fx.burst(a.home.clone().add(V(0, 0.2, 0.3)), [c, '#ffffff'], { n: 4, up: 3.4, speed: 1, spread: 0.6, life: 0.7 }); await sleep((ms * rest) / 6); } };
     const each = async (f: (x: Actor, p: THREE.Vector3) => void, gap = 60) => { for (const x of at) { f(x, this.mid(x)); await sleep(gap); } };

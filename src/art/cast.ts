@@ -1,5 +1,5 @@
-// Everybody who's flat: the party, and the people of Halfway. ULTRAGUY's side view is his own sheet from the 2D game; his
-// front and back, and everybody else, are drawn here to match (after how they look in Ultraguy 3D).
+// Everybody who's flat: the party, and the people of Halfway. (ULTRAGUY's in ug.ts: there are a few of him.)
+import { hero, type Kind } from './ug';
 import { K, Pix, and, box, canvas, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
 
 /** Frames everybody has: s0-s3, n0-n3, e0-e3 (walking; 0's standing), and for a fight, all facing right: idle0/1, attack, cast,
@@ -14,70 +14,23 @@ function person(w: number, h: number, draw: Draw): Sheet {
   return sheet(w, h, f);
 }
 
-// ULTRAGUY ----------------------------------------------------------------------------------------------------------------
-const UG: Record<string, string> = { K, Z: '#ffe4b0', L: '#ffc070', O: '#f28c28', o: '#b85a1a', D: '#7a3410', S: '#2b2540', s: '#4a4068', X: '#1e1a30', V: '#5ef0c8', v: '#2aa088', W: '#fff1e0', G: '#8a8fa8', g: '#55607a' };
-const U = {
-  front: ['...KKKKKK...', '.KKZLLLOOKK.', 'KZLLOOOOOOoK', 'KLOOOOOOOOoK', 'KOKKKKKKKKoK', 'KgKWVVVVVKgK', 'KgKVVVVVvKgK', 'KoKvvvvvvKoK', '.KDKKKKKKDK.', '..KKKSSKKK..'],
-  back: ['...KKKKKK...', '.KKZLLLOOKK.', 'KZLLOOOOOOoK', 'KLOOOOOOOOoK', 'KOOOOOOOOOoK', 'KgOOKKKKOOgK', 'KgOOOOOOOOgK', 'KoOOOOOOOooK', '.KDooooooDK.', '..KKKKKKKK..'],
-  chest: ['.KKKKKKKKKK.', 'KZLLOOOOOOoK', 'KLOOOVVOOOoK', 'KoOOOVWOOOoK', 'KDooooooooDK', 'KSSsSGGSSSXK', '.KKKKKKKKKK.'],
-  pack: ['.KKKKKKKKKK.', 'KZLLKKKKOOoK', 'KLOKGGGgKOoK', 'KoOKGgggKOoK', 'KDoKKKKKKoDK', 'KSSsSSSSSSXK', '.KKKKKKKKKK.'],
-  arm: ['.KK.', 'KZLK', 'KOoK', 'KSXK', 'KLOK', 'KZOK', 'KOoK', '.KK.'],
-  legL: ['.KSXK.', '.KsSK.', '.KZLK.', 'KZLOoK', 'KLOOoK', 'KDooDK', 'KKKKKK'],
-};
-export async function ultraguy(url: string): Promise<Sheet> {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const names: string[] = [], [c, g] = canvas(24 * 21, 24), [gc, gg] = canvas(24 * 21, 24);
-  const put = (name: string, col: number | null, draw?: (p: Pix) => void, turn = 0) => {
-    const x = names.length * 24;
-    names.push(name);
-    if (col !== null) {
-      g.save(); g.beginPath(); g.rect(x, 0, 24, 24); g.clip(); g.translate(x + 12, 12);
-      if (turn) { g.rotate(turn); g.translate(4, 0); }
-      g.drawImage(img, col * 24, 0, 24, 24, -12, -12, 24, 24); g.restore();
-    } else { const p = new Pix(24, 24); draw!(p); p.to(g, x, 0); }
-  };
-  for (const dir of ['s', 'n'] as const) for (let step = 0; step < 4; step++) put(`${dir}${step}`, null, (p) => {
-    const l = step === 1 ? 1 : 0, r = step === 3 ? 1 : 0, bob = l || r ? 0 : 1;
-    p.grid(U.legL, 6, 17 - l * 2, UG).grid(U.legL, 12, 17 - r * 2, UG);
-    p.grid(U.arm, 3, 10 + bob - (r ? 1 : 0), UG).grid(U.arm, 17, 10 + bob - (l ? 1 : 0), UG);
-    p.grid(dir === 's' ? U.chest : U.pack, 6, 9 + bob, UG).grid(dir === 's' ? U.front : U.back, 6, bob, UG);
-  });
-  // (From his own sheet)
-  put('e0', 0); put('e1', 10); put('e2', 14); put('e3', 18);
-  put('blink', null, (p) => { p.grid(U.legL, 6, 17, UG).grid(U.legL, 12, 17, UG).grid(U.arm, 3, 11, UG).grid(U.arm, 17, 11, UG).grid(U.chest, 6, 10, UG).grid(U.front, 6, 1, UG).px(9, 6, UG.v, 6, 1).px(9, 7, UG.K, 6, 1); });
-  put('idle0', 1); put('idle1', 5); put('attack', 36 + 4 - 4); put('cast', 1); put('hurt', 34); put('wait', 38); put('win', 35); put('down', 34, undefined, -Math.PI / 2);
-  // His visor, his gem and the muzzle light themselves
-  const d = g.getImageData(0, 0, c.width, 24), glow = gg.createImageData(c.width, 24);
-  for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] > 128 && d.data[i + 1] > 150 && d.data[i] < 130 && d.data[i + 2] > 110) glow.data.set(d.data.subarray(i, i + 4), i);
-  gg.putImageData(glow, 0, 0);
-  return { w: 24, h: 24, n: names.length, names: Object.fromEntries(names.map((x, i) => [x, i])), canvas: c, glow: gc };
-}
-
-/** GUY: the same fella, on the back of an envelope, before they'd thought of any of it. Six lines, and a bit of shading where they'd got
- *  as far as thinking he might be orange. He had a scarf. `scarf`: what colour it got to be, in the end. */
-export function guy(ug: Sheet, scarf?: string): Sheet {
-  const w = ug.canvas.width, [c, g] = canvas(w, 24), [gc, gg] = canvas(w, 24);
+// GUY ---------------------------------------------------------------------------------------------------------------------
+/** The same fella as ULTRAGUY, on the back of an envelope, before they'd thought of any of it. Six lines, and a bit of shading where they'd
+ *  got as far as thinking he might be orange. He had a scarf. `scarf`: what colour it got to be, in the end. */
+export function guy(kind: Kind, scarf?: string): Sheet {
+  // (The scarf's put on in colours nobody else has got, so it can be found again)
+  const MARK: Ramp = ['#ff00f0', '#ff00f1', '#ff00f2', '#ff00f3'], ug = hero(kind, MARK), w = ug.canvas.width, h = ug.h, [c, g] = canvas(w, h), [gc, gg] = canvas(w, h);
   g.drawImage(ug.canvas, 0, 0);
-  const d = g.getImageData(0, 0, w, 24), p = d.data, was = p.slice(), glow = gg.createImageData(w, 24), rgb = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const LINE = rgb('#243074'), FAINT = rgb('#7c88c4'), PAPER = rgb('#fffef8'), DIM = rgb('#d4d6ec'), HATCH = rgb('#f49a44'), EYE = rgb('#b8ecdc');
+  const d = g.getImageData(0, 0, w, h), p = d.data, was = p.slice(), glow = gg.createImageData(w, h), rgb = (x: string) => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const LINE = rgb('#243074'), FAINT = rgb('#7c88c4'), PAPER = rgb('#fffef8'), DIM = rgb('#d4d6ec'), HATCH = rgb('#f49a44'), EYE = rgb('#b8ecdc'), S = scarf ? ramp(scarf).map(rgb) : [PAPER, PAPER, DIM, DIM];
   for (let i = 0; i < p.length; i += 4) {
     if (p[i + 3] < 128) continue;
     const x = (i / 4) % w, y = Math.floor(i / 4 / w), [R, G, B] = [was[i], was[i + 1], was[i + 2]], v = R * 0.35 + G * 0.5 + B * 0.15;
-    const q = G > 140 && R < 130 ? EYE : v < 48 ? LINE : R > B + 40 ? (v > 130 && (x + y * 2) % 4 === 0 ? HATCH : v < 110 ? DIM : PAPER) : v < 80 ? FAINT : DIM;
+    const q = R === 255 && !G && B >= 240 ? S[B - 240] : G > 140 && R < 130 ? EYE : v < 48 ? LINE : R > B + 40 ? (v > 130 && (x + y * 2) % 4 === 0 ? HATCH : v < 110 ? DIM : PAPER) : v < 80 ? FAINT : DIM;
     [p[i], p[i + 1], p[i + 2]] = q;
+    if (q === EYE) glow.data.set([90, 120, 110, 255], i);
   }
-  // The scarf goes where his neck'd be
-  const S = scarf ? ramp(scarf).map(rgb) : [PAPER, PAPER, DIM, DIM];
-  for (let f = 0; f < ug.n; f++) for (let y = 9; y < 15; y++) for (let x = 1; x < 23; x++) {
-    const i = (y * w + f * 24 + x) * 4, on = p[i + 3] > 128 && was[i + 3] > 128;
-    if (!on || !((y < 12 && x > 4 && x < 18) || (y >= 12 && x > 5 && x < 9))) continue;
-    [p[i], p[i + 1], p[i + 2]] = y === 9 ? S[0] : y === 11 && x % 3 === 0 ? S[2] : S[1];
-  }
-  g.putImageData(d, 0, 0);
-  for (let i = 0; i < p.length; i += 4) if (p[i] === EYE[0] && p[i + 1] === EYE[1]) glow.data.set([90, 120, 110, 255], i);
-  gg.putImageData(glow, 0, 0);
+  g.putImageData(d, 0, 0); gg.putImageData(glow, 0, 0);
   return { ...ug, canvas: c, glow: gc };
 }
 /** Doodles: whatever else was on there. A pen that was nearly out. */
