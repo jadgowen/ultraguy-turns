@@ -26,6 +26,18 @@ const touter = (coat: Ramp, hat: boolean) => foe(40, 52, (p, pose, y0) => {
   p.part(cap(26 + x, 25 + y, hx - 1, hy + 1 + y, 3, 2.2), coat).part(ell(hx, hy + 1 + y, 2.2), BARK);
 });
 
+/** Somebody to practise on. It's a sack, on a stick. RIVET did the face. */
+export const dummy = foe(40, 52, (p, pose, y) => {
+  const x = pose === 'hurt' ? -4 : 0, b = y * 0.5, STRAW: Ramp = ['#fff0b0', '#e8c868', '#b89040', '#785820'], SACK: Ramp = ['#f0dcb0', '#d0b080', '#987850', '#604828'];
+  p.part(ell(20, 48, 9, 2.8), BARK).part(cap(20, 47, 20 + x * 0.4, 28, 2, 2), BARK).part(cap(5 + x, 25 + b, 35 + x, 23 + b, 1.8, 1.8), BARK);
+  for (const [hx, hy] of [[4, 25], [36, 23]]) p.part(ell(hx + x, hy + b, 3, 3.4), STRAW);
+  p.part(ell(20 + x * 0.8, 30 + b, 9.4, 11), SACK).part(ell(21 + x * 0.8, 30 + b, 6, 6.6), PAPER, { line: false }).part(ell(21 + x * 0.8, 30 + b, 4, 4.4), REDS, { line: false }).part(ell(21 + x * 0.8, 30 + b, 1.8, 2), PAPER, { line: false });
+  p.part(ell(20 + x * 1.3, 12 + b, 8, 7.6), SACK).part(cap(13 + x, 19 + b, 27 + x, 19 + b, 1.4, 1.4), REDS);
+  p.part(poly([16 + x * 1.3, 6 + b], [14 + x * 1.3, 1 + b], [20 + x * 1.3, 4 + b], [25 + x * 1.3, 0 + b], [24 + x * 1.3, 6 + b]), STRAW);
+  const ex = Math.round(20 + x * 1.3), ey = Math.round(11 + b);
+  if (pose === 'hurt') p.px(ex, ey, K, 3, 1).px(ex + 5, ey, K, 2, 1).px(ex + 2, ey + 4, K, 3, 2); else p.px(ex, ey - 1, K, 2, 3).px(ex + 5, ey - 1, K, 2, 3).px(ex + 1, ey + 4, K, 4, 1).px(ex, ey + 3, K).px(ex + 5, ey + 3, K);
+});
+
 const FEATHER: Ramp = ['#ffffff', '#f2f4fa', '#c2ccdc', '#8492ac'], WING: Ramp = ['#c8d2e2', '#8c9ab4', '#5c6a88', '#3a4460'], BEAK: Ramp = ['#fff0a0', '#ffc840', '#f09028', '#a8541c'];
 const SEA: Ramp = ['#a0f0f0', '#48b8c8', '#2a7c98', '#1c4a68'], RUST: Ramp = ['#ffc090', '#e07840', '#a84a2c', '#66281e'], BOOTH: Ramp = ['#ff9a8a', '#e0383c', '#a82030', '#641420'], SNOW: Ramp = ['#ffffff', '#f0f6ff', '#c4d8f0', '#8aa4cc'], COPPER: Ramp = ['#ffe0c0', '#f0a068', '#b8683c', '#743a24'], HIDE: Ramp = ['#e8b888', '#b07040', '#784426', '#482616'];
 const INK: Ramp = ['#9a90ff', '#4a3ec0', '#2a2080', '#181050'], PINK: Ramp = ['#ffe0ea', '#ffb0c8', '#e07898', '#a84a70'], SHEET: Ramp = ['#ffffff', '#fbfaff', '#e4e4f4', '#b8bad4'], DARK: Ramp = ['#241830', '#1c1228', '#140c20', '#140c20'];

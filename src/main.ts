@@ -14,6 +14,7 @@ import { hold, gone, PUZZLES, padded, pitch, pull, puzzleOf } from './game/puzzl
 import { lift, listen, pollPad, press, touchPads } from './input';
 import { key } from './ui/keys';
 import { GRADES, Stage } from './render/stage';
+import { Rehearsal } from './rehearsal';
 import { load, save as write } from './save';
 import { hush, noise, play, type Tune } from './sound';
 import { CHESTS, ENTER, FINDS, KEYS, NOTES, SOLVED, SPOTS, TALK, THINGS, goal } from './story';
@@ -291,11 +292,18 @@ async function drive(): Promise<void> {
 }
 
 // The menu ----------------------------------------------------------------------------------------------------------
+/** Somewhere to go through a thing, in the menu. Whoever asks for it says when they've done. */
+let rehearsal: Rehearsal | null = null;
+function rehearse(): Rehearsal {
+  const r = (rehearsal = new Rehearsal(g, field!.map.arena ?? 'wood', art, stage)), { stop } = r;
+  r.stop = () => { stop.call(r); rehearsal = null; stage.grade(GRADES[field!.map.mood]); stage.still = field!.still ? 1 : 0; };
+  return r;
+}
 async function menu(): Promise<void> {
   if (busy || !field?.free) return;
   busy = true; field.free = false; field.hide();
   noise('select');
-  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), save: () => { field!.keep(); return keep(); } });
+  const how = await openMenu(g, { art, place: field.map.name, goal: goal(g), notes: g.notes.map((n) => NOTES[n]), keys: KEYS(g.flags), jobs: jobs(g), rehearse, save: () => { field!.keep(); return keep(); } });
   if (how === 'title' && (keep() || (await ask('It can’t save in this window. It’ll all go.', [{ text: 'STAY' }, { text: 'GO ANYWAY' }])) === 1)) { playing = false; await dark(); void title(); return; }
   field.free = true; busy = false;
 }
@@ -353,7 +361,8 @@ function tick(now: number): void {
   sign();
   stage.still += ((field?.still && !fight ? 1 : 0) - stage.still) * (1 - Math.exp(-dt * 2));
   if (!busy && field?.free) { const { x, z } = field.pos, s = SPOTS.find((o) => o.map === g.map && x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && o.when(g.flags)); if (s) void scene(s.run).then(free); }
-  if (fight) { fight.update(dt); stage.focus = { at: fight.focus, range: 2.6, soft: 7 }; stage.render(fight.world.scene, fight.cam, raw); }
+  if (rehearsal?.on) rehearsal.draw(dt, raw);
+  else if (fight) { fight.update(dt); stage.focus = { at: fight.focus, range: 2.6, soft: 7 }; stage.render(fight.world.scene, fight.cam, raw); }
   else if (field) { field.update(dt); stage.focus = field.map.room ? { at: field.focus, range: 5, soft: 16 } : { at: field.focus, range: 2.2, soft: 9 }; stage.render(field.world.scene, field.cam, raw); }
 }
 

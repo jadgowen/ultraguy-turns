@@ -8,15 +8,20 @@ import { FRONT, gain, type Game } from './game/party';
 import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
-import { hush, noise, play } from './sound';
+import { hush, noise as sound, play, type Noise } from './sound';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
 import { World } from './render/world';
 import { blows, clearRings, drawRings, frame, guard, helped, hold, late, line, post, tune } from './ui/knack';
-import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './ui/ui';
+import { anyKey, choose, el, face, say, sleep as nap, type Line, type Option } from './ui/ui';
 
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
 const ICON: Record<El, string> = { shot: '•', clang: '⚒', spark: '⚡', fire: '♨', frost: '❄', cut: '✂' };
+// In the menu, a thing's gone through over and over, till you look at another. Whatever was half way through then just never gets to
+// the next bit; and it's only heard the once.
+let turn = 0, loud = 1;
+const sleep = (ms: number): Promise<void> => { const mine = turn; return new Promise((done) => { void nap(ms).then(() => { if (mine === turn) done(); }); }); };
+const noise = (n: Noise, rate = 1, vol = 1): void => { if (loud) sound(n, rate, vol * loud); };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
 
@@ -40,7 +45,7 @@ const teach = (what: string): readonly Line[] => {
 export class BattleScene {
   readonly world: World;
   readonly cam = new THREE.PerspectiveCamera(27, 1, 1, 90);
-  readonly b: Battle;
+  b: Battle;
   readonly fx: Fx;
   private readonly actors = new Map<string, Actor>();
   private readonly hud: HTMLElement[] = [];
@@ -59,13 +64,13 @@ export class BattleScene {
   private barged = -1e9;
   /** Who's stood where, of the four of you. */
   private readonly slots: (string | null)[] = [null, null, null, null];
-  private readonly wide: number;
+  private wide: number;
   private readonly pics = new Map<string, HTMLCanvasElement>();
 
   private readonly gauge: HTMLElement;
 
   /** `lines`: what's said, at the `start`, at `half` way, when somebody turns up to help (`join`), and at the `end`. */
-  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: readonly HeroId[]; lines?: Record<string, readonly Line[]> } = {}) {
+  constructor(readonly g: Game, private foes: readonly FoeId[], where: string, private art: (id: string) => Sheet, private o: { rescue?: readonly HeroId[]; lines?: Record<string, readonly Line[]>; /** It's only for show, in here. */ show?: HTMLElement } = {}) {
     this.world = new World(getMap(`arena_${where}`), 1 / Math.cos(PITCH));
     // Stood further back than when you're walking about, so the mist is too
     Object.assign(this.world.scene.fog!, { near: 27, far: 54 });
@@ -77,13 +82,53 @@ export class BattleScene {
     this.gauge = el('once', '', this.party);
     this.rows();
     this.sync();
+    if (o.show) for (const h of this.hud) h.remove();
+  }
+  // Only for show ---------------------------------------------------------------------------------------------------------------
+  /** Somebody else's go at it. */
+  recast(g: Game): void {
+    turn++;
+    for (const a of this.actors.values()) { a.gone = true; a.s.dispose(); a.tag?.remove(); }
+    this.actors.clear(); this.slots.fill(null);
+    this.b = new Battle(g, this.foes, g.bag); this.wide = Math.min(FRONT, g.party.length);
+    for (const u of this.b.units) this.enter(u).tag?.remove();
+  }
+  /** Goes through it, again and again. (Nothing: they stop where they are) */
+  async rehearse(id: SkillId | null): Promise<void> {
+    turn++; loud = id ? 0.7 : 1;
+    this.o.show!.querySelectorAll('.num').forEach((n) => n.remove());
+    const us = this.b.units.filter((u) => u.side === 'us'), them = this.b.units.filter((u) => u.side === 'them'), me = us[0], pal = us[1] ?? me, s = id && SKILLS[id];
+    // Stuffed with straw. It can take it
+    for (const u of them) Object.assign(u, { maxHp: 1e6, weak: [], known: [], maxGrip: 9, def: me.def });
+    const set = () => {
+      for (const u of this.b.units) Object.assign(u, { hp: u.side === 'us' && s && s.heal ? Math.ceil(u.maxHp * 0.4) : u.maxHp, en: u.maxEn, grip: u.maxGrip, goes: 0, barrier: 0, exposed: 0, turrets: 0, budged: 0, known: [], lost: false, waiting: false });
+      if (s && (s.aim === 'fallen' || s.aim === 'party') && pal !== me) pal.hp = 0;
+      for (const a of this.actors.values()) { Object.assign(a, { hp: a.u.hp, en: a.u.en, pose: null, wind: 0, lift: 0 }); a.s.pos.copy(a.home); a.s.mesh.scale.x = Math.abs(a.s.mesh.scale.x); }
+      this.aim = MID.clone(); this.zoomTo = 1;
+    };
+    set();
+    if (!id || !s) return;
+    const at = s.aim === 'foe' || s.aim === 'foes' ? them[1].id : s.aim === 'self' ? me.id : pal.id;
+    for (;;) {
+      await sleep(450);
+      await this.act(this.b.act(me, { do: 'skill', skill: id, at, goes: 0 }));
+      loud = 0;
+      await sleep(1300);
+      set();
+    }
+  }
+  /** The bit of the picture with everybody in it, however close in it's gone. */
+  crop(): { x: number; y: number; w: number; h: number } {
+    const box = this.o.show!, a = this.screen(V(16, 0.1, 12)), b = this.screen(V(28, 0.1, 12)), w = ((b[0] - a[0]) / 12) * this.zoom * 12.4, h = (w * box.clientHeight) / Math.max(1, box.clientWidth);
+    return { x: (innerWidth - w) / 2, y: innerHeight / 2 - h * 0.62, w, h };
   }
   /** Where they stand: us down the right, in the order we joined, and them wherever there's room. */
   private enter(u: Unit, slot = this.slots.indexOf(null)): Actor {
     const s = new Sprite(this.art(u.key), this.world.stand), us = u.side === 'us', d = us ? null : FOES[u.key as FoeId], n = this.foes.length;
     if (us) this.slots[slot] = u.id;
     const spots: Record<number, [number, number][]> = { 1: [[17.8, 11.6]], 2: [[15.8, 10.4], [18.6, 12.8]], 3: [[19.8, 9.2], [14.8, 10.6], [18, 12.8]] };
-    const [x, z] = us ? (this.wide === 1 ? [25.6, 12] : [24.2 + slot * 1.75, 10.6 + slot * 1.15]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
+    // (For show, whoever it's about stands at the front, and everybody's a bit closer in)
+    const [x, z] = this.o.show ? (us ? [[24.1, 12.9], [25.8, 11.2], [26.3, 14.1]][slot] : [[17.1, 11], [19, 12.9]][+u.id.slice(3)]) : us ? (this.wide === 1 ? [25.6, 12] : [24.2 + slot * 1.75, 10.6 + slot * 1.15]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
     if (d?.size) s.size(d.size);
     s.fx.uRim.value.set(this.world.rim);
     s.set('idle0', us); s.pos.set(x, 0, z);
@@ -100,6 +145,7 @@ export class BattleScene {
 
   // Showing how things are ------------------------------------------------------------------------------------------------
   private sync(plan?: Parameters<Battle['order']>[1]): void {
+    if (this.o.show) return;
     for (const a of this.actors.values()) {
       const { u } = a;
       if (a.row) {
@@ -134,8 +180,8 @@ export class BattleScene {
   }
   private screen(p: THREE.Vector3): [number, number] { const v = p.clone().project(this.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; }
   private pop(a: Actor, text: string, cls: string): void {
-    const [x, y] = this.screen(a.s.pos.clone().add(V(0, a.s.height * 0.62 + a.s.mesh.position.y, 0))), n = el(`num ${cls}`, text);
-    n.style.left = `${x + (Math.random() * 2 - 1) * 16}px`; n.style.top = `${y + (Math.random() * 2 - 1) * 8}px`;
+    const [x, y] = this.screen(a.s.pos.clone().add(V(0, a.s.height * 0.62 + a.s.mesh.position.y, 0))), { show } = this.o, n = el(`num ${cls}`, text, show);
+    if (show) { const c = this.crop(); n.style.left = `${((x - c.x) / c.w) * 100}%`; n.style.top = `${((y - c.y) / c.h) * 100}%`; } else { n.style.left = `${x + (Math.random() * 2 - 1) * 16}px`; n.style.top = `${y + (Math.random() * 2 - 1) * 8}px`; }
     setTimeout(() => n.remove(), 900);
   }
 
@@ -197,7 +243,7 @@ export class BattleScene {
     if (over === 'won') { await this.talk('end'); await this.won(); } else { this.b.finish(); if (over === 'lost') { hush(0.6); noise('lost'); this.banner('EVERYBODY’S HAD THEIR LAST GO', 2200); await sleep(2300); } }
     return over;
   }
-  private banner(text: string, ms = 1000): void { for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
+  private banner(text: string, ms = 1000): void { if (this.o.show) return; for (const o of document.querySelectorAll('.banner')) o.remove(); const w = el('win banner'); w.textContent = text; setTimeout(() => w.remove(), ms); }
 
   // Timing --------------------------------------------------------------------------------------------------------------------------
   /** The first time there's a knack to something, it says what it is. (And goes easier on you.) */
@@ -410,8 +456,8 @@ export class BattleScene {
   // Acting it out -----------------------------------------------------------------------------------------------------------
   private mid(a: Actor): THREE.Vector3 { return a.s.pos.clone().add(V(0, a.s.height * 0.5 + a.s.mesh.position.y, 0.3)); }
   private async slide(a: Actor, to: THREE.Vector3, ms: number, hop = 0): Promise<void> {
-    const from = a.s.pos.clone(), t0 = performance.now();
-    await new Promise<void>((done) => { const go = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k); a.s.pos.lerpVectors(from, to, e); a.s.pos.y += Math.sin(k * Math.PI) * hop; if (k < 1) setTimeout(go, 12); else done(); }; go(); });
+    const from = a.s.pos.clone(), t0 = performance.now(), mine = turn;
+    await new Promise<void>((done) => { const go = () => { if (mine !== turn) return; const k = Math.min(1, (performance.now() - t0) / ms), e = k * k * (3 - 2 * k); a.s.pos.lerpVectors(from, to, e); a.s.pos.y += Math.sin(k * Math.PI) * hop; if (k < 1) setTimeout(go, 12); else done(); }; go(); });
   }
   private async act(events: readonly Event[], done = false): Promise<void> {
     let skill: SkillId | null = null, me: Actor | null = null, hits = 0, first = true;
@@ -479,7 +525,7 @@ export class BattleScene {
       else if (e.t === 'wait') { me = A(e.who); this.banner('WAITS THEIR TURN', 800); noise('powerUp', 1.1, 0.4); this.fx.ring(me.home, '#8ab8ff', 1.7); me.s.flash('#8ab8ff', 0.8); this.sync(); await sleep(480); }
       else if (e.t === 'item') { me = A(e.who); this.banner(ITEMS[e.item].name, 900); me.pose = 'cast'; noise('pickup'); this.fx.burst(this.mid(A(e.at[0])), ['#ffb040', '#fff0a0', '#80ff90'], { n: 26, up: 2.4, speed: 2, g: -1 }); await sleep(420); }
       else if (e.t === 'turret') { const a = A(e.who), t = A(e.at); if (first) { await sleep(180); first = false; } const from = a.home.clone().add(V(-0.9, 0.7, 0.6)); hits = 0; noise('shoot', 1.3, 0.6); this.fx.beam(from, this.mid(t), '#ffd890', 0.09); this.fx.burst(from, ['#fff0b0'], { n: 5, speed: 2 }); await sleep(70); }
-      else if (e.t === 'status') { if (e.what === 'go') this.pop(A(e.who), 'A GO!', 'word'); if (e.what === 'exposed') this.pop(A(e.who), 'SEEN', 'word'); this.sync(); }
+      else if (e.t === 'status') { const quiet = this.o.show && { hurry: 'GOES NEXT!', barrier: 'HALVED', turret: 'TURRET UP' }[e.what as string]; if (quiet) this.pop(A(e.who), quiet, 'word'); if (e.what === 'go') this.pop(A(e.who), 'A GO!', 'word'); if (e.what === 'exposed') this.pop(A(e.who), 'SEEN', 'word'); this.sync(); }
       else if (e.t === 'rage') { const cry = FOES[A(e.who).u.key as FoeId].cry; if (cry) this.banner(cry, 1700); noise('glitch'); this.fx.shake = 0.8; this.fx.flash(this.mid(A(e.who)), '#ff4030', 120); A(e.who).s.flash('#ff4030', 0.8); await sleep(1300); await this.talk('half'); }
       else if (e.t === 'cant') this.banner('It can’t be beaten. It hasn’t had its go.', 1700);
       else if (e.t === 'let') { const a = A(e.who); hush(1.2); this.banner('AFTER YOU.', 2600); this.fx.ring(a.home, '#ffffff', 5, 1.4); a.s.flash('#ffffff', 1); noise('checkpoint', 0.7); await sleep(2700); }
