@@ -1,5 +1,6 @@
 // What you've got on you: the party, the bag, and how far you've got. All plain data, so it saves as it is.
-import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
+import { GEAR, HEROES, ITEM_IDS, SLOT_IDS, type FoeId, type GearId, type HeroId, type ItemId, type SkillId, type Slot, type Stats } from './data';
+import { recall } from './book';
 
 export type Worn = Partial<Record<HeroId, Partial<Record<Slot, GearId>>>>;
 export interface Member { id: HeroId; hp: number; en: number }
@@ -16,6 +17,8 @@ export interface Game {
   on: Worn;
   /** Just for the pleasure of it: fights won, times PUSHED IN, times dodged. */
   tally: { won: number; push: number; dodge: number };
+  /** Everything you've had a fight with (src/game/book.ts). */
+  book: Partial<Record<FoeId, { met: number; beat: number }>>;
   /** Towards everybody going at once: 100's full. */
   once: number;
   /** The Creator's notes, by number. */
@@ -30,11 +33,20 @@ export interface Game {
   fire: { map: string; x: number; z: number };
 }
 
+/** How many of you go at once. Anybody after that's on the bench. */
+export const FRONT = 4;
+/** Two of them change places. ULTRAGUY's always at the front: nobody's ever asked him to be anywhere else. */
+export function lineUp(g: Game, a: number, b: number): boolean {
+  if (a === b || !g.party[a] || !g.party[b] || [a, b].some((i) => g.party[i].id === 'ultraguy')) return false;
+  [g.party[a], g.party[b]] = [g.party[b], g.party[a]];
+  return true;
+}
+
 const empty = (): Record<ItemId, number> => Object.fromEntries(ITEM_IDS.map((i) => [i, 0])) as Record<ItemId, number>;
 /** Goes up whenever there's more of the middle of it. */
 export const MADE = 4;
 export const newGame = (): Game => {
-  const g: Game = { v: 2, made: MADE, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
+  const g: Game = { v: 2, made: MADE, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, book: {}, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
   join(g, 'ultraguy');
   return g;
 };
@@ -108,6 +120,7 @@ export function mend(g: Game): Game {
   g.made = MADE;
   g.bag = { ...empty(), ...g.bag };
   g.tally ??= { won: 0, push: 0, dodge: 0 };
+  if (!g.book) { g.book = {}; recall(g); }
   if (!g.on) {
     g.on = {};
     // (It all used to count at once: the best of each goes on)

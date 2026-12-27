@@ -1,13 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GEAR, GEAR_IDS, HEROES, ITEM_IDS, SLOTS } from '../src/game/data';
+import { BOOKED } from '../src/game/book';
+import { FOES, GEAR, GEAR_IDS, HEROES, ITEM_IDS, SLOTS } from '../src/game/data';
 import { getMap, hasMap, placeIds } from '../src/game/maps';
 import { puzzleOf } from '../src/game/puzzles';
-import { bestow, join, mend, newGame, stats, wear, worn, type Game } from '../src/game/party';
+import { bestow, join, lineUp, mend, newGame, stats, wear, worn, type Game } from '../src/game/party';
 import { CHESTS, FINDS, NOTES, THINGS, TALK, goal } from '../src/story';
 
 // The story talks to the screen, and there isn't one
 vi.hoisted(() => { const no = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, any: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : any), apply: () => any }); for (const [k, v] of Object.entries({ localStorage: no, document: any, matchMedia: () => ({ matches: false }), addEventListener: () => undefined })) vi.stubGlobal(k, v); });
 
+describe('the bestiary', () => {
+  it('has got everything in it, once', () => { expect([...BOOKED].sort()).toEqual(Object.keys(FOES).sort()); });
+  it('remembers what you’d already met', () => { const g = newGame(); delete (g as Partial<Game>).book; g.flags['beat:wood:tout+moth'] = g.flags['weak:bud:fire'] = true; expect(Object.keys(mend(g).book).sort()).toEqual(['bud', 'moth', 'tout']); });
+});
+describe('who’s in it', () => {
+  it('is him, and whoever you like', () => {
+    const g = newGame(); for (const id of ['pip', 'rivet', 'cull', 'tock'] as const) join(g, id);
+    expect(lineUp(g, 0, 4)).toBe(false); expect(lineUp(g, 1, 4)).toBe(true);
+    expect(g.party.map((m) => m.id)).toEqual(['ultraguy', 'tock', 'rivet', 'cull', 'pip']);
+  });
+});
 describe('what you’ve got on', () => {
   it('goes straight on, if it’s yours and there’s nothing there', () => {
     const g = newGame(), was = stats('ultraguy', 1, g.on);

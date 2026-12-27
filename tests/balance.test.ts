@@ -66,7 +66,7 @@ function go(route: readonly Step[], h: Hands, runs = process.env.BALANCE ? 400 :
   console.log(`Timing: ${h}\n` + [...tries].map(([k, t]) => `${k.padEnd(22)} won ${String(Math.round((100 * t.won) / t.n)).padStart(3)}%  ${(t.turns / t.n).toFixed(1).padStart(5)} turns (${(t.theirs / t.n).toFixed(1).padStart(4)} theirs)  ${String(Math.round((100 * t.left) / t.n)).padStart(3)}% life left  level ${(t.lv / t.n).toFixed(1)}`).join('\n'));
   return tries;
 }
-const boss = (k: string) => k.slice(3).split('+').some((f) => FOES[f as FoeId]?.boss);
+const boss = (k: string) => k.trim().split(' ')[1].split('+').some((f) => FOES[f as FoeId]?.boss);
 
 it('is fair all the way through, if you never get the timing right', () => {
   for (const [k, t] of go(ROUTE, 'none')) expect(t.won / t.n, k).toBeGreaterThan(boss(k) ? 0.5 : 0.9);

@@ -334,6 +334,11 @@ const that: Scene = async (c) => {
   await c.fight(['fullstop'], 'hall', { boss: true, tune: 'finalboss', rescue: ['cull', 'tock'], lines: { join: [
     ['next', 'i’ve DONE him! i did him from memory! i’ve DONE him!'], ['cull', 'I AM LOPSIDED.'], ['next', 'i couldn’t remember if you had two buttons or three.'], ['cull', '...IT CAN STAY.'],
     ['tock', 'Sorry. Sorry, I’m... it all started again, and I ran, and I... is it over? Have I missed it?'], ['tock', 'Oh. Oh, it’s NOT over. I’m EARLY!'],
+  ], sealed: [
+    ['fullstop', 'THERE. ALL FINISHED. THAT’S HOW YOU WANT TO LEAVE A PERSON.'], ['next', 'they weren’t FINISHED! they were in the MIDDLE of something!'],
+    ['fullstop', 'I’LL DO THE REST OF YOU. I CAN’T SEEM TO GET THE ORANGE ONE. HE NEVER HAD A TURN TO COME TO THE END OF.'],
+  ], unsealed: [
+    ['next', 'cull! there’s a pink bit on the other end of the pencil!'], ['cull', 'THAT IS THE RUBBER. IT IS FOR MISTAKES.'], ['next', 'THAT’S a mistake. and THAT’S a mistake. and—'], ['', '(NEXT turns it over, puts its tongue out, and rubs out every full stop but the big one.)'],
   ] } });
   c.set('redrawn', 'tockback', 'stopped');
 };

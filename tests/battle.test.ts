@@ -9,6 +9,33 @@ const fresh = (foes: Parameters<typeof play>[1] = ['tout']) => new Battle(three(
 /** Skips to somebody's turn. */
 const turnOf = (b: Battle, id: string) => { for (const u of b.units) u.at = u.id === id ? b.now : b.now + 100; return b.next().unit; };
 
+const lots = () => { const g = newGame(); for (const id of ['pip', 'rivet', 'cull', 'tock', 'dash', 'stile'] as const) join(g, id); gain(g, xpFor(50)); return g; };
+describe('four at a time', () => {
+  it('leaves everybody else on the bench', () => { const b = new Battle(lots(), ['bud']); expect(b.alive('us')).toHaveLength(4); expect(b.bench.map((u) => u.id)).toEqual(['tock', 'dash', 'stile']); });
+  it('gives whoever comes on the go that was going, and never him', () => {
+    const b = new Battle(lots(), ['mossback']), u = turnOf(b, 'pip');
+    expect(b.outs(turnOf(b, 'ultraguy'))).toEqual([]);
+    turnOf(b, 'pip'); b.act(u, { do: 'swap', out: 'pip', who: 'dash' });
+    expect(b.order(1)).toEqual(['dash']); expect(b.outs(b.unit('dash'))).toEqual([]);
+    expect(b.bench.map((x) => x.id)).toContain('pip'); expect(b.alive('us')).toHaveLength(4);
+    b.finish(); expect(b.g.party).toHaveLength(7);
+  });
+  it('finishes one of them off, and somebody else has to come on', () => {
+    const b = new Battle(lots(), ['fullstop'], undefined, rng(4)), foe = b.unit('foe0');
+    foe.hp = Math.ceil(foe.maxHp * 0.9) + 1; b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 });
+    turnOf(b, 'foe0'); const c = b.think(foe), ev = b.act(foe, c);
+    expect(ev.find((e) => e.t === 'sealed')).toBeTruthy(); expect(c).not.toMatchObject({ at: 'ultraguy' });
+    expect(b.short).toBe(true); b.bring(b.ready[0].id); expect(b.short).toBe(false);
+    // The next one, you can see coming
+    foe.hp = Math.ceil(foe.maxHp * 0.76) + 1; b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 });
+    turnOf(b, 'foe0'); const d = b.think(foe); expect(d).toMatchObject({ skill: 'dotsyou' }); b.act(foe, d);
+    const who = b.units.find((x) => x.dotted)!; b.act(turnOf(b, who.id), { do: 'swap', out: who.id, who: b.ready[0].id });
+    turnOf(b, 'foe0'); expect(b.act(foe, b.think(foe)).map((e) => e.t)).toContain('nobody'); expect(b.sealed).toHaveLength(1);
+    // And then it has to let go
+    foe.hp = Math.ceil(foe.maxHp * 0.16) + 1; b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 });
+    expect(b.sealed).toHaveLength(0); expect(b.units.length + b.bench.length).toBe(8);
+  });
+});
 describe('the queue', () => {
   it('shoves a foe back when you hit what it is weak to, and remembers', () => {
     const b = fresh(), u = turnOf(b, 'rivet'), foe = b.unit('foe0'), at = foe.at;

@@ -49,6 +49,9 @@ export interface Skill {
   back?: number;
   /** Foes: more than one blow, and how long there is between each (ms). A press for every one. Mix them up, and it's harder. */
   beats?: readonly number[];
+  /** THE FULL STOP: puts one over somebody, and then finishes them off. */
+  dots?: boolean;
+  seals?: boolean;
   /** Foes: spends a turn winding up to this. */
   winds?: string;
 }
@@ -236,6 +239,8 @@ const S = {
   stopstop: { name: 'STOP. STOP. STOP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.48, shove: 0.4, back: 720, beats: [380, 620] },
   goesquiet: { name: 'IT ALL GOES A BIT QUIET', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'theend', weight: 0.9 },
   theend: { name: 'THE. VERY. LAST. PAGE.', text: '', aim: 'foes', look: 'ink', cost: 0, by: 'mag', power: 0.44, weight: 1.2, back: 1250, beats: [600, 600, 1000] },
+  dotsyou: { name: 'HANGS OVER SOMEBODY', text: '', aim: 'foe', look: 'ink', cost: 0, dots: true, winds: 'stops', weight: 0.9 },
+  stops: { name: 'FULL STOP', text: '', aim: 'foe', look: 'ink', cost: 0, seals: true },
   // EIGHT: take a ticket
   snaps: { name: 'SNAPS SHUT, AND SNAPS SHUT', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.6, back: 640, beats: [340] },
   sitdown: { name: 'SIT DOWN', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.4, weight: 1.2, back: 1300 },
@@ -407,6 +412,9 @@ export interface FoeDef {
   helpAt?: number;
   /** Can't be beaten, once it's half way down. You've all got to WAIT, one after the other, and let it go first. */
   yields?: boolean;
+  /** Finishes one of you off for good, each time it's down to this much life. And lets go of all of you, at this much. */
+  seals?: readonly number[];
+  unseals?: number;
   /** Has timing to it: you can dodge it, and PUSH IN (src/game/timing.ts). */
   timed?: boolean;
 }
@@ -463,7 +471,7 @@ const F = {
   tidybow: { name: 'NEAT LITTLE BOW', timed: true, stats: { hp: 1180, atk: 180, mag: 142, def: 56, spd: 29 }, weak: ['cut', 'fire', 'clang'], grip: 3, moves: [['tiesoff', 5], ['doubleknot', 4]], xp: 155, bolts: 136, drop: ['battery', 0.14] },
   seal: { name: 'THE SEAL', timed: true, stats: { hp: 9200, atk: 176, mag: 168, def: 60, spd: 28 }, weak: ['fire', 'shot', 'clang'], grip: 7, moves: [['ballgame', 5], ['arfarf', 4], ['claps', 3]], later: [['ballgame', 4], ['arfarf', 3], ['claps', 3], ['goodboy', 4]], xp: 1500, bolts: 1200, boss: true, cry: 'THE SEAL: “ARF.”', size: 0.95, helpAt: 0.55 },
   guy: { name: 'GUY', timed: true, stats: { hp: 12200, atk: 180, mag: 172, def: 60, spd: 30 }, weak: ['shot', 'clang', 'spark'], grip: 7, moves: [['onlyshot', 5], ['thankyou', 5], ['hadyourturn', 3]], later: [['onlyshot', 4], ['thankyou', 4], ['hadyourturn', 3], ['sorry', 4]], xp: 1800, bolts: 0, boss: true, cry: 'GUY: “You’re very good at this. You must have had a lot of practice.”', size: 1.7 },
-  fullstop: { name: 'THE FULL STOP', timed: true, stats: { hp: 25500, atk: 190, mag: 184, def: 62, spd: 36 }, weak: ['shot', 'cut', 'spark', 'clang'], grip: 9, moves: [['rollsup', 5], ['stopstop', 4], ['thatsthat', 3]], later: [['rollsup', 4], ['stopstop', 4], ['thatsthat', 3], ['goesquiet', 4]], xp: 4000, bolts: 1500, boss: true, cry: 'THE FULL STOP: “IT’S A NICE PLACE TO STOP. LOOK AT IT.”', size: 0.95, helpAt: 0.62 },
+  fullstop: { name: 'THE FULL STOP', timed: true, stats: { hp: 22000, atk: 186, mag: 180, def: 62, spd: 36 }, weak: ['shot', 'cut', 'spark', 'clang'], grip: 9, moves: [['rollsup', 5], ['stopstop', 4], ['thatsthat', 3]], later: [['rollsup', 4], ['stopstop', 4], ['thatsthat', 3], ['goesquiet', 4]], xp: 4000, bolts: 1500, boss: true, cry: 'THE FULL STOP: “IT’S A NICE PLACE TO STOP. LOOK AT IT.”', size: 0.95, helpAt: 0.62, seals: [0.9, 0.76, 0.52, 0.4, 0.28], unseals: 0.16 },
   // EIGHT: take a ticket
   seat: { name: 'TAKE A SEAT', timed: true, stats: { hp: 860, atk: 134, mag: 100, def: 46, spd: 16 }, weak: ['fire', 'clang'], grip: 3, moves: [['snaps', 5], ['sitdown', 3]], xp: 210, bolts: 112, drop: ['flask', 0.2] },
   blind: { name: 'POSITION CLOSED', timed: true, stats: { hp: 1080, atk: 130, mag: 124, def: 52, spd: 13 }, weak: ['cut', 'shot'], grip: 4, moves: [['notthis', 5], ['rattles', 4], ['tuck', 2]], xp: 230, bolts: 124, drop: ['battery', 0.14] },

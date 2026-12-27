@@ -10,6 +10,10 @@ export function rng(seed: number): () => number {
 export function choose(b: Battle, u: Unit): Command {
   const us = b.alive('us'), them = b.alive('them'), has = (s: string) => u.skills.includes(s as never) && u.en >= SKILLS[s as 'shoot'].cost;
   const worst = us.reduce((a, c) => (c.hp / c.maxHp < a.hp / a.maxHp ? c : a)), dead = b.units.find((x) => x.side === 'us' && x.hp <= 0);
+  // Off, if you're in a state (or there's a full stop over you), and somebody better's sat about
+  const outs = b.outs(u), fit = [...b.ready].sort((x, y) => y.hp / y.maxHp - x.hp / x.maxHp)[0];
+  const off = outs.find((x) => x !== u) ?? (outs.includes(u) && (u.dotted || u.hp < u.maxHp * 0.35) ? u : undefined);
+  if (off && fit && (off.dotted || fit.hp > fit.maxHp * 0.5)) return { do: 'swap', out: off.id, who: fit.id };
   const skill = (s: string, at: string): Command => ({ do: 'skill', skill: s as never, at, goes: u.goes });
   if (them.some((t) => FOES[t.key as FoeId].yields && t.hp <= t.maxHp / 2)) return { do: 'wait' };
   if (dead && has('jump')) return skill('jump', dead.id);
@@ -41,7 +45,10 @@ function hands(u: Unit, h: Hands, rnd: () => number): Timing {
 export function play(g: Game, foes: readonly FoeId[], rnd: () => number, rescue: readonly HeroId[] = [], h: Hands = 'none'): { won: boolean; turns: number; theirs: number; b: Battle } {
   const b = new Battle(g, foes, g.bag, rnd, rescue);
   let turns = 0, theirs = 0;
-  while (!b.over && turns < 600) { const { unit } = b.next(); b.act(unit, unit.side === 'us' ? choose(b, unit) : b.think(unit), b.timed ? hands(unit, h, rnd) : {}); turns++; if (unit.side === 'them') theirs++; }
+  while (!b.over && turns < 600) { let { unit } = b.next(), c = unit.side === 'us' ? choose(b, unit) : b.think(unit);
+    if (c.do === 'swap' && c.out === unit.id) { b.act(unit, c); unit = b.unit(c.who); c = choose(b, unit); }
+    b.act(unit, c, b.timed ? hands(unit, h, rnd) : {}); while (b.short) b.bring(b.ready.reduce((x, y) => (y.hp > x.hp ? y : x)).id);
+    turns++; if (unit.side === 'them') theirs++; }
   const won = b.over === 'won', w = b.finish();
   if (won) { gain(g, w.xp); g.bolts += w.bolts; for (const i of w.found) g.bag[i]++; }
   return { won, turns, theirs, b };

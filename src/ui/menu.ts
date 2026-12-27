@@ -1,7 +1,8 @@
 // The menu: the whole screen of it. Who you are, what you've got, who's wearing it, and what you're meant to be doing.
 import type { Sheet } from '../art/pix';
 import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats } from '../game/data';
-import { fits, level, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
+import { BOOK, BOOKED } from '../game/book';
+import { FRONT, fits, level, lineUp, skillsOf, stats, wear, worn, xpFor, type Game, type Member } from '../game/party';
 import { KNACK } from '../game/timing';
 import { listen } from '../input';
 import { noise, soundOn, toggleSound } from '../sound';
@@ -21,6 +22,7 @@ export interface About {
 const STATS: readonly (keyof Stats)[] = ['hp', 'en', 'atk', 'mag', 'def', 'spd'];
 const STAT_TEXT: Record<keyof Stats, string> = { hp: 'How much you can take', en: 'What skills run on', atk: 'How hard you hit', mag: 'Mending, and anything that glows', def: 'How much bounces off', spd: 'How soon it’s your go again' };
 const HANDY: Partial<Record<HeroId, string>> = { ultraguy: 'HOLD the button, and LET GO when the ring shuts.', pip: 'Listen to its three bwees, then tap them back.', rivet: 'Three swings, quicker each time. Tap on every one.', cull: 'A frame swings across them. Tap when it’s DEAD ON.', tock: 'The ring’s late. WAIT for it, and tap when it gets there.', dash: 'Post as many as you can before the flap comes down: keep tapping.', stile: 'They come along in a line. Tap for each one with a ticket, and leave the ones without.' };
+const NUMBER = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'];
 const bar = (n: number, x: number, k: string): string => `<div class="bar ${k === 'EN' ? 'en' : ''}"><span><small>${k}</small>${n}/${x}</span><i><u style="width:${(100 * n) / x}%"></u></i></div>`;
 const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 
@@ -35,7 +37,9 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   const card = (m: Member): HTMLElement => {
     const s = of(m), h = HEROES[m.id], c = document.createElement('div'), on = Object.values(g.on[m.id] ?? {}).map((x) => GEAR[x].name).join(' · ');
     c.className = 'card'; c.append(pic(m.id));
-    el('', `<div class="who"><b>${h.name}</b><small>${h.job}</small><em>LEVEL ${lv()}</em></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div><small class="on">${on || 'Nothing on'}</small>`, c);
+    const sat = g.party.indexOf(m) >= FRONT;
+    if (sat) c.classList.add('sat');
+    el('', `<div class="who"><b>${h.name}</b><small>${sat ? 'On the bench' : h.job}</small><em>LEVEL ${lv()}</em></div><div class="bars">${bar(m.hp, s.hp, 'HP')}${bar(m.en, s.en, 'EN')}</div><small class="on">${on || 'Nothing on'}</small>`, c);
     return c;
   };
   const party = (): void => { const p = fresh('party-page', 'THE QUEUE SO FAR'), l = el('cards', '', p); p.style.setProperty('--n', `${g.party.length}`); p.style.setProperty('--half', `${Math.ceil(g.party.length / 2)}`); for (const m of g.party) l.append(card(m)); };
@@ -170,6 +174,39 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     }
   }
 
+  // Who's in it ------------------------------------------------------------------------------------------------------------------------------
+  async function line(): Promise<void> {
+    for (let at = 1; ; ) {
+      const a = await who('WHO’S IN IT? (THE FIRST FOUR)', at);
+      if (a < 0) return;
+      at = a;
+      if (g.party[a].id === 'ultraguy') { no('He’s always in it. Nobody’s ever thought to ask.'); await pause(); continue; }
+      const b = await who(`${HEROES[g.party[a].id].name} CHANGES PLACES WITH...`, a);
+      if (b < 0 || a === b) continue;
+      if (!lineUp(g, a, b)) { no('He’s always in it. Nobody’s ever thought to ask.'); await pause(); continue; }
+      at = b; noise('door', 1.7, 0.5);
+    }
+  }
+  /** Everything that's wanted a go. */
+  async function book(): Promise<void> {
+    const met = BOOKED.filter((k) => g.book[k]).length, p = fresh('book-page', `BESTIARY <small>${met} OF ${BOOKED.length}</small>`), l = el('scroll', '', p), side = el('col', '', p);
+    const all = BOOK.filter((c) => c.of.some(([k]) => g.book[k])).flatMap((c) => c.of.map(([k, text]) => ({ k, text, c })));
+    if (!all.length) { el('none', 'Nothing’s wanted a go yet. Give it a minute.', l); say('It fills itself in, as you go.'); await pause(); return; }
+    await choose(l, all.map((x) => ({ text: g.book[x.k] ? FOES[x.k].name : '...', side: `${x.c.ch}`, cls: g.book[x.k] ? (FOES[x.k].boss ? 'key' : '') : 'unmet' })), { moved: (i) => {
+      const { k, text, c } = all[i], b = g.book[k], d = FOES[k];
+      side.replaceChildren();
+      const f = el('figure', '', side); f.style.setProperty('--c', d.boss ? '#8a3a50' : '#4a5aa0');
+      const cv = face(about.art(k), 'idle0', true); if (!b) cv.classList.add('dark'); f.append(cv);
+      if (!b) { el('about', `<small>CHAPTER ${NUMBER[c.ch]}</small>You’ve not met. It’s about, though.`, side); say(c.name); return; }
+      const weak = d.weak.filter((w) => g.flags[`weak:${k}:${w}`]);
+      el('about', text, side);
+      el('stats', `<span>LIFE</span><b>${d.stats.hp}</b><i></i><span>GRIP</span><b>${'◆'.repeat(d.grip)}</b><i></i><span>SEEN OFF</span><b>${b.beat}</b><i></i>`, side);
+      el('about', `<small>WEAK TO</small>${[...weak.map((w) => `<span style="color:${EL_INFO[w].colour}">${EL_INFO[w].name}</span>`), ...d.weak.slice(weak.length).map(() => '?')].join(' · ')}`, side);
+      el('about', `<small>WHAT IT DOES</small>${[...new Set([...d.moves, ...(d.later ?? [])].map(([m]) => SKILLS[m].name))].join(' · ')}`, side);
+      say(`CHAPTER ${NUMBER[c.ch]}: ${c.name}`);
+    } });
+  }
+
   // Reading matter, and how you like it ------------------------------------------------------------------------------------------------------
   const paper = (n: number): HTMLElement => el('paper', `<b>${about.notes[n].name}</b>${about.notes[n].text}`);
   async function notes(): Promise<void> {
@@ -189,13 +226,13 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   tell(); party(); goal();
   let how: 'close' | 'title' = 'close';
   for (let at = 0; ; ) {
-    const all: readonly { text: string; no?: boolean }[] = [{ text: 'ITEMS' }, { text: 'SKILLS' }, { text: 'EQUIP' }, { text: 'STATUS' }, { text: 'NOTES', no: !about.notes.length }, { text: 'OPTIONS' }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
-    at = await choose(tabs, all, { at, moved: (i) => (i === 6 ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
-    if (at < 0 || at === 7) break;
-    if (at === 6) { how = 'title'; break; }
+    const all: readonly { text: string; no?: boolean; go?: () => Promise<void> }[] = [{ text: 'ITEMS', go: items }, { text: 'SKILLS', go: skills }, { text: 'EQUIP', go: equip }, { text: 'STATUS', go: status }, ...(g.party.length > FRONT ? [{ text: 'LINE-UP', go: line }] : []), { text: 'BESTIARY', go: book }, { text: 'NOTES', no: !about.notes.length, go: notes }, { text: 'OPTIONS', go: options }, { text: 'TITLE SCREEN' }, { text: 'CLOSE' }];
+    at = await choose(tabs, all, { at, moved: (i) => (all[i].text === 'TITLE SCREEN' ? say('Back to the title. It’s all saved for you: it always is.') : goal()) });
+    if (at < 0 || at === all.length - 1) break;
+    if (!all[at].go) { how = 'title'; break; }
     // Which one you're in stays lit, while you're in it
     const crumb = el('menu crumb', all.map((x, i) => `<button tabindex="-1" class="${i === at ? 'on' : 'off'}">${x.text}</button>`).join(''), tabs);
-    await [items, skills, equip, status, notes, options][at]();
+    await all[at].go!();
     crumb.remove(); party(); tell(); goal();
   }
   about.save();

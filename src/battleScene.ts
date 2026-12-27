@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import type { Sheet } from './art/pix';
 import { Battle, type Command, type Event, type Unit } from './game/battle';
-import { EL_INFO, FOES, HEROES, HERO_IDS, ITEMS, ITEM_IDS, SKILLS, type El, type FoeId, type HeroId, type Look, type SkillId } from './game/data';
+import { EL_INFO, FOES, HEROES, ITEMS, ITEM_IDS, SKILLS, type El, type FoeId, type HeroId, type Look, type SkillId } from './game/data';
 import { getMap } from './game/maps';
-import { gain, type Game } from './game/party';
+import { FRONT, gain, type Game } from './game/party';
 import { KNACK, LEAD, landings, type Guard, type Timing } from './game/timing';
 import { by, listen } from './input';
 import { KEY, key } from './ui/keys';
@@ -18,12 +18,14 @@ import { anyKey, choose, el, face, say, sleep, type Line, type Option } from './
 const PITCH = 0.4, DIST = 25, MID = new THREE.Vector3(22, 0.1, 12);
 const ICON: Record<El, string> = { shot: '•', clang: '⚒', spark: '⚡', fire: '♨', frost: '❄', cut: '✂' };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
+interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number }
 
 /** What it says, the first time, on whatever you're holding. */
 const teach = (what: string): readonly Line[] => {
   const thumb = by() === 'touch', press = thumb ? 'Tap anywhere' : `Press ${KEY.ok}`;
   return ({
+    swap: [['', 'There’s more than four of you now, and four’s as many as get to go at once. Whoever’s left over is sat out, ready.'], ['', 'SWAP brings one of them on, and they have the go instead. It doesn’t cost anything. ULTRAGUY can’t: he’s always in it.'], ['', '(LINE-UP, in the menu, is who starts.)']],
+    dot: [['', 'There’s a full stop hanging over somebody. Next time it goes, that’s them finished.'], ['', 'SWAP them off before it does, and it’ll land on nobody. Or make it LOSE ITS PLACE, and it’ll have to start again.']],
     guard: [['', 'It’s about to have its go. There’s a ring closing in on you.'], ['', `${press} just before it shuts, and you’re out of the way. Mostly.`], ['', `${press} right as it shuts, and you PUSH IN: it misses, you hit it back, and it’s your go next.`]],
     ultraguy: [['', `${thumb ? 'Put a thumb down, anywhere, and hold it.' : `Hold ${KEY.ok} down.`} Let go as the ring shuts, and it’s a better shot.`], ['', 'Miss it, and it’s an ordinary shot. There’s nothing wrong with an ordinary shot. (TIMING, in the menu, if you’d like it easier.)']],
     pip: [['pip', 'bwee, bwee, bwee.'], ['', `PIP says it. Then you say it back: ${thumb ? 'tap' : KEY.ok}, three times, with the same gaps.`]],
@@ -55,6 +57,9 @@ export class BattleScene {
   private pointing: string[] = [];
   /** When somebody last pushed in. */
   private barged = -1e9;
+  /** Who's stood where, of the four of you. */
+  private readonly slots: (string | null)[] = [null, null, null, null];
+  private readonly wide: number;
   private readonly pics = new Map<string, HTMLCanvasElement>();
 
   private readonly gauge: HTMLElement;
@@ -66,6 +71,7 @@ export class BattleScene {
     Object.assign(this.world.scene.fog!, { near: 27, far: 54 });
     this.fx = new Fx(this.world.scene);
     this.b = new Battle(g, foes, g.bag, Math.random, o.rescue ?? []);
+    this.wide = Math.min(FRONT, g.party.length + (o.rescue ?? []).filter((id) => !g.party.some((m) => m.id === id)).length);
     for (const u of this.b.units) this.enter(u);
     this.hud.push((this.queue = el('queue')), (this.party = el('win party')));
     this.gauge = el('once', '', this.party);
@@ -73,22 +79,24 @@ export class BattleScene {
     this.sync();
   }
   /** Where they stand: us down the right, in the order we joined, and them wherever there's room. */
-  private enter(u: Unit): Actor {
+  private enter(u: Unit, slot = this.slots.indexOf(null)): Actor {
     const s = new Sprite(this.art(u.key), this.world.stand), us = u.side === 'us', d = us ? null : FOES[u.key as FoeId], n = this.foes.length;
-    const mine = us ? HERO_IDS.filter((id) => this.g.party.some((m) => m.id === id) || this.o.rescue?.includes(id)) : [], i = mine.indexOf(u.key as HeroId), many = mine.length > 5, wide = mine.length > 4 ? 1.36 : 1.75;
+    if (us) this.slots[slot] = u.id;
     const spots: Record<number, [number, number][]> = { 1: [[17.8, 11.6]], 2: [[15.8, 10.4], [18.6, 12.8]], 3: [[19.8, 9.2], [14.8, 10.6], [18, 12.8]] };
-    const [x, z] = us ? (mine.length === 1 ? [25.6, 12] : many ? [i % 2 ? 23.4 + (i - 1) * 1.15 : 22.5 + i * 1.12, i % 2 ? 12.1 : 9.8] : [24.2 + i * wide, 10.6 + i * (mine.length > 4 ? 0.95 : 1.15)]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
+    const [x, z] = us ? (this.wide === 1 ? [25.6, 12] : [24.2 + slot * 1.75, 10.6 + slot * 1.15]) : d!.boss && n === 1 ? [16.9, 11.2] : spots[n][+u.id.slice(3)];
     if (d?.size) s.size(d.size);
     s.fx.uRim.value.set(this.world.rim);
     s.set('idle0', us); s.pos.set(x, 0, z);
     this.world.scene.add(s.root);
-    const a: Actor = { u, s, home: V(x, 0, z), hp: u.hp, en: u.en, pose: null, k: Math.random() * 9, gone: false, fly: !!d?.flies };
+    const a: Actor = { u, s, home: V(x, 0, z), hp: u.hp, en: u.en, pose: null, k: Math.random() * 9, gone: false, fly: !!d?.flies, slot };
     if (!us) this.hud.push((a.tag = el('tag')));
     this.actors.set(u.id, a);
     this.pics.set(u.key, face(this.art(u.key), us ? 's0' : 'idle0', !us));
     return a;
   }
-  private rows(): void { for (const id of HERO_IDS) { const a = this.actors.get(id); if (a) { a.row?.remove(); a.row = el('row', '', this.party); } } }
+  private rows(): void { for (const id of this.slots) { const a = id && this.actors.get(id); if (a) { a.row?.remove(); a.row = el('row', '', this.party); } } }
+  /** Off they go. */
+  private leave(a: Actor): void { a.gone = true; a.row?.remove(); a.s.dispose(); this.actors.delete(a.u.id); this.slots[a.slot] = null; }
 
   // Showing how things are ------------------------------------------------------------------------------------------------
   private sync(plan?: Parameters<Battle['order']>[1]): void {
@@ -98,7 +106,7 @@ export class BattleScene {
         a.row.className = `row${this.up === u.id ? ' up' : ''}${a.hp <= 0 ? ' out' : a.hp < u.maxHp * 0.3 ? ' low' : ''}${this.pointing.includes(u.id) ? ' aim' : ''}`;
         const bar = (n: number, m: number, k: string, c = '') => `<div class="bar ${c}"><span><small>${k}</small>${n}</span><i><u style="width:${(100 * n) / m}%"></u></i></div>`;
         const use = this.up === u.id ? this.goes : 0;
-        a.row.innerHTML = `<b>${u.name}</b>${bar(a.hp, u.maxHp, 'HP')}${bar(a.en, u.maxEn, 'EN', 'en')}<div class="goes">${[0, 1, 2].map((n) => `<u class="${n < use ? 'use' : n < u.goes ? 'on' : ''}"></u>`).join('')}</div>`;
+        a.row.innerHTML = `<b>${u.name}${u.dotted ? '<i class="dot"></i>' : ''}</b>${bar(a.hp, u.maxHp, 'HP')}${bar(a.en, u.maxEn, 'EN', 'en')}<div class="goes">${[0, 1, 2].map((n) => `<u class="${n < use ? 'use' : n < u.goes ? 'on' : ''}"></u>`).join('')}</div>`;
       }
       if (a.tag) {
         a.tag.style.display = a.gone ? 'none' : '';
@@ -168,14 +176,19 @@ export class BattleScene {
     await sleep(1100);
     await this.talk('start');
     while (!this.b.over) {
-      const { unit, events } = this.b.next();
+      const nx = this.b.next(), { events } = nx;
+      let { unit } = nx;
       this.up = unit.id; this.goes = 0;
       this.sync();
       if (events.length) await this.act(events);
-      const c = unit.side === 'us' ? await this.command(unit) : (await sleep(260), this.b.think(unit));
+      if (unit.side === 'us' && this.b.ready.length && helped() !== 'auto') await this.teach('swap');
+      let c = unit.side === 'us' ? await this.command(unit) : (await sleep(260), this.b.think(unit));
+      // Whoever's come on has the go
+      if (c.do === 'swap' && c.out === unit.id) { const { who } = c; await this.act(this.b.act(unit, c)); unit = this.b.unit(who); this.up = who; this.goes = 0; this.sync(); c = await this.command(unit); }
       if (unit.side === 'them' && this.b.timed && c.do === 'skill' && SKILLS[c.skill].power) await this.act(await this.incoming(unit, c), true);
       else { const { done, ...how } = await this.time(unit, c); await this.act(this.b.act(unit, c, how), done); }
       this.up = null; this.goes = 0;
+      while (this.b.short && !this.b.fled) await this.act(this.b.bring(await this.pickNext()));
     }
     this.pointing = [];
     this.sync();
@@ -304,6 +317,20 @@ export class BattleScene {
     this.sync();
   }
 
+  /** Who's coming on. */
+  private bench(into: HTMLElement, hint: HTMLElement, back: boolean): Promise<number> {
+    const of = this.b.ready;
+    return choose(into, of.map((x) => ({ text: x.name, side: `${x.hp} HP` })), { back, moved: (i) => { const x = of[i]; hint.textContent = `${HEROES[x.key as HeroId].job}. ${x.hp}/${x.maxHp} HP, ${x.en}/${x.maxEn} EN${x.goes ? `, and ${x.goes} GO${x.goes > 1 ? 'ES' : ''} saved up` : ''}.`; } });
+  }
+  /** There's a gap. Somebody's got to go in it. */
+  private async pickNext(): Promise<string> {
+    const of = this.b.ready;
+    if (of.length === 1) return of[0].id;
+    const w = el('win cmd'); el('who', '<span>WHO’S NEXT?</span>', w);
+    const body = el('', '', w), i = await this.bench(body, el('hint', '', w), false);
+    w.remove();
+    return of[i].id;
+  }
   private async command(u: Unit): Promise<Command> {
     const a = this.actors.get(u.id)!;
     this.aim = MID.clone().lerp(a.home, 0.12); this.zoomTo = 0.97;
@@ -319,19 +346,28 @@ export class BattleScene {
     const done = (c: Command) => { w.remove(); this.pointing = []; a.s.pos.x = a.home.x; return c; };
     const preview = (id: SkillId, at: string, text: string) => { showing = () => { hint.textContent = text; this.sync(this.b.plan(u, id, at, this.goes)); }; showing(); };
     let top = 0;
+    const outs = this.b.outs(u);
     for (;;) {
       this.pointing = [];
       const foe = this.b.alive('them')[0].id;
       const all = this.g.once >= 100 && this.b.alive('us').length > 1;
-      const pick = await choose(body, [{ text: 'FIGHT' }, { text: 'SKILL' }, { text: 'WAIT' }, { text: 'ITEM', no: !ITEM_IDS.some((i) => this.g.bag[i] > 0) }, all ? { text: this.b.alive('us').length > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE', cls: 'once-go' } : { text: 'RUN' }], {
+      const pick = await choose(body, [{ text: 'FIGHT' }, { text: 'SKILL' }, { text: 'WAIT' }, { text: 'ITEM', no: !ITEM_IDS.some((i) => this.g.bag[i] > 0) }, all ? { text: this.b.alive('us').length > 2 ? 'ALL AT ONCE' : 'BOTH AT ONCE', cls: 'once-go' } : { text: 'RUN' }, ...(this.b.bench.length ? [{ text: 'SWAP', no: !outs.length }] : [])], {
         at: top, back: false, other, moved: (i) => {
           if (i === 0) preview(u.fight, foe, `${SKILLS[u.fight].text}${u.goes ? ' Each GO is another hit.' : ''}`);
-          else { showing = () => { hint.textContent = ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.'][i]; this.sync(i === 1 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
+          else { showing = () => { hint.textContent = ['', 'What only they can do. Each GO makes it stronger.', 'Take half until your next turn, and save up a GO.', 'Something out of the bag. It’s quick.', all ? 'Everybody goes at the same time. It isn’t allowed.' : 'Leg it.', outs.length ? 'Somebody off the bench has this go instead.' : u.key === 'ultraguy' ? 'Not him. He’s always in it.' : 'They’ve only just come on.'][i]; this.sync(i === 1 || i === 5 ? undefined : { who: u.id, weight: i === 2 || i === 3 ? 0.8 : 1 }); }; showing(); }
         },
       });
       top = pick;
       if (pick === 2) return done({ do: 'wait' });
       if (pick === 4) return done(all ? { do: 'once', at: foe } : { do: 'run' });
+      if (pick === 5) {
+        const i = await this.bench(body, hint, true);
+        if (i < 0) continue;
+        const who = this.b.ready[i].id;
+        let out = outs[0].id;
+        if (outs.length > 1) { const k = await choose(body, outs.map((x) => ({ text: x.name, side: x.hp > 0 ? '' : 'DOWN' })), { moved: () => { hint.textContent = 'Instead of who?'; } }); if (k < 0) continue; out = outs[k].id; }
+        return done({ do: 'swap', out, who });
+      }
       let id: SkillId = u.fight, item = null as (typeof ITEM_IDS)[number] | null;
       if (pick === 1) {
         const i = await choose(body, u.skills.map((s): Option => ({ text: SKILLS[s].name, side: `${SKILLS[s].el ? ICON[SKILLS[s].el!] + ' ' : ''}${SKILLS[s].cost}`, no: u.en < SKILLS[s].cost })), { other, moved: (n) => preview(u.skills[n], SKILLS[u.skills[n]].aim.startsWith('foe') ? foe : u.id, SKILLS[u.skills[n]].text) });
@@ -447,6 +483,23 @@ export class BattleScene {
       else if (e.t === 'rage') { const cry = FOES[A(e.who).u.key as FoeId].cry; if (cry) this.banner(cry, 1700); noise('glitch'); this.fx.shake = 0.8; this.fx.flash(this.mid(A(e.who)), '#ff4030', 120); A(e.who).s.flash('#ff4030', 0.8); await sleep(1300); await this.talk('half'); }
       else if (e.t === 'cant') this.banner('It can’t be beaten. It hasn’t had its go.', 1700);
       else if (e.t === 'let') { const a = A(e.who); hush(1.2); this.banner('AFTER YOU.', 2600); this.fx.ring(a.home, '#ffffff', 5, 1.4); a.s.flash('#ffffff', 1); noise('checkpoint', 0.7); await sleep(2700); }
+      else if (e.t === 'swap') {
+        const a = A(e.out), { slot } = a, off = a.s.pos.clone().add(V(8, 0, 0));
+        this.banner(`${this.b.unit(e.who).name}, instead of ${a.u.name}`, 900); noise('whoosh', 1.1, 0.6);
+        await this.slide(a, off, 240, 0.4); this.leave(a);
+        await this.arrive(e.who, slot);
+      } else if (e.t === 'in') { this.banner(`${this.b.unit(e.who).name}’s next!`, 1000); await this.arrive(e.who); }
+      else if (e.t === 'dot') { const a = A(e.who), p = this.mid(a).add(V(0, 1.3, 0)); this.banner(`There’s a full stop hanging over ${a.u.name}`, 1700); this.fx.burst(p, ['#ffd86a', '#ffffff'], { n: 26, speed: 3 }); this.pop(a, 'A DOT!', 'crit'); a.s.flash('#000000', 0.9); this.sync(); await sleep(700); if (helped() !== 'auto') await this.teach('dot'); }
+      else if (e.t === 'sealed') {
+        const a = A(e.who);
+        noise('explode', 0.7); this.fx.shake = 1; this.fx.ring(a.home, '#000000', 3, 0.5); a.s.flash('#000000', 1); a.pose = 'hurt';
+        this.aim = MID.clone().lerp(a.home, 0.4); this.zoomTo = 0.8;
+        this.banner(`${a.u.name}. (THAT’S THEM FINISHED.)`, 1900); await sleep(500);
+        a.row?.remove(); a.gone = true; noise('powerDown', 0.7); await this.dissolve(a, 1100); this.leave(a); this.sync(); await sleep(350);
+        if (!this.g.flags['said:sealed']) { this.g.flags['said:sealed'] = true; await this.talk('sealed'); }
+      } else if (e.t === 'nobody') { this.banner('It lands on nobody. There’s nobody there!', 1500); noise('quake', 1.3, 0.7); this.fx.shake = 0.6; await sleep(1100); }
+      else if (e.t === 'unsealed') { if (e.who.length) { this.fx.shake = 0.6; noise('powerUp', 0.8); await sleep(300); await this.talk('unsealed'); this.banner('EVERYBODY’S BACK!', 1500); noise('checkpoint'); for (const x of this.actors.values()) if (x.u.side === 'us') this.fx.ring(x.home, '#ffd86a', 2.4); await sleep(900); } }
+      else if (e.t === 'join' && e.bench) { this.banner(`${this.b.unit(e.who).name} turns up! They’re next in line.`, 1500); noise('whoosh', 0.8); await sleep(1500); if (events[i + 1]?.t !== 'join') await this.talk('join'); }
       else if (e.t === 'join') { const a = this.enter(this.b.unit(e.who)); this.rows(); a.s.pos.copy(a.home).add(V(9, 0, 0)); noise('whoosh', 0.8); this.fx.flash(this.mid(a), '#ffffff', 80); this.banner(`${a.u.name} turns up!`, 1500); await this.slide(a, a.home, 520, 1.6); noise('punch', 0.7); this.fx.shake = 0.7; this.fx.ring(a.home, '#ffd86a', 2.6); a.pose = 'win'; await sleep(this.o.rescue!.length > 1 ? 350 : 900); if (events[i + 1]?.t !== 'join') await this.talk('join'); a.pose = null; this.sync(); }
       else if (e.t === 'once') { await this.together(e.who.map(A), e.at.map(A)); first = false; }
       else if (e.t === 'fled') { this.banner(e.ok ? 'Legged it!' : 'They’re not having it!', 900); if (e.ok) { noise('whoosh'); await Promise.all([...this.actors.values()].filter((a) => a.u.side === 'us').map((a) => this.slide(a, a.home.clone().add(V(8, 0, 0)), 600))); } else await sleep(700); }
@@ -474,8 +527,13 @@ export class BattleScene {
     void sleep(420).then(() => Promise.all(us.map((a) => this.slide(a, a.home, 380, 0.8))));
     this.queue.style.opacity = '';
   }
-  private async dissolve(a: Actor): Promise<void> {
-    const boss = FOES[a.u.key as FoeId].boss, ms = boss ? 2600 : 620, t0 = performance.now();
+  private async arrive(id: string, slot?: number): Promise<void> {
+    const a = this.enter(this.b.unit(id), slot);
+    this.rows(); a.s.pos.copy(a.home).add(V(8, 0, 0)); this.sync();
+    await this.slide(a, a.home, 300, 0.9); noise('punch', 0.9, 0.5); this.fx.ring(a.home, HEROES[a.u.key as HeroId].colour, 2);
+  }
+  private async dissolve(a: Actor, long = 620): Promise<void> {
+    const boss = a.u.side === 'them' && FOES[a.u.key as FoeId].boss, ms = boss ? 2600 : long, t0 = performance.now();
     a.s.blob.visible = false;
     for (;;) {
       const k = (performance.now() - t0) / ms;
