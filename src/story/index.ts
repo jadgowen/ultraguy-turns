@@ -1,4 +1,5 @@
 // All the chapters, as one lot, and the Creator's notes.
+import { FEWER, PLAIN, half } from '../game/scarce';
 import type { Game } from '../game/party';
 import type { Chapter, Scene, Spot } from './cue';
 import { EIGHT } from './eight';
@@ -21,8 +22,9 @@ export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c)
 export const THINGS: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.things ?? {}));
 export const SOLVED: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.solved ?? {}));
 export const SPOTS: readonly Spot[] = CHAPTERS.flatMap((c) => c.spots ?? []);
-export const CHESTS: Chapter['chests'] = Object.assign({}, ...CHAPTERS.map((c) => c.chests));
-export const FINDS: NonNullable<Chapter['finds']> = Object.assign({}, ...CHAPTERS.map((c) => c.finds ?? {}));
+const less = <T extends { bag?: Parameters<typeof half>[0] }>(of: Record<string, T>, gone: ReadonlySet<string>): Record<string, T> => Object.fromEntries(Object.entries(of).filter(([id]) => !gone.has(id)).map(([id, x]) => [id, x.bag ? { ...x, bag: half(x.bag) } : x]));
+export const CHESTS: Chapter['chests'] = less(Object.assign({}, ...CHAPTERS.map((c) => c.chests)), FEWER);
+export const FINDS: NonNullable<Chapter['finds']> = less(Object.assign({}, ...CHAPTERS.map((c) => c.finds ?? {})), PLAIN);
 export const ENTER = (map: string): Scene[] => CHAPTERS.flatMap((c) => (c.enter?.[map] ? [c.enter[map]] : []));
 export const KEYS = (f: Record<string, boolean>): { name: string; text: string }[] => CHAPTERS.flatMap((c) => c.keys ?? []).filter((k) => k.when(f));
 export const goal = (g: Game): string => CHAPTERS.flatMap((c) => c.goals).find(([f]) => f(g.flags))?.[1] ?? 'Nobody’s in a hurry. Go wherever you like.';

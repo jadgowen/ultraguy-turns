@@ -18,8 +18,9 @@
 //
 // TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
-import { levelOf, pace, tough } from './tough';
-import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
+import { PAY, POCKETS } from './scarce';
+import { AT, levelOf, pace, tough } from './tough';
+import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId, worthTo } from './data';
 import { meet } from './book';
 import { FRONT, duosOf, join, level, skillsOf, stats, type Game } from './party';
 import { harder, type Guard, type Timing } from './timing';
@@ -317,8 +318,8 @@ export class Battle {
       weight = 0.8;
       ev.push({ t: 'item', who: u.id, item: c.item, at: this.targets(u, it.aim, t.id).map((x) => x.id) });
       if ('revive' in it) this.raise(t, Math.round(t.maxHp * it.revive), ev);
-      if ('heal' in it) for (const x of this.targets(u, it.aim, t.id)) this.mend(x, it.heal, ev);
-      if ('en' in it) { const n = Math.min(it.en, t.maxEn - t.en); t.en += n; ev.push({ t: 'en', who: t.id, n }); }
+      if ('heal' in it) for (const x of this.targets(u, it.aim, t.id)) this.mend(x, worthTo(c.item, x.maxHp), ev);
+      if ('en' in it) { const n = Math.min(worthTo(c.item, t.maxEn), t.maxEn - t.en); t.en += n; ev.push({ t: 'en', who: t.id, n }); }
     } else {
       const s = SKILLS[c.skill], goes = Math.min(c.goes, u.goes), at = s.seals && c.at === u.id ? [] : this.targets(u, s.aim, c.at);
       u.en -= u.side === 'us' ? s.cost : 0;
@@ -539,6 +540,6 @@ export class Battle {
     for (const m of this.g.party) { const u = this.unit(m.id); m.hp = Math.max(1, u.hp); m.en = u.en; }
     if (this.over !== 'won') return { xp: 0, bolts: 0, found: [] };
     const ds = this.foes.map((k) => tough(this.g, k));
-    return { xp: ds.reduce((n, d) => n + d.xp, 0), bolts: ds.reduce((n, d) => n + d.bolts, 0), found: ds.flatMap((d) => (d.drop && this.rnd() < d.drop[1] ? [d.drop[0]] : [])) };
+    return { xp: ds.reduce((n, d) => n + d.xp, 0), bolts: Math.round(ds.reduce((n, d) => n + d.bolts, 0) * PAY(Math.max(...this.foes.map((k) => AT[k])))), found: ds.flatMap((d) => (d.drop && this.rnd() < d.drop[1] * POCKETS ? [d.drop[0]] : [])) };
   }
 }

@@ -1,7 +1,7 @@
 // The menu: the whole screen of it. Who you are, what you've got, who's wearing it, and what you're meant to be doing.
 import type { Sheet } from '../art/pix';
 import { icon } from '../art/icons';
-import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats, worthOf } from '../game/data';
+import { EL_INFO, FOES, GEAR, HEROES, ITEMS, ITEM_IDS, SKILLS, SLOTS, SLOT_IDS, STAT_NAMES, gearDoes, type GearId, type HeroId, type ItemId, type SkillId, type Stats, worthOf, worthTo } from '../game/data';
 import { Chart } from '../art/atlas';
 import { LINKS, TALL, WIDE, beenTo, heardOf, spotOf, toward, type Spot, type Way } from '../game/atlas';
 import { BOOK, BOOKED } from '../game/book';
@@ -105,7 +105,7 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
   const itemPage = (): HTMLElement => { const p = fresh('list-page', 'THE BAG'); if (!listed().length) el('none', 'Nothing in it. Some fluff.', p); return p; };
   /** Whether there'd be any point. */
   const needs = (i: ItemId, m: Member): boolean => { const it = ITEMS[i], s = of(m); return 'heal' in it ? m.hp < s.hp : 'en' in it ? m.en < s.en : false; };
-  const give = (i: ItemId, m: Member): void => { const it = ITEMS[i], s = of(m); if ('heal' in it) m.hp = Math.min(s.hp, m.hp + it.heal); if ('en' in it) m.en = Math.min(s.en, m.en + it.en); };
+  const give = (i: ItemId, m: Member): void => { const it = ITEMS[i], s = of(m); if ('heal' in it) m.hp = Math.min(s.hp, m.hp + worthTo(i, s.hp)); if ('en' in it) m.en = Math.min(s.en, m.en + worthTo(i, s.en)); };
   const no = (t: string) => { say(t); noise('deflect', 0.8, 0.3); };
   async function items(): Promise<void> {
     for (let at = 0; ; ) {

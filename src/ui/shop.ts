@@ -1,7 +1,7 @@
 // The shop: who's selling, what there is, and what it'd do for whoever it's for. All of it before you've paid for it.
 import type { Sheet } from '../art/pix';
 import { icon } from '../art/icons';
-import { GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, SLOTS, SLOT_IDS, STAT_NAMES, type GearId, type HeroId, type ItemId, type Slot, type Stats } from '../game/data';
+import { GEAR, GEAR_IDS, HEROES, ITEMS, ITEM_IDS, SLOTS, SLOT_IDS, STAT_NAMES, type GearId, type HeroId, type ItemId, type Slot, type Stats, costs, worthTo } from '../game/data';
 import { FRONT, bestow, fits, level, stats, wares, wear, type Game, type Member } from '../game/party';
 import { press } from '../input';
 import { blip, noise } from '../sound';
@@ -16,7 +16,7 @@ interface Good { shelf: string; item?: ItemId; gear?: GearId; name: string; pric
 /** What's out, shelf by shelf: things for the bag, then a shelf for each place you can wear something, with everything that's for the same one of you together. */
 export function goods(g: Game, ch: number): Good[] {
   const whose = (x: GearId) => g.party.findIndex((m) => m.id === GEAR[x].who), gear = wares(g, ch, GEAR_IDS).sort((a, b) => whose(a) - whose(b) || GEAR[b].ch - GEAR[a].ch);
-  return [...ITEM_IDS.filter((x) => ch > 1 || g.round || (x !== 'flask' && x !== 'battery')).map((id): Good => ({ shelf: 'FOR THE BAG', item: id, name: ITEMS[id].name, price: ITEMS[id].price })),
+  return [...ITEM_IDS.filter((x) => ch > 1 || g.round || (x !== 'flask' && x !== 'battery')).map((id): Good => ({ shelf: 'FOR THE BAG', item: id, name: ITEMS[id].name, price: costs(id, ch) })),
     ...SLOT_IDS.flatMap((s) => gear.filter((x) => GEAR[x].slot === s).map((id): Good => ({ shelf: SHELF[s], gear: id, name: GEAR[id].name, price: GEAR[id].price })))];
 }
 /** How they are now, and how they'd be with it on instead of whatever's there. */
@@ -45,7 +45,7 @@ export async function openShop(g: Game, v: Vendor, ch: number, art: (id: string,
     name(x, it.text, `YOU’VE GOT ${g.bag[x.item!]}`);
     const l = el('who-needs', '', side);
     for (const m of g.party) {
-      const s = stats(m.id, lv, g.on), en = 'en' in it, a = en ? m.en : m.hp, b = en ? s.en : s.hp, up = 'heal' in it ? it.heal : 'en' in it ? it.en : 0, then = Math.min(b, a + up), r = el('', '', l);
+      const s = stats(m.id, lv, g.on), en = 'en' in it, a = en ? m.en : m.hp, b = en ? s.en : s.hp, up = worthTo(x.item!, b), then = Math.min(b, a + up), r = el('', '', l);
       r.append(small(m.id));
       el('gauge', `<span><small>${en ? 'EN' : 'HP'}</small>${a}${then > a ? ` <em>▶ ${then}</em>` : ''}<small>/${b}</small></span><i class="${en ? 'en' : ''}"><u class="more-of" style="width:${(100 * then) / b}%"></u><u style="width:${(100 * a) / b}%"></u></i>`, r);
     }

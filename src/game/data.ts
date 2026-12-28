@@ -403,17 +403,22 @@ export const HEROES: Record<HeroId, HeroDef> = {
 };
 
 export const ITEMS = {
-  orange: { name: 'ORANGE', text: 'Mends one of you for 50.', price: 15, aim: 'ally', heal: 50 },
-  bun: { name: 'CURRANT BUN', text: 'Mends one of you for 25.', price: 7, aim: 'ally', heal: 25 },
-  urn: { name: 'POT OF TEA', text: 'Mends everybody for 40.', price: 45, aim: 'allies', heal: 40 },
-  mint: { name: 'MINT', text: 'Gives one of you back 7 EN. Bit of fluff on it.', price: 12, aim: 'ally', en: 7 },
-  crisps: { name: 'CRISPS', text: 'Gives one of you back 15 EN.', price: 25, aim: 'ally', en: 15 },
-  flask: { name: 'FLASK OF TEA', text: 'Mends one of you for 160. Still hot.', price: 60, aim: 'ally', heal: 160 },
-  battery: { name: 'BATTERY', text: 'Gives one of you back 45 EN.', price: 80, aim: 'ally', en: 45 },
+  orange: { name: 'ORANGE', text: 'Mends one of you for 50, or a good fifth.', price: 15, aim: 'ally', heal: 50 },
+  bun: { name: 'CURRANT BUN', text: 'Mends one of you for 25, or a bit more.', price: 7, aim: 'ally', heal: 25 },
+  urn: { name: 'POT OF TEA', text: 'Mends everybody for 40, or about a fifth.', price: 45, aim: 'allies', heal: 40 },
+  mint: { name: 'MINT', text: 'Gives one of you back 7 EN, or a bit more. Bit of fluff on it.', price: 12, aim: 'ally', en: 7 },
+  crisps: { name: 'CRISPS', text: 'Gives one of you back 15 EN, or a good few.', price: 25, aim: 'ally', en: 15 },
+  flask: { name: 'FLASK OF TEA', text: 'Mends one of you for 160, or getting on for half. Still hot.', price: 60, aim: 'ally', heal: 160 },
+  battery: { name: 'BATTERY', text: 'Gives one of you back 45 EN, or a good third.', price: 80, aim: 'ally', en: 45 },
   fuse: { name: 'SPARE FUSE', text: 'Gets one of you back up, half mended.', price: 40, aim: 'fallen', revive: 0.5 },
 } as const satisfies Record<string, { name: string; text: string; price: number; aim: Aim; heal?: number; en?: number; revive?: number }>;
 export type ItemId = keyof typeof ITEMS;
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
+/** It does what it says, or its share of however much there is of you, whichever's more. (A flask did next to nothing, by the end) */
+const SHARE: Partial<Record<ItemId, number>> = { bun: 0.12, orange: 0.22, urn: 0.2, flask: 0.42, mint: 0.08, crisps: 0.16, battery: 0.35 };
+export const worthTo = (id: ItemId, most: number): number => { const it = ITEMS[id]; return Math.max('heal' in it ? it.heal : 'en' in it ? it.en : 0, Math.round(most * (SHARE[id] ?? 0))); };
+/** What they want for it. It's dearer, the further out you get. */
+export const costs = (id: ItemId, ch: number): number => (ch > 1 ? Math.round((ITEMS[id].price * (1 + (ch - 1) * 0.3)) / 5) * 5 : ITEMS[id].price);
 
 /** Where it goes on you: one of each. */
 export const SLOTS = { hands: 'IN HAND', body: 'WORN', extra: 'KEEPSAKE' } as const;

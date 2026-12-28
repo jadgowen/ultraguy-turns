@@ -1,5 +1,6 @@
 // The lie of the land. A map's painted a brushful at a time (blobs, roads, water, stairs) on squares with a height each.
 // Pure: src/render/world.ts builds what's here.
+import { FEWER, PLAIN } from './scarce';
 import { noise, seeded } from '../art/pix';
 import type { FolkId } from '../art/cast';
 import { gone } from './puzzles';
@@ -81,6 +82,7 @@ export class Land {
 }
 
 export function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id' | 'name' | 'w' | 'h' | 'cells' | 'at' | 'height'>): GameMap {
+  o.things = o.things.filter((t) => !FEWER.has(t.id!)).map((t) => (PLAIN.has(t.id!) ? { ...t, id: undefined } : t));
   for (const b of o.houses) land.rect(b.x, b.z, b.x + b.w - 1, b.z + b.d - 1, (c) => { c.solid = c.bare = true; c.tree = false; });
   // Every door goes somewhere, or doesn't
   o.houses.forEach((b, i) => {
@@ -1151,7 +1153,7 @@ function farend(): GameMap {
       { kind: 'hatch', x: 9, z: 33, id: 'lift9' }, { kind: 'fire', x: 15, z: 33, id: 'fire' }, { kind: 'sign', x: 26, z: 33, id: 'sign_address' }, { kind: 'chest', x: 32, z: 35, id: 'c_farend1' }, { kind: 'phone', x: 20, z: 25, id: 'fe_phone' }, { kind: 'papers', x: 29, z: 36, id: 'fe_sum' }, { kind: 'plant', x: 34, z: 33, id: 'fe_flower' },
       { kind: 'oxo', x: 10, z: 20 }, O(10, 20), X(11, 20), X(10, 21), O(11, 21), X(10, 22), { kind: 'plate', x: 12, z: 22, id: 'ox_last', colour: '#8ea0f0' }, { kind: 'block', x: 15, z: 24, id: 'ox_o', mark: 'nought' }, { kind: 'pencil', x: 7, z: 18, h: 2.4 }, { kind: 'pencil', x: 16, z: 18, h: 1.8 }, { kind: 'sign', x: 8, z: 24, id: 'sign_oxo' },
       { kind: 'bars', x: 21, z: 15, h: 4, id: 'fe_bars', until: 'oxo', colour: '#e0b040' }, { kind: 'pencil', x: 20, z: 18, h: 3 }, { kind: 'pencil', x: 26, z: 18, h: 2.6 },
-      { kind: 'stall', x: 36, z: 24, id: 'shop' }, { kind: 'barrel', x: 32, z: 22, id: 'fe_ring' }, { kind: 'fire', x: 15, z: 8, id: 'fire' }, { kind: 'chest', x: 7, z: 8, id: 'c_farend2' }, { kind: 'pot', x: 26, z: 3, id: 'fe_bowl' }, { kind: 'crate', x: 11, z: 4, id: 'fe_tape' }, { kind: 'lamp', x: 19, z: 4 }, { kind: 'lamp', x: 27, z: 5 }, { kind: 'hauler', x: 29, z: 9, id: 'hauler9', when: (f) => !!f.sealed && !f.finished },
+      { kind: 'stall', x: 36, z: 24, id: 'shop' }, { kind: 'barrel', x: 32, z: 22, id: 'fe_ring' }, { kind: 'chest', x: 7, z: 8, id: 'c_farend2' }, { kind: 'pot', x: 26, z: 3, id: 'fe_bowl' }, { kind: 'crate', x: 11, z: 4, id: 'fe_tape' }, { kind: 'lamp', x: 19, z: 4 }, { kind: 'lamp', x: 27, z: 5 }, { kind: 'hauler', x: 29, z: 9, id: 'hauler9', when: (f) => !!f.sealed && !f.finished },
     ],
     npcs: [
       { who: 'nought', x: 7.8, z: 20.6, id: 'nought', face: 'e' }, { who: 'cross', x: 15.2, z: 20.4, id: 'cross', face: 'w' }, { who: 'shopping', x: 36.3, z: 23, id: 'shopping', face: 's', over: 1 }, { who: 'lady', x: 36.8, z: 7.2, id: 'lady', face: 'w' }, { who: 'moggy', x: 29.4, z: 26.4, id: 'moggy', face: 's' },

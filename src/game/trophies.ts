@@ -30,7 +30,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'places', name: 'THE LONG WAY ROUND', hint: 'For setting foot in sixty different places.', text: 'Sixty places, and you wiped your feet at nearly all of them.', far: (g) => [g.been?.length ?? 0, 60] },
   { id: 'nosy', name: 'IT WASN’T LOCKED', hint: 'For looking in forty things that weren’t yours.', text: 'Pots, drawers, somebody’s boots. Forty of them. You always put the lid back.', far: (g) => [flags(g, 'got:'), 40] },
   { id: 'skint', name: 'SKINT', hint: 'For having nothing at all in your pocket.', text: 'Not one bolt. You had a look in the lining as well.', far: yes((g) => g.bolts === 0) },
-  { id: 'loaded', name: 'JINGLES WHEN YOU WALK', hint: 'For having ten thousand bolts, and nothing you wanted.', text: 'Ten thousand bolts. They’ll never sneak up on anybody again.', far: (g) => [g.bolts, 10000] },
+  { id: 'loaded', name: 'JINGLES WHEN YOU WALK', hint: 'For having five thousand bolts, and nothing you wanted.', text: 'Five thousand bolts. They’ll never sneak up on anybody again.', far: (g) => [g.bolts, 5000] },
   { id: 'buns', name: 'JUST IN CASE', hint: 'For carrying a lot more CURRANT BUNS than anybody needs.', text: 'Fifteen buns. You’re not going to eat them. You just like to know they’re there.', far: (g) => [g.bag.bun, 15] },
   { id: 'still', name: 'STATUE', hint: 'For standing quite still, out of doors, for two whole minutes.', text: 'Two minutes. A bird had a look at you.', far: odd('still', 1) },
   { id: 'eleven', name: 'ELEVENSES', hint: 'For being here at eleven o’clock in the morning, when the kettle’s on. (A real one.)', text: 'It was eleven o’clock, and there you were. That’s just good manners.', far: yes((_g, at) => at.getHours() === 11 && at.getMinutes() < 15) },
