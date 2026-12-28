@@ -18,7 +18,7 @@
 //
 // TIMING. `act` takes how well you timed it (src/game/timing.ts), if it's a fight that has any: a better hit for us, and for
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
-import { levelOf, tough } from './tough';
+import { levelOf, pace, tough } from './tough';
 import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId } from './data';
 import { meet } from './book';
 import { FRONT, duosOf, join, level, skillsOf, stats, type Game } from './party';
@@ -126,6 +126,8 @@ export class Battle {
   patience = 0;
   /** Whether there's any timing to it. (All of them, these days.) */
   readonly timed: boolean;
+  /** The level it's as hard as: how quick everybody is goes by that. */
+  private readonly hard: number;
   private well = 0;
   /** Dodging the blow that's landing now. */
   private dodging = false;
@@ -134,11 +136,12 @@ export class Battle {
   /** `rescue`: who turns up, once the boss is far enough down. */
   constructor(readonly g: Game, readonly foes: readonly FoeId[], readonly bag = g.bag, private rnd: () => number = Math.random, private rescue: readonly HeroId[] = []) {
     this.timed = foes.every((k) => FOES[k].timed);
+    this.hard = Math.max(...foes.map((k) => levelOf(g, k)));
     const all = g.party.map((m) => this.hero(m.id)), us = all.slice(0, FRONT);
     this.bench = all.slice(FRONT);
     const them = foes.map((k, i): Unit => {
       const d = tough(g, k), same = foes.filter((x) => x === k).length > 1;
-      return { ...blank(), id: `foe${i}`, side: 'them', key: k, name: d.name + (same ? ` ${'ABC'[foes.slice(0, i).filter((x) => x === k).length]}` : ''), hp: d.stats.hp, maxHp: d.stats.hp, en: 0, maxEn: 0, atk: d.stats.atk, mag: d.stats.mag, def: d.stats.def, spd: d.stats.spd, at: 0, weak: d.weak, grip: d.grip, maxGrip: d.grip, skills: d.moves.map(([s]) => s), fight: d.moves[0][0] };
+      return { ...blank(), id: `foe${i}`, side: 'them', key: k, name: d.name + (same ? ` ${'ABC'[foes.slice(0, i).filter((x) => x === k).length]}` : ''), hp: d.stats.hp, maxHp: d.stats.hp, en: 0, maxEn: 0, atk: d.stats.atk, mag: d.stats.mag, def: d.stats.def, spd: pace(d.stats.spd, this.hard, { lv: levelOf(g, k), id: k }), at: 0, weak: d.weak, grip: d.grip, maxGrip: d.grip, skills: d.moves.map(([s]) => s), fight: d.moves[0][0] };
     });
     this.units = [...us, ...them];
     // What you found out about a kind of foe last time, you still know
@@ -149,7 +152,7 @@ export class Battle {
 
   private hero(id: HeroId): Unit {
     const m = this.g.party.find((x) => x.id === id)!, lv = level(this.g), s = stats(id, lv, this.g.on);
-    return { ...blank(), id, side: 'us', key: id, name: HEROES[id].name, hp: m.hp, maxHp: s.hp, en: m.en, maxEn: s.en, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, at: 0, weak: [], grip: 0, maxGrip: 0, skills: skillsOf(id, lv), fight: HEROES[id].fight };
+    return { ...blank(), id, side: 'us', key: id, name: HEROES[id].name, hp: m.hp, maxHp: s.hp, en: m.en, maxEn: s.en, atk: s.atk, mag: s.mag, def: s.def, spd: pace(s.spd, this.hard), at: 0, weak: [], grip: 0, maxGrip: 0, skills: skillsOf(id, lv), fight: HEROES[id].fight };
   }
   unit(id: string): Unit { return [...this.units, ...this.bench, ...this.sealed].find((u) => u.id === id)!; }
   /** There's a gap, and somebody to go in it. */
@@ -456,7 +459,7 @@ export class Battle {
     }
     if (weak && t.side === 'them' && !t.lost) this.loosen(t, ev, once);
     if (t.side === 'them' && FOES[t.key as FoeId].boss && was > t.maxHp / 2 && t.hp <= t.maxHp / 2) {
-      t.spd = Math.round(t.spd * 1.2);
+      t.spd *= 1.2;
       t.atk = Math.round(t.atk * 1.1);
       ev.push({ t: 'rage', who: t.id });
     }

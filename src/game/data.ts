@@ -653,8 +653,8 @@ const F = {
   badpenny: { name: 'A BAD PENNY', timed: true, off: 3, prize: 'goodpenny', stats: { hp: 250, atk: 27, mag: 18, def: 16, spd: 12 }, weak: ['clang', 'fire'], grip: 5, moves: [['turnsup', 5], ['heads', 4]], xp: 50, bolts: 101, size: 1 },
   bluemoon: { name: 'ONCE IN A BLUE MOON', timed: true, off: 3, prize: 'bitofmoon', stats: { hp: 650, atk: 42, mag: 44, def: 20, spd: 14 }, weak: ['shot', 'cut'], grip: 5, moves: [['shines', 5], ['tide', 4]], xp: 120, bolts: 200, flies: true },
   leapday: { name: 'THE TWENTY-NINTH', timed: true, off: 3, prize: 'extraday', stats: { hp: 1100, atk: 70, mag: 60, def: 28, spd: 18 }, weak: ['cut', 'clang', 'fire'], grip: 6, moves: [['leaps', 5], ['tearsoff', 4]], xp: 200, bolts: 366 },
-  biscuit: { name: 'THE LAST BISCUIT', timed: true, off: 3, prize: 'lastbiscuit', stats: { hp: 3200, atk: 92, mag: 90, def: 36, spd: 17 }, weak: ['frost', 'spark', 'shot'], grip: 6, moves: [['goon', 5], ['crumbs', 4]], xp: 380, bolts: 420 },
-  othersock: { name: 'THE OTHER SOCK', timed: true, off: 3, prize: 'pairofsocks', stats: { hp: 5900, atk: 118, mag: 114, def: 46, spd: 23 }, weak: ['cut', 'fire', 'frost'], grip: 6, moves: [['inside', 5], ['static', 4]], xp: 620, bolts: 560, flies: true },
+  biscuit: { name: 'THE LAST BISCUIT', timed: true, off: 4, prize: 'lastbiscuit', stats: { hp: 3200, atk: 92, mag: 90, def: 36, spd: 17 }, weak: ['frost', 'spark', 'shot'], grip: 6, moves: [['goon', 5], ['crumbs', 4]], xp: 380, bolts: 420 },
+  othersock: { name: 'THE OTHER SOCK', timed: true, off: 5, prize: 'pairofsocks', stats: { hp: 5900, atk: 118, mag: 114, def: 46, spd: 23 }, weak: ['cut', 'fire', 'frost'], grip: 6, moves: [['inside', 5], ['static', 4]], xp: 620, bolts: 560, flies: true },
   emptytill: { name: 'A TILL WITH NOBODY AT IT', timed: true, off: 3, prize: 'nowaiting', stats: { hp: 8600, atk: 160, mag: 152, def: 62, spd: 40 }, weak: ['spark', 'clang', 'shot'], grip: 7, moves: [['nextplease', 5], ['unexpected', 4]], xp: 900, bolts: 1500 },
 } satisfies Record<string, FoeDef>;
 export type FoeId = keyof typeof F;

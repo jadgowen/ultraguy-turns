@@ -23,6 +23,17 @@ export function levelOf(g: Pick<Game, 'round' | 'xp'>, k: FoeId): number {
   const at = AT[k], r = g.round ?? 0, now = r ? (r > 1 ? 93 + at * 0.1 : 58 + at * 0.6) : at;
   return FOES[k].grows ? Math.max(now, Math.min(99, level(g))) : now;
 }
+/** How quick one of you'd be, at that level, in something decent. */
+const YOURS = (lv: number): number => 12 + 0.42 * (lv - 1);
+/** How much quicker being quicker makes you (1's all of it), and how near to you they are, if they're nothing special. (Nearer, the further on you meet them) */
+const EDGE = 0.5, NEAR: Line = [[12, 0.94], [44, 1.1], [99, 1.1]];
+/** How quick somebody really is, in a fight that's as hard as level `lv`. Everybody of yours gets quicker every level, and nothing you meet does,
+ *  so by the end you'd all have had two goes before anybody'd hit you. This keeps them up with you: if you want more goes than they get, PUSH IN.
+ *  (Not much, to start with. It's all there by the end of Chapter Two) */
+export function pace(spd: number, lv: number, foe?: { lv: number; id: FoeId }): number {
+  const you = YOURS(lv), much = Math.min(1, Math.max(0, (lv - 5) / 7)), to = foe === undefined ? you * (spd / you) ** EDGE : you * on(NEAR, Math.max(12, AT[foe.id])) * (spd / on(SPD, foe.lv)) ** EDGE;
+  return spd + (to - spd) * much;
+}
 export const HOW_NAMES: Record<How | 'normal', string> = { gentle: 'GENTLE', normal: 'NORMAL', hard: 'HARD' };
 /** How much more of them there is, how much harder they hit, how much quicker they are, and what's in their pockets. */
 export const HOW: Record<How, { hp: number; hit: number; spd: number; bolts: number }> = { gentle: { hp: 0.8, hit: 0.6, spd: 0.94, bolts: 1 }, hard: { hp: 1.25, hit: 1.85, spd: 1.1, bolts: 1.25 } };
