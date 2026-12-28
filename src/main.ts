@@ -458,7 +458,7 @@ function frame(now: number): void {
   tick(now);
 }
 function tick(now: number): void {
-  const raw = (now - last) / 1000, dt = Math.min(0.05, raw);
+  const raw = Math.max(0, now - last) / 1000, dt = Math.min(0.05, raw);
   last = now;
   pollPad(dt);
   g.secs += field?.free ? dt : 0;

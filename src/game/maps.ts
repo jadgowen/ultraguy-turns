@@ -7,6 +7,7 @@ import { gone } from './puzzles';
 import type { FoeId, PackId } from './data';
 import { brollies, dotted, dunes, hedges, lastpost, leads, lineside, offices, round, shelf, sums } from './trails';
 import { lastpage } from './lastpage';
+import { backstairs, gallery, lightup } from './climbs';
 import { clock, tower } from './tower';
 import { basket, canteen, dead, light, marbles, short, sidings, sill, sofa, verse } from './annex';
 import type { Grove, HouseLook, Kind, Season } from '../art/scenery';
@@ -489,7 +490,7 @@ function cliff(): GameMap {
       { kind: 'lamp', x: 18, z: 60 }, { kind: 'lamp', x: 15, z: 45 }, { kind: 'lamp', x: 21, z: 28 }, { kind: 'lamp', x: 14, z: 16 }, { kind: 'lamp', x: 15, z: 8 }, { kind: 'lamp', x: 21, z: 8 }, { kind: 'sign', x: 13, z: 60, id: 'sign_sea' },
     ],
     npcs: [{ who: 'operator', x: 18.5, z: 6, id: 'operator', when: TWO, awake: true }],
-    exits: [{ x0: 13, z0: 64, x1: 20, z1: 65, to: 'dunes', x: 76, z: 20.6, face: 's' }, { x0: 11.3, z0: 37, x1: 13.7, z1: 38.3, to: 'caves', x: 16, z: 25.5, face: 'n', need: 'n' }, { x0: 27.3, z0: 21, x1: 29.7, z1: 22.3, to: 'caves', x: 32, z: 2.6, face: 's', need: 'n' }, { x0: 21.3, z0: 15, x1: 23.7, z1: 16.3, to: 'light', x: 13, z: 14.6, face: 'n', need: 'n' }],
+    exits: [{ x0: 13, z0: 64, x1: 20, z1: 65, to: 'dunes', x: 76, z: 20.6, face: 's' }, { x0: 11.3, z0: 37, x1: 13.7, z1: 38.3, to: 'caves', x: 16, z: 25.5, face: 'n', need: 'n' }, { x0: 27.3, z0: 21, x1: 29.7, z1: 22.3, to: 'caves', x: 32, z: 2.6, face: 's', need: 'n' }, { x0: 21.3, z0: 15, x1: 23.7, z1: 16.3, to: 'lightup', x: 10.5, z: 63.4, face: 'n', need: 'n' }],
     danger: (x, z) => (z > 58 || z < 17 || Math.hypot(x - 12, z - 21) < 6 || Math.hypot(x - 12, z - 38) < 3 || Math.hypot(x - 28, z - 23) < 3 ? null : z > 38 ? 'shore' : 'line'),
   });
 }
@@ -947,7 +948,7 @@ function stacks(): GameMap {
   things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'st_bars', until: 'temper', colour: '#e8505a' }, { kind: 'sign', x: 29, z: 3, id: 'sign_marbles' });
   return make('stacks', 'THE STACKS', l, { season: 'home', mood: 'home', music: 'stacks', ch: 7, arena: 'stacks', calm: 2.2, houses: [], things, danger: (_x, z) => (z > 24 || z < 7 ? null : 'stacks'),
     npcs: [...npcs, { who: 'bill', x: 20.6, z: 17.6, id: 'bill', face: 's', when: (f) => !f.culled }],
-    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'count', x: 15, z: 19.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'brollies', x: 18, z: 2.8, face: 's' }, { x0: 34.2, z0: 4, x1: 36, z1: 6, to: 'marbles', x: 9, z: 22.4, face: 'n' }] });
+    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'gallery', x: 15.5, z: 78.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'brollies', x: 18, z: 2.8, face: 's' }, { x0: 34.2, z0: 4, x1: 36, z1: 6, to: 'marbles', x: 9, z: 22.4, face: 'n' }] });
 }
 const COUNT = [
     '                              ',
@@ -981,7 +982,7 @@ function count(): GameMap {
   racked(COUNT, l, things);
   things.push({ kind: 'sign', x: 10, z: 17, id: 'sign_count' }, { kind: 'sign', x: 8, z: 10, id: 'sign_cull', when: (f) => !!f.culled && !f.redrawn });
   return make('count', 'THE COUNTING ROOM', l, { season: 'home', mood: 'desk', music: 'stacks', ch: 7, arena: 'stacks', houses: [], things, npcs: [...npcs, { who: 'audit', x: 15, z: 5, id: 'audit', face: 's' }, { who: 'bill', x: 6.4, z: 10.9, id: 'bill7', face: 's', when: (f) => !!f.culled && !f.redrawn }], danger: () => null,
-    exits: [{ x0: 12.6, z0: 22, x1: 17.4, z1: 23, to: 'stacks', x: 18, z: 2.4, face: 's' }] });
+    exits: [{ x0: 12.6, z0: 22, x1: 17.4, z1: 23, to: 'gallery', x: 15.5, z: 7.8, face: 's' }] });
 }
 
 // EIGHT -----------------------------------------------------------------------------------------------------------------------
@@ -1134,7 +1135,7 @@ function windows(): GameMap {
   things.push({ kind: 'bars', x: 4, z: 21, h: 26, id: 'wn_bars', until: 'fed', colour: '#e8e0c4' });
   return make('windows', 'WINDOWS 1 TO 999', l, { season: 'home', mood: 'works', music: 'windows', ch: 8, arena: 'hall', calm: 2.2, houses: [], things, danger: (x, z) => (z > 20 || (z < 7 && x > 12 && x < 21) ? null : 'windows'),
     npcs: [...npcs, { who: 'jobsworth', x: 17, z: 3, id: 'jobsworth', face: 's', size: 0.8 }],
-    exits: [{ x0: 14.6, z0: 27.4, x1: 19.4, z1: 29, to: 'offices', x: 18, z: 2.8, face: 's' }, { x0: 32.1, z0: 22, x1: 34, z1: 24, to: 'canteen', x: 14, z: 18.4, face: 'n' }] });
+    exits: [{ x0: 14.6, z0: 27.4, x1: 19.4, z1: 29, to: 'backstairs', x: 12.5, z: 7.8, face: 's' }, { x0: 32.1, z0: 22, x1: 34, z1: 24, to: 'canteen', x: 14, z: 18.4, face: 'n' }] });
 }
 
 // NINE ------------------------------------------------------------------------------------------------------------------------
@@ -1303,7 +1304,7 @@ function arena(kind: Arena): GameMap {
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { lastpage, tower, clock, leads, shelf, round, lastpost, brollies, hedges, offices, sums, dotted, dunes, lineside, halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { lastpage, tower, clock, lightup, gallery, backstairs, leads, shelf, round, lastpost, brollies, hedges, offices, sums, dotted, dunes, lineside, halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => Object.hasOwn(PLACES, id);

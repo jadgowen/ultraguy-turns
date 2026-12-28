@@ -301,6 +301,7 @@ export const TWO: Chapter = {
     [(f) => !!f.cull && !f.cliffin, 'East out of the harbour, along THE COAST PATH, and up the cliff road to the EXCHANGE.'],
     [(f) => !!f.cliffin && !f.sluice, 'The cliff road’s gated off. There’s a cave, on the left on the way up, and the sluices for the gates are in it. The sign says what order.'],
     [(f) => !!f.sluice && !f.answered, 'The way up’s open. There’s a RELAY hut, by the fire at the top, and it’s got hold of everybody’s line. Light all five at once.'],
+    [(f) => !!f.answered && !f.lit, 'The last gate won’t open, and you can’t see why. There’s a LIGHTHOUSE, up the cliff, and it’s not lit. It’s all the way up the stairs.'],
     [(f) => !!f.lit && !f.operator, 'Right up to the top of the cliff. THE OPERATOR.'],
   ],
 };

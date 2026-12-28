@@ -250,7 +250,7 @@ export const SEVEN: Chapter = {
     [(f) => !!f.lost && !f.socks, 'Eight drawers, four pairs of socks. Open two at a time. MISS LAY’ll let you in the back.'],
     [(f) => !!f.socks && !f.stacks, 'THE STACKS. Out of the big doorway, at the back of LOST PROPERTY, and through THE UMBRELLA WOOD.'],
     [(f) => !!f.stacks && !f.auditmet, 'Up through THE STACKS. Each handle moves the shelves that are painted to match. Some open, and some shut.'],
-    [(f) => !!f.auditmet && !f.audited, 'THE AUDIT’s at the top of THE STACKS. It’s still counting.'],
+    [(f) => !!f.auditmet && !f.audited, 'THE AUDIT’s in the COUNTING ROOM, all the way up THE TOP SHELVES, at the back of THE STACKS. It’s still counting.'],
     [(f) => !!f.eight && !f.overflow, 'The lift, in the COUNTING ROOM, goes up to NOW SERVING. It’s come. RIVET doesn’t know about CULL. Somebody ought to tell her.'],
   ],
 };

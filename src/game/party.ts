@@ -55,7 +55,7 @@ export function lineUp(g: Game, a: number, b: number): boolean {
 
 const empty = (): Record<ItemId, number> => Object.fromEntries(ITEM_IDS.map((i) => [i, 0])) as Record<ItemId, number>;
 /** Goes up whenever there's more of the middle of it. */
-export const MADE = 7;
+export const MADE = 8;
 export const newGame = (): Game => {
   const g: Game = { v: 2, made: MADE, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, book: {}, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
   join(g, 'ultraguy');
@@ -155,6 +155,8 @@ export function mend(g: Game): Game {
   if ((g.made ?? 1) < 6) for (const [past, map, ...of] of [['cliffin', 'dunes', 'dunesin', 'dunesmid'], ['worksin', 'lineside', 'linein', 'linemid'], ['folder', 'leads', 'leadsin', 'leadsmid'], ['watered', 'shelf', 'shelfin', 'shelfmid'], ['office', 'round', 'roundin', 'roundmid'], ['chain', 'lastpost', 'lastin', 'lastmid'], ['stacks', 'brollies', 'brollyin', 'brollymid'], ['serving', 'hedges', 'hedgein', 'hedgemid'], ['windows', 'offices', 'officesin', 'officemid'], ['bagged', 'sums', 'sumsin', 'summid'], ['corner', 'dotted', 'dottedin', 'dottedmid']]) if (g.flags[past]) { for (const f of of) g.flags[f] = true; if (g.been && !g.been.includes(map)) g.been.push(map); }
   // The clock's got an inside now. If you'd seen TICK, you've been up it; and nobody's left stood where the top used to be
   if ((g.made ?? 1) < 7) { if (g.flags.tick) for (const f of ['towerin', 'towermid', 'towertop']) g.flags[f] = true; if (g.map === 'works' && g.z < 13) { g.x = 17.5; g.z = 11; } }
+  // And there's more stairs: the lighthouse's, the ones up behind THE STACKS, and the ones to the windows
+  if ((g.made ?? 1) < 8) for (const [past, ...of] of [['lightin', 'lightupin', 'lightupmid'], ['auditmet', 'galleryin', 'gallerymid'], ['windows', 'backin', 'backmid']]) if (g.flags[past]) for (const f of of) g.flags[f] = true;
   g.made = MADE;
   g.bag = { ...empty(), ...g.bag };
   g.tally ??= { won: 0, push: 0, dodge: 0 };

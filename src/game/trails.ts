@@ -134,7 +134,7 @@ export function offices(): GameMap {
       thing('sign', 'sign_offices', 15, 62), thing('desk', 'of_desk', 19, 49), thing('press', 'of_press', 25, 56), thing('phone', 'of_phone', 5, 48), thing('desk', 'of_intray', 9, 17), thing('plant', 'of_plant', 22, 7), { kind: 'papers', x: 32, z: 40 }, { kind: 'papers', x: 6, z: 30 }, { kind: 'papers', x: 21, z: 57 },
     ],
     npcs: [{ who: 'commuter', x: 21.6, z: 45.8, id: 'clerk1', face: 's' }, { who: 'velvet', x: 16, z: 27.4, id: 'clerk2', face: 'e' }, { who: 'cog', x: 21.4, z: 9.6, id: 'clerk3', face: 'w' }],
-    exits: [south(l, 18, 'serving', 26, 23.4), north(18, 'windows', 17, 26.4)],
+    exits: [south(l, 18, 'serving', 26, 23.4), north(18, 'backstairs', 12.5, 63.4)],
     danger: (x, z) => (z > 58 || z < 11 || off(x, z, [[19, 27, 3], [21, 46, 4]]) ? null : 'windows') });
 }
 

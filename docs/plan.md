@@ -99,4 +99,4 @@ Six things, asked for once it had been finished. Each goes out when it's done, a
 4. The train, and anything else that looks plain, drawn again (done: `src/render/train.ts`, and `src/render/skin.ts` paints every box)
 5. The end: more between GUY and THE FULL STOP, and somewhere of its own to fight it (done: `src/story/last.ts`, `src/game/lastpage.ts`, `src/render/sun.ts`)
 6. TICK and TOCK's tower, going up (done: `src/game/tower.ts`, `src/story/tower.ts`)
-7. More height, and more length, in other places
+7. More height, and more length, in other places (done: `src/game/climbs.ts`: up THE LIGHTHOUSE, THE TOP SHELVES, THE BACK STAIRS. Anywhere else that goes up is a `Storeys`, in `src/game/storeys.ts`)

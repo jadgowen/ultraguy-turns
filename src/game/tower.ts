@@ -1,22 +1,15 @@
 // TICK and TOCK's tower: up the inside of the clock, a floor at a time, with a very long way down either side of it. And the room at the
 // top, behind the face. What happens in them's in src/story/three.ts and src/story/tower.ts.
-import { Land, THREE_, make, stairs, type GameMap, type Thing } from './maps';
+import { Land, THREE_, make, type GameMap, type Thing } from './maps';
+import { Storeys } from './storeys';
 
-/** How far each floor goes back, how much higher the next one is, and how many of them there are. */
-const DEEP = 14, UP = 3, FLOORS = 7, RED = '#e8505a', BLUE = '#5aa8f0';
-/** Where the back wall of a floor is. (The bottom one's 0) */
-export const back = (n: number): number => (FLOORS - 1 - n) * DEEP + 5;
-/** Which floor that's on. */
-export const floorOf = (z: number): number => Math.max(0, Math.min(FLOORS - 1, FLOORS - 1 - Math.floor((z - 5) / DEEP)));
+const RED = '#e8505a', BLUE = '#5aa8f0';
 
 export function tower(): GameMap {
-  const l = new Land(30, FLOORS * DEEP + 9, 51), things: Thing[] = [], put = (kind: Thing['kind'], x: number, z: number, o: Partial<Thing> = {}) => things.push({ kind, x, z, ...o });
-  l.each((c, x, z) => {
-    const n = floorOf(z), side = x < 5 || x > 24;
-    Object.assign(c, side || z < 4 || z > FLOORS * DEEP + 6 ? { kind: 'void', h: -9, solid: true } : { kind: (x * 3 + z * 7) % 11 < 2 ? 'stone' : z - back(n) < 7 ? 'stone' : 'floor', h: n * UP, solid: z === 4 }, { tree: false, bare: true });
-  });
+  const s = new Storeys({ wide: 30, floors: 7, deep: 14, up: 3, side: 5, seed: 51, floor: (x, z, n) => ((x * 3 + (z + n * 3) * 7) % 11 < 2 || z < 7 ? 'stone' : 'floor') });
+  const { l, things } = s, UP = 3, back = (n: number) => s.back(n), put = (kind: Thing['kind'], x: number, z: number, o: Partial<Thing> = {}) => things.push({ kind, x, z, ...o });
   /** Up from floor `n`, at `x`. */
-  const flight = (n: number, x: number) => { stairs(l, x - 1, x + 1, back(n), back(n) + 5); put('lamp', x - 2, back(n) + 6); };
+  const flight = (n: number, x: number) => { s.flight(n, x); put('lamp', x - 2, back(n) + 6); };
   /** Something solid, a bit higher than you are, right across. */
   const wall = (n: number, x0: number, x1: number, z0: number, z1: number) => l.rect(x0, back(n) + z0, x1, back(n) + z1, (c) => { c.solid = true; c.kind = 'stone'; c.h = n * UP + 1.3; });
   // Bottom: in at the front, up at the back on the left. Then all the way across, and up on the right. And round
@@ -32,7 +25,6 @@ export function tower(): GameMap {
   for (const x of [16, 17, 18, 19, 23, 24]) l.rect(x, back(3) + 6, x, back(3) + 6, (c) => { c.solid = true; c.h += 1.3; });
   // Nearly there: one last time across
   flight(5, 21); wall(5, 11, 12, 6, 13); wall(5, 17, 18, 3, 8);
-  put('arch', 15, back(6)); l.rect(14, back(6) - 1, 16, back(6), (c) => { c.solid = false; c.kind = 'stone'; });
   // What's on the walls, and what's holding it all up
   const cogs: [number, number, number][] = [[0, 16, 2.6], [0, 20.5, 1.8], [1, 9, 2.8], [1, 14, 1.7], [2, 14.5, 2.9], [3, 12, 1.5], [3, 17.5, 1.5], [4, 14.4, 1.4], [4, 19, 2.7], [5, 9, 2.7], [5, 13.5, 1.8]];
   for (const [n, x, h] of cogs) put('cog', x, back(n), { h });
@@ -48,8 +40,8 @@ export function tower(): GameMap {
   put('chest', 23, back(4) + 5, { id: 'c_tower' });
   return make('tower', 'UP THE CLOCK', l, { season: 'works', mood: 'works', music: 'works', ch: 3, still: THREE_, arena: 'tower', calm: 1.5, houses: [], things,
     npcs: [{ who: 'commuter', x: 20, z: back(1) + 10.4, id: 'tw_late', face: 'n' }, { who: 'moth', x: 11.5, z: back(4) + 7.5, id: 'tw_moth', face: 's' }],
-    danger: (_x, z) => { const n = floorOf(z); return n === 0 || n === 6 || z - back(n) < 6 ? null : 'high'; },
-    exits: [{ x0: 13, z0: back(0) + 14.2, x1: 18, z1: back(0) + 16, to: 'works', x: 17.5, z: 11.4, face: 's' }, { x0: 14, z0: back(6) - 1, x1: 17, z1: back(6) + 0.3, to: 'clock', x: 17.5, z: 19.4, face: 'n', need: 'n' }] });
+    danger: (_x, z) => { const n = s.on(z); return n === 0 || n === 6 || z - back(n) < 6 ? null : 'high'; },
+    exits: [s.foot('works', 17.5, 11.4), s.door('clock', 17.5, 19.4)] });
 }
 
 /** Behind the face. It's where he does it from. */
@@ -60,5 +52,5 @@ export function clock(): GameMap {
     things: [{ kind: 'dial', x: 17, z: 1, h: 6 }, { kind: 'fire', x: 11, z: 16, id: 'fire' }, { kind: 'lamp', x: 9, z: 8 }, { kind: 'lamp', x: 26, z: 8 }, { kind: 'cog', x: 8, z: 3, h: 3 }, { kind: 'cog', x: 27, z: 3, h: 3 }, { kind: 'clockcase', x: 7, z: 12 }, { kind: 'clockcase', x: 28, z: 12 }, { kind: 'crate', x: 27, z: 17 },
       { kind: 'pendulum', x: 3, z: 13, h: 11 }, { kind: 'chain', x: 32, z: 13, h: 10 }, { kind: 'bench', x: 23, z: 16, id: 'ck_bench' }, { kind: 'hatch', x: 27, z: 5, id: 'ladder' }],
     npcs: [{ who: 'tick', x: 17.5, z: 6, id: 'tick', face: 's', when: THREE_, awake: true }], danger: () => null,
-    exits: [{ x0: 14.6, z0: 21.4, x1: 20.4, z1: 23.5, to: 'tower', x: 15.5, z: back(6) + 2.6, face: 's' }] });
+    exits: [{ x0: 14.6, z0: 21.4, x1: 20.4, z1: 23.5, to: 'tower', x: 15.5, z: 7.6, face: 's' }] });
 }

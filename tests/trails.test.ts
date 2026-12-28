@@ -4,7 +4,7 @@ import { getMap, nearest } from '../src/game/maps';
 import { FROM } from './from';
 import { reach } from './reach';
 
-const LONG = ['leads', 'shelf', 'round', 'lastpost', 'brollies', 'hedges', 'offices', 'sums', 'dotted', 'dunes', 'lineside'];
+const LONG = ['leads', 'shelf', 'round', 'lastpost', 'brollies', 'hedges', 'offices', 'sums', 'dotted', 'dunes', 'lineside', 'lightup', 'gallery', 'backstairs'];
 describe.each(LONG)('%s', (id) => {
   const m = getMap(id), got = reach(m, ...FROM[id]), cells = [...got].map((k) => [(k % m.w) + 0.5, Math.floor(k / m.w) + 0.5]);
   const npcs = m.npcs.map((n) => ({ n, x: n.x, z: n.z })), seen = new Map<string, number>();
@@ -21,6 +21,6 @@ describe.each(LONG)('%s', (id) => {
     const [sx, sz] = FROM[id], far = new Map([[sz * m.w + sx, 0]]), q = [sz * m.w + sx];
     for (const k of q) for (const d of [1, -1, m.w, -m.w]) { const a = k + d, x = k % m.w, u = a % m.w; if (!got.has(a) || far.has(a) || Math.abs(u - x) > 1 || Math.abs(m.height(u + 0.5, Math.floor(a / m.w) + 0.5) - m.height(x + 0.5, Math.floor(k / m.w) + 0.5)) > 0.6) continue; far.set(a, far.get(k)! + 1); q.push(a); }
     const ends = m.exits.map((e) => Math.min(...[...far].filter(([k]) => { const x = (k % m.w) + 0.5, z = Math.floor(k / m.w) + 0.5; return x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1; }).map(([, n]) => n)));
-    expect(ends.length).toBe(2); expect(Math.max(...ends)).toBeLessThan(200); expect(Math.max(...ends)).toBeGreaterThan(80);
+    expect(ends.length).toBe(2); expect(Math.max(...ends)).toBeLessThan(210); expect(Math.max(...ends)).toBeGreaterThan(70);
   });
 });

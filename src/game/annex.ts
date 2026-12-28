@@ -51,16 +51,16 @@ export function light(): GameMap {
     '    w___1___2__3___4_w    ',
     '    w________________w    ',
     '    w______s_________w    ',
-    '    w_c__________b_t_w    ',
+    '    w_c_r________b_t_w    ',
     '     ww____________ww     ',
     '       wwwww__wwwww       ',
     '            __            ',
     '            __            ',
   ], 'floor', { l: lampAt, X: (x, z) => ({ kind: 'bars', x, z, h: 3, id: 'li_bars', until: 'lamps', colour: '#ffd24a' }), 1: pull('lt_a', '#e8505a'), 2: pull('lt_b', '#4a90e8'), 3: pull('lt_c', '#5cc870'), 4: pull('lt_d', '#f0c040'), s: thing('sign', 'sign_lamps'),
-    h: thing('trunk', 'li_trunk'), k: thing('chest', 'c_light'), c: thing('stove', 'li_stove'), b: thing('barrel', 'li_barrel'), t: thing('papers', 'li_log') });
+    h: thing('trunk', 'li_trunk'), k: thing('chest', 'c_light'), c: thing('stove', 'li_stove'), b: thing('barrel', 'li_barrel'), t: thing('papers', 'li_log'), r: thing('hatch', 'li_rope') });
   return make('light', 'THE LIGHTHOUSE', l, { season: 'home', mood: 'storm', music: 'cliff', ch: 2, still: TWO, arena: 'light', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'fret', x: 13, z: 4, id: 'fret', awake: true, size: 0.8, when: (f) => !f.lit }],
-    exits: [{ x0: 11, z0: 16.4, x1: 15, z1: 18, to: 'cliff', x: 22.5, z: 18.7, face: 's' }] });
+    exits: [{ x0: 11, z0: 16.4, x1: 15, z1: 18, to: 'lightup', x: 10.5, z: 7.8, face: 's' }] });
 }
 
 // THREE
