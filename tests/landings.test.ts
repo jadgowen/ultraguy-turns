@@ -18,7 +18,7 @@ it.each(all)('%s puts him down in %s at %f, %f', (_f, id, x, z) => { expect(hasM
 
 // And wherever a scene walks him to, so long as he's got to walk off again after
 const src = readdirSync('src/story').map((f) => [f, readFileSync(`src/story/${f}`, 'utf8')] as const), every = src.map(([, s]) => s).join('\n'), marks: [string, string, number, number][] = [], lost: string[] = [];
-const WHERE: Record<string, string> = { take: 'serving', came: 'serving', plots: 'plots', hob: 'nearly', down: 'nearly', guy: 'guys', marrow: 'plots', fish: 'harbour', revolving: 'overflow', hoover: 'sofa', opening: 'halfway', mill: 'nearly' };
+const WHERE: Record<string, string> = { take: 'serving', came: 'serving', plots: 'plots', hob: 'nearly', down: 'nearly', guy: 'guys', marrow: 'plots', fish: 'harbour', revolving: 'overflow', hoover: 'sofa', opening: 'halfway', mill: 'nearly', top: 'lastpage' };
 for (const [, s] of src) for (const part of s.split(/\n(?=(?:export )?(?:const|async function|function) \w+)/)) {
   const name = /^(?:export )?(?:const|async function|function) (\w+)/.exec(part)?.[1]; if (!name) continue;
   const find = (t: string) => new RegExp(String.raw`map: '(\w+)'[^\n]*?run: ${name}\b`).exec(t)?.[1] ?? new RegExp(String.raw`spot\('(\w+)', \[[^\]]*\], '\w+', ${name}\b`).exec(t)?.[1] ?? new RegExp(String.raw`enter: \{[^}]*?\b(\w+): ${name}\b`).exec(t)?.[1];

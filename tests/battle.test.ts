@@ -36,6 +36,16 @@ describe('four at a time', () => {
     foe.hp = Math.ceil(foe.maxHp * 0.16) + 1; b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 });
     expect(b.sealed).toHaveLength(0); expect(b.units.length + b.bench.length).toBe(8);
   });
+  it('has everybody turn up at THE END, and nothing happen to anybody who isn’t on', () => {
+    const b = new Battle(lots(), ['ending'], undefined, rng(3)), foe = b.unit('foe0'), who: string[] = [], all = FOES.ending.friends!;
+    b.bench[0].hp = 1; b.unit('pip').hp = 0;
+    for (const f of all) {
+      foe.hp = Math.min(foe.hp, Math.ceil(foe.maxHp * f.at) + 1);
+      for (const e of b.act(turnOf(b, 'ultraguy'), { do: 'skill', skill: 'shoot', at: 'foe0', goes: 0 })) { if (e.t === 'friend') who.push(e.f.who); if ('who' in e && typeof e.who === 'string') expect(b.units.some((u) => u.id === e.who), e.t).toBe(true); }
+      if (f.who === 'hob') { expect(b.unit('pip').hp).toBeGreaterThan(0); expect(b.bench[0].hp).toBeGreaterThan(1); }
+    }
+    expect(who).toEqual(all.map((f) => f.who)); expect(foe.hp).toBeGreaterThan(0);
+  });
 });
 describe('the queue', () => {
   it('shoves a foe back when you hit what it is weak to, and remembers', () => {

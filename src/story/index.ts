@@ -5,6 +5,7 @@ import type { Chapter, Scene, Spot } from './cue';
 import { EIGHT } from './eight';
 import { FIVE } from './five';
 import { FOUR } from './four';
+import { LAST } from './last';
 import { MORE } from './more';
 import { NINE } from './nine';
 import { ODD } from './odd';
@@ -15,7 +16,7 @@ import { THREE } from './three';
 import { TRAILS } from './trails';
 import { TWO } from './two';
 
-export const CHAPTERS: readonly Chapter[] = [MORE, TRAILS, ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE, ODD];
+export const CHAPTERS: readonly Chapter[] = [MORE, TRAILS, ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, LAST, NINE, ODD];
 export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk),
   // And then they've all had their turn, everywhere from HALFWAY to the JUNCTION
   ...[ONE, TWO, THREE].map((ch) => Object.fromEntries(Object.entries(ch.talk).map(([id, f]): [string, Scene] => [id, (c) => (c.is('six') && !c.is('again') ? grey(id)(c) : f(c))]))));

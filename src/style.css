@@ -55,6 +55,7 @@ kbd:empty { display: none; } kbd svg { width: .8em; height: .8em; fill: none; st
 .title .foot { position: absolute; bottom: 1em; font-size: .75em; color: #fff9; }
 .crawl { inset: 0; display: grid; place-content: center; text-align: center; gap: .9em; font-size: 1.25em; }
 .crawl p { margin: 0; animation: rise 1s both; }
+.crawl.card { display: grid; grid-template-columns: auto; place-content: center; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(.5em); } }
 
 /* A battle */

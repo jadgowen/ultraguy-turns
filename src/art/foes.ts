@@ -351,6 +351,24 @@ export const FOE_ART: Record<Exclude<FoeId, 'guy'> | 'board5' | 'board0', () => 
     else for (const e of [56, 81]) p.part(ell(e + x, 54 + y, 7, 9), ['#ffffff', '#fff4c0', '#ffe08a', '#e8b050'], { glow: true }).part(ell(e + 2 + x, 55 + y, 3, 4.4), DARK, { line: false });
     if (pose === 'attack') p.part(ell(70 + x, 75 + y, 9, 7), DARK); else p.px(62 + x, 74 + y, '#6a70b8', 14, 2);
   }),
+  ending: foe(150, 146, (p, pose, y) => {
+    // The same dot, a lot nearer. Everything that's ever been written's gone in, and you can see it going round
+    const x = pose === 'attack' ? 8 : pose === 'hurt' ? -6 : 0, cx = 75 + x, cy = 74 + y, B: Ramp = ['#7a7cd0', '#2c2c60', '#161634', '#08081a'], R = 60, r = seeded(9), GOLD: Ramp = ['#fff4c8', '#ffd070', '#d08838', '#7a4428'];
+    // Arms: ink, that's run
+    const up = pose === 'attack' ? -26 : pose === 'idle1' ? 4 : 0;
+    for (const [a, b, c, d] of [[-52, 24, -70, -6], [-46, 38, -66, 40], [52, 24, 70, -8 + up], [46, 38, 67, 42 + up / 2]] as const) { p.part(cap(cx + a, cy + b, cx + c, cy + d, 8, 5), B); for (const k of [-5, 0, 5]) p.part(cap(cx + c, cy + d, cx + c + k + Math.sign(c) * 3, cy + d - 8 + Math.abs(k), 2.2, 1.2), B); }
+    p.part(not(ell(cx, cy, R + 7, R + 6), ell(cx, cy, R + 3.4, R + 2.4)), GOLD, { glow: true }).part(ell(cx, cy, R, R - 1), B);
+    // The words
+    for (let i = 0; i < 230; i++) { const a = i * 0.21 + (pose === 'idle1' ? 0.09 : 0), q = 9 + (i / 230) * 46, u = cx + Math.cos(a) * q, v = cy + Math.sin(a) * q * 0.94, w = 1 + Math.floor(r() * 3); if (r() < 0.78) p.px(u, v, i % 9 === 0 ? '#ffd070' : i % 4 ? '#5458a8' : '#9aa0e8', w, r() < 0.4 ? 3 : 1, i % 9 === 0); }
+    p.part(ell(cx - 24, cy - 40, 15, 6), ['#ffffff', '#c8ccf8', '#7a7cd0', '#4a4e90'], { line: false });
+    // It's got a kind enough face. That's what's so difficult about it
+    for (const e of [-6, 28]) {
+      if (pose === 'hurt') p.px(cx + e - 9, cy - 5, '#fff0b0', 18, 4, true);
+      else p.part(ell(cx + e, cy - 4, 10, 13), ['#ffffff', '#fff4c0', '#ffe08a', '#e8b050'], { glow: true }).part(ell(cx + e + 3, cy - 2, 4.6, 6.6), DARK, { line: false }).px(cx + e + 1, cy - 6, '#ffffff', 3, 3, true);
+      p.part(cap(cx + e - 9, cy - (e < 0 ? 24 : 20), cx + e + 8, cy - (e < 0 ? 20 : 24), 1.6), B);
+    }
+    if (pose === 'attack') p.part(ell(cx + 13, cy + 28, 17, 13), DARK).part(ell(cx + 13, cy + 34, 10, 5), GOLD, { glow: true, line: false }); else p.px(cx + 2, cy + 27, '#9aa0e8', 22, 2).px(cx, cy + 25, '#9aa0e8', 3, 2).px(cx + 23, cy + 25, '#9aa0e8', 3, 2);
+  }),
   tick, next: nextArt(),
   gull: foe(46, 38, (p, pose, y) => {
     const f = pose === 'idle1' ? 9 : 0, x = pose === 'attack' ? 3 : 0;

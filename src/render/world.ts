@@ -8,6 +8,7 @@ import { LITTER, grove } from '../art/groves';
 import { middle, wayOf, type GameMap, type House, type Mood, type Thing } from '../game/maps';
 import { skin } from './skin';
 import { PX, Sprite, tex } from './sprite';
+import { sun } from './sun';
 import { train } from './train';
 
 const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
@@ -19,6 +20,7 @@ const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; 
   snow: { sun: '#ffc8a0', sunK: 2.2, from: [-9, 10, 7], sky: '#7a8ad8', earth: '#5a6088', skyK: 1.7, fog: '#5c64a0', near: 19, far: 50, rim: '#ffd8b8', mote: '#ffffff' },
   works: { sun: '#ffc888', sunK: 3, from: [6, 13, 6], sky: '#b07870', earth: '#4a2a38', skyK: 2, fog: '#3a2030', near: 17, far: 42, rim: '#ffd090', mote: '#ffc860', shafts: '#ffb870' },
   blank: { sun: '#fff8f0', sunK: 1.9, from: [-7, 13, 7], sky: '#e8ecff', earth: '#c8cce4', skyK: 1.6, fog: '#e4e6f4', near: 20, far: 50, rim: '#ffffff', mote: '#c0c8f0' },
+  end: { sun: '#ffd0a0', sunK: 2.6, from: [-8, 11, 5], sky: '#6a70d8', earth: '#40305c', skyK: 1.7, fog: '#0c0b22', near: 24, far: 60, rim: '#ffe0b0', mote: '#c8d0ff' },
   paper: { sun: '#ffe0b0', sunK: 2.5, from: [-9, 11, 6], sky: '#d8d0f0', earth: '#c89c70', skyK: 1.5, fog: '#d8b890', near: 21, far: 52, rim: '#fff0d0', mote: '#8c9cd8' },
   home: { sun: '#ffd8a8', sunK: 1.7, from: [-5, 14, 8], sky: '#d8b8a0', earth: '#5a3c40', skyK: 1.9, fog: '#100a12', near: 26, far: 60, rim: '#ffd8a0', mote: '#8a6a40' },
   desk: { sun: '#ffd8a0', sunK: 3, from: [9, 13, 4], sky: '#5a5a90', earth: '#403858', skyK: 1.2, fog: '#1c1830', near: 18, far: 42, rim: '#ffe0b0', mote: '#ffe0a0', shafts: '#ffd8a0' },
@@ -126,7 +128,7 @@ export class World {
     this.land(); this.trees(); this.tufts(); this.water();
     for (const h of map.houses) this.house(h);
     if (map.room) this.walls(map.room);
-    for (const t of map.things) if ((!t.when || t.when(flags)) && !(t.until && t.kind !== 'roller' && flags[t.until])) { this.into = new THREE.Group(); s.add(this.into); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
+    for (const t of map.things) if ((!t.when || t.when(flags)) && !(t.until && t.kind !== 'roller' && flags[t.until])) { this.into = new THREE.Group(); s.add(this.into); this.lot.push([this.into, t.x + 0.5, t.z + 0.5]); this.thing(t); if (t.id) this.pieces.set(t.id, this.into); this.into = s; }
     if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
     this.turning = !!flags.grind;
@@ -172,6 +174,17 @@ export class World {
   }
   /** What's being built now's tall, so it thins out if he's behind it. */
   private fading = false;
+  private readonly lot: [THREE.Object3D, number, number][] = [];
+  /** Everything within that far gets pulled in to there, and rolled up small, and gone. */
+  async roll_(x: number, z: number, far: number, ms: number): Promise<void> {
+    const of = this.lot.filter(([o, a, b]) => o.visible && Math.hypot(a - x, b - z) < far), t0 = performance.now();
+    for (;;) {
+      const all = Math.min(1, (performance.now() - t0) / ms);
+      for (const [o, a, b] of of) { const d = Math.hypot(a - x, b - z), k = Math.max(0, Math.min(1, (all - (d / (far + 0.01)) * 0.45) / 0.55)), e = k * k, q = 1 - e * 0.97, turn = Math.atan2(b - z, a - x) + e * 2.4, r = d * (1 - e); o.scale.setScalar(q); o.position.set(x + Math.cos(turn) * r - a * q, Math.sin(k * Math.PI) * 1.6, z + Math.sin(turn) * r - b * q); if (k >= 1) o.visible = false; }
+      if (all >= 1) return;
+      await new Promise((r) => setTimeout(r, 14));
+    }
+  }
   private readonly alive: ((t: number) => void)[] = [];
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material | THREE.Material[]): THREE.Mesh {
     // Anything that's only been given a colour gets painted properly. (Unless it lights up)
@@ -421,7 +434,7 @@ export class World {
   }
 
   private thing(t: Thing): void {
-    const x = t.x + 0.5, z = t.z + 0.5, y = this.map.at(t.x, t.z)!.h, sprite = (frame: string, glow?: number) => { const s = new Sprite(getBits(), this.stand, glow); s.set(frame); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.into.add(s.root); if (t.id) this.sprites.set(t.id, s); return s; };
+    const x = t.x + 0.5, z = t.z + 0.5, y = this.map.at(t.x, t.z)?.h ?? 0, sprite = (frame: string, glow?: number) => { const s = new Sprite(getBits(), this.stand, glow); s.set(frame); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.into.add(s.root); if (t.id) this.sprites.set(t.id, s); return s; };
     const stone = (w: number, h: number) => new THREE.MeshLambertMaterial({ map: tex(wall(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { wall: 'stone', colour: '#7a86a0', roof: '' }).map) });
     const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     if (t.kind === 'door') return;
@@ -459,6 +472,7 @@ export class World {
       this.lamp(x + 1.5, y + 2.4, z + 2.6, '#ffd8a0', 12, 9); this.lamp(x - 7.6, y + 3, z + 1.6, '#ffe8b0', 12, 8);
       return;
     }
+    if (t.kind === 'sun') { const R = t.h!, { o, tick } = sun(R, this.map.id === 'arena_theend'); o.position.set(x, R * 0.72, z); this.into.add(o); this.alive.push(tick); return; }
     if (t.kind === 'rail') { for (const d of [0, 1]) this.box(t.h!, 0.12, 0.12, x + t.h! / 2, y + 0.14, z + d, flat('#a8b0c8')); for (let i = 0; i < t.h!; i += 0.9) this.box(0.3, 0.08, 1.8, x + i, y + 0.05, z + 0.5, flat('#4a3a44')); return; }
     if (t.kind === 'lamp') { sprite('lamp', 1.5); this.lamp(x, y + 2.6, z + 0.35, '#ffb050', 15, 8.5); }
     else if (t.kind === 'phone') { sprite('phone', 1.3).size(1.1); this.lamp(x, y + 1.6, z + 0.9, '#ffd890', 7, 5); }

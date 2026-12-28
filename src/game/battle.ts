@@ -20,7 +20,7 @@
 // them, whether you got out of the way, or PUSHED IN: it misses, you hit back, and you go next.
 import { PAY, POCKETS } from './scarce';
 import { AT, levelOf, pace, tough } from './tough';
-import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId, worthTo } from './data';
+import { FOES, HEROES, ITEMS, SKILLS, type El, type FoeId, type HeroId, type ItemId, type SkillId, type Friend, worthTo } from './data';
 import { meet } from './book';
 import { FRONT, duosOf, join, level, skillsOf, stats, type Game } from './party';
 import { harder, type Guard, type Timing } from './timing';
@@ -85,6 +85,7 @@ export type Event =
   | { t: 'unsealed'; who: string[] }
   | { t: 'once'; who: string[]; at: string[] }
   | { t: 'trick'; what: NonNullable<(typeof SKILLS)[SkillId]['trick']>; who: string; at: string[] }
+  | { t: 'friend'; f: Friend; at: string; on: string[]; n: number; done: boolean }
   | { t: 'off'; who: string }
   | { t: 'let'; who: string }
   | { t: 'cant'; who: string }
@@ -476,6 +477,7 @@ export class Battle {
         this.bench.push(...this.sealed); this.sealed = []; this.g.once = 100;
       }
     }
+    if (t.side === 'them') this.befriend(t, ev);
     // Never mind how far down it is: whoever's coming is coming
     if (this.rescue.length && t.side === 'them' && FOES[t.key as FoeId].boss && t.hp <= t.maxHp * (FOES[t.key as FoeId].helpAt ?? 0.5)) {
       for (const [i, id] of this.rescue.entries()) {
@@ -488,6 +490,27 @@ export class Battle {
       }
       this.rescue = [];
       this.g.once = 100;
+    }
+  }
+  private friends = 0;
+  /** Everybody else's go. It takes a bit off, but it never finishes it: that's for you to do. */
+  private befriend(t: Unit, ev: Event[]): void {
+    const all = FOES[t.key as FoeId].friends ?? [];
+    for (let f = all[this.friends]; f && t.hp <= t.maxHp * f.at; f = all[this.friends]) {
+      this.friends++;
+      const us = this.alive('us'), e: Extract<Event, { t: 'friend' }> = { t: 'friend', f, at: t.id, on: us.map((u) => u.id), n: 0, done: false };
+      if (f.does === 'hit') { e.n = Math.min(t.hp - 1, Math.round(t.maxHp * 0.045)); t.hp -= e.n; }
+      ev.push(e);
+      // (Nobody's left out, wherever they are in the queue, and whether they're up or not)
+      if (f.does === 'mend') {
+        for (const u of this.units) if (u.side === 'us') { if (u.hp <= 0) this.raise(u, Math.round(u.maxHp * 0.5), ev); else this.mend(u, Math.round(u.maxHp * 0.5), ev); }
+        // (Whoever's sat out gets some as well. You don't see that)
+        for (const u of this.bench) u.hp = Math.min(u.maxHp, Math.max(0, u.hp) + Math.round(u.maxHp * 0.5));
+      }
+      if (f.does === 'en') for (const u of us) { const n = Math.min(Math.round(u.maxEn * 0.5), u.maxEn - u.en); u.en += n; if (n) ev.push({ t: 'en', who: u.id, n }); }
+      if (f.does === 'go') for (const u of us) { u.goes = Math.min(MAX_GOES, u.goes + 1); ev.push({ t: 'status', who: u.id, what: 'go' }); }
+      if (f.does === 'guard') for (const u of us) { u.barrier = Math.max(u.barrier, 2); ev.push({ t: 'status', who: u.id, what: 'barrier' }); }
+      if (f.does === 'grip' && !t.lost) { t.grip = 1; this.loosen(t, ev, true); }
     }
   }
   /** One less GRIP, and back a bit. None left, and it's lost its place. */

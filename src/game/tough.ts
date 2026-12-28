@@ -8,7 +8,7 @@ export const AT: Record<FoeId, number> = {
   gull: 8, hermit: 8, eel: 8.5, limpet: 8.5, kiosk: 10, answerphone: 10, fret: 11, operator: 12,
   snowman: 13.5, case: 13.5, cog: 13.5, commuter: 14, cuckoo: 15, tick: 16, leaves: 18, idea: 20, scribble: 20, inkblot: 21, rubber: 21, redpen: 21, writersblock: 22, backlog: 25, stapler: 27, spiderplant: 28, next: 29.5,
   circular: 30, second: 30, donotbend: 31, chainletter: 32, franker: 33, brolly: 36, oddglove: 36, hatstand: 36, temper: 38, audit: 40,
-  vending: 42, seat: 44, velvet: 44, blind: 45, jobsworth: 46, board: 48, dots: 52, tidybow: 52, dustsheet: 52, seal: 52, bagforlife: 54, guy: 56, fullstop: 58,
+  vending: 42, seat: 44, velvet: 44, blind: 45, jobsworth: 46, board: 48, dots: 52, tidybow: 52, dustsheet: 52, seal: 52, bagforlife: 54, guy: 56, fullstop: 58, ending: 59,
   bigmarrow: 23, gotaway: 28, revolving: 48, fluff: 58, coin: 58, remote: 59, hoover: 60,
   badpenny: 5, bluemoon: 9, leapday: 14.5, biscuit: 22, othersock: 35, emptytill: 48,
 };

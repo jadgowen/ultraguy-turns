@@ -81,6 +81,7 @@ export const BOOK: readonly { ch: number; name: string; of: readonly (readonly [
     ['bagforlife', 'You were meant to bring it back with you. You were meant to keep it by the door.'],
     ['guy', 'He had a go. It was a minute and a half. He jumped over a thing.'],
     ['fullstop', 'It isn’t wicked. It’s what goes at the end. It just always turns up a bit before you’ve finished.'],
+    ['ending', 'It’s only the last page. There’s a cover on the other side of it, and a desk, and somebody with a cup of tea.'],
   ] },
   { ch: 10, name: 'ODD JOBS', of: [
     ['bigmarrow', 'She only popped out to get the string. It came second out of one, and it’s been in that shed ever since, thinking about it.'],

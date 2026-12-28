@@ -260,6 +260,11 @@ const S = {
   stopstop: { name: 'STOP. STOP. STOP', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.48, shove: 0.4, back: 720, beats: [380, 620] },
   goesquiet: { name: 'IT ALL GOES A BIT QUIET', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'theend', weight: 0.9 },
   theend: { name: 'THE. VERY. LAST. PAGE.', text: '', aim: 'foes', look: 'ink', cost: 0, by: 'mag', power: 0.44, weight: 1.2, back: 1250, beats: [600, 600, 1000] },
+  lastword: { name: 'HAS THE LAST WORD', text: '', aim: 'foe', look: 'axe', cost: 0, by: 'atk', power: 1.25, shove: 0.5, back: 1250 },
+  turnsover: { name: 'TURNS THE PAGE', text: '', aim: 'foes', look: 'wave', cost: 0, by: 'mag', power: 0.46, back: 860, beats: [760] },
+  andfinally: { name: 'AND FINALLY. AND FINALLY. AND FINALLY', text: '', aim: 'foe', look: 'bump', cost: 0, by: 'atk', power: 0.38, back: 720, beats: [360, 360, 700] },
+  shutsit: { name: 'STARTS TO CLOSE THE BOOK', text: '', aim: 'self', look: 'hold', cost: 0, winds: 'shut', weight: 0.9 },
+  shut: { name: 'AND THAT WAS THAT', text: '', aim: 'foes', look: 'quake', cost: 0, by: 'atk', power: 0.62, weight: 1.2, back: 1350, beats: [900] },
   dotsyou: { name: 'HANGS OVER SOMEBODY', text: '', aim: 'foe', look: 'ink', cost: 0, dots: true, winds: 'stops', weight: 0.9 },
   stops: { name: 'FULL STOP', text: '', aim: 'foe', look: 'ink', cost: 0, seals: true },
   // The one more, in every chapter
@@ -541,6 +546,8 @@ export const baseOf = (id: GearId): BaseGear => GEAR[id].of ?? (id as BaseGear);
 /** What it does for you, in words. */
 export const gearDoes = (id: GearId): string => (Object.entries(GEAR[id].gives) as [keyof Stats, number][]).map(([k, n]) => `${STAT_NAMES[k]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`).join(', ');
 
+/** Somebody who isn't in the party having their turn. `does`: MENDs everybody, gives them EN, or a GO each, or a GUARD; shoves it out of its place (GRIP); or HITs it. */
+export interface Friend { at: number; who: string; name: string; say: string; does: 'mend' | 'en' | 'go' | 'guard' | 'grip' | 'hit' }
 export interface FoeDef {
   name: string;
   stats: Omit<Stats, 'en'>;
@@ -567,6 +574,8 @@ export interface FoeDef {
   /** Finishes one of you off for good, each time it's down to this much life. And lets go of all of you, at this much. */
   seals?: readonly number[];
   unseals?: number;
+  /** Who turns up and has a go, on your side, once it's down to that much. In order. */
+  friends?: readonly Friend[];
   /** One you can leave till later, and it'll have been getting ready (src/game/tough.ts). */
   grows?: boolean;
   /** Hardly ever turns up, and doesn't stop long: it's off after so many goes. See it off first, and you've got what it had on it. */
@@ -635,7 +644,18 @@ const F = {
   tidybow: { name: 'NEAT LITTLE BOW', timed: true, stats: { hp: 1180, atk: 180, mag: 142, def: 56, spd: 29 }, weak: ['cut', 'fire', 'clang'], grip: 3, moves: [['tiesoff', 5], ['doubleknot', 4]], xp: 155, bolts: 136, drop: ['battery', 0.14] },
   seal: { name: 'THE SEAL', timed: true, stats: { hp: 9200, atk: 176, mag: 168, def: 60, spd: 28 }, weak: ['fire', 'shot', 'clang'], grip: 7, moves: [['ballgame', 5], ['arfarf', 4], ['claps', 3]], later: [['ballgame', 4], ['arfarf', 3], ['claps', 3], ['goodboy', 4]], xp: 1500, bolts: 1200, boss: true, cry: 'THE SEAL: “ARF.”', size: 0.95, helpAt: 0.55 },
   guy: { name: 'GUY', timed: true, stats: { hp: 12200, atk: 180, mag: 172, def: 60, spd: 30 }, weak: ['shot', 'clang', 'spark'], grip: 7, moves: [['onlyshot', 5], ['thankyou', 5], ['hadyourturn', 3]], later: [['onlyshot', 4], ['thankyou', 4], ['hadyourturn', 3], ['sorry', 4]], xp: 1800, bolts: 0, boss: true, cry: 'GUY: “You’re very good at this. You must have had a lot of practice.”', size: 1.3 },
-  fullstop: { name: 'THE FULL STOP', timed: true, stats: { hp: 22000, atk: 186, mag: 180, def: 62, spd: 36 }, weak: ['shot', 'cut', 'spark', 'clang'], grip: 9, moves: [['rollsup', 5], ['stopstop', 4], ['thatsthat', 3]], later: [['rollsup', 4], ['stopstop', 4], ['thatsthat', 3], ['goesquiet', 4]], xp: 4000, bolts: 1500, boss: true, cry: 'THE FULL STOP: “IT’S A NICE PLACE TO STOP. LOOK AT IT.”', size: 0.95, helpAt: 0.62, seals: [0.9, 0.76, 0.52, 0.4, 0.28], unseals: 0.16 },
+  fullstop: { name: 'THE FULL STOP', timed: true, stats: { hp: 16000, atk: 186, mag: 180, def: 62, spd: 36 }, weak: ['shot', 'cut', 'spark', 'clang'], grip: 9, moves: [['rollsup', 5], ['stopstop', 4], ['thatsthat', 3]], later: [['rollsup', 4], ['stopstop', 4], ['thatsthat', 3], ['goesquiet', 4]], xp: 2600, bolts: 1500, boss: true, cry: 'THE FULL STOP: “IT’S A NICE PLACE TO STOP. LOOK AT IT.”', size: 0.95, helpAt: 0.62, seals: [0.9, 0.76, 0.52, 0.4, 0.28], unseals: 0.16 },
+  ending: { name: 'THE END', timed: true, stats: { hp: 27000, atk: 190, mag: 184, def: 62, spd: 37 }, weak: ['shot', 'cut', 'fire', 'frost', 'spark', 'clang'], grip: 10, moves: [['turnsover', 5], ['lastword', 4], ['andfinally', 4]], later: [['turnsover', 4], ['lastword', 4], ['andfinally', 4], ['shutsit', 4]], xp: 5200, bolts: 2500, boss: true, cry: 'THE END: “WHY WON’T YOU BE FINISHED?”', size: 0.84, friends: [
+    { at: 0.9, who: 'hob', name: 'HOB', say: 'I’ve only had half of it! You have the other half!', does: 'mend' },
+    { at: 0.8, who: 'tarry', name: 'CAPTAIN TARRY', say: 'Tide’s IN! Stand clear of the front!', does: 'grip' },
+    { at: 0.69, who: 'hetty', name: 'HETTY', say: 'ALL ABOARD! That means YOU! And YOU! And YOU!', does: 'go' },
+    { at: 0.58, who: 'edie', name: 'EDIE', say: 'You’ll not have eaten. It’s coffee and walnut.', does: 'en' },
+    { at: 0.47, who: 'misslay', name: 'MISS LAY', say: 'I’ve a stamp for this, dear. *FOUND.* All of you.', does: 'guard' },
+    { at: 0.37, who: 'des', name: 'DES', say: 'Seven bacon rolls! Sorry about the wait!', does: 'mend' },
+    { at: 0.27, who: 'seal', name: 'THE SEAL', say: 'ARF!', does: 'hit' },
+    { at: 0.18, who: 'mayor', name: 'THE MAYOR', say: 'And in CONCLUSION, I should like to say NOT YET!', does: 'go' },
+    { at: 0.1, who: 'guy', name: 'GUY', say: 'It’s my go, I think. I jump over a thing.', does: 'hit' },
+  ] },
   // EIGHT: take a ticket
   seat: { name: 'TAKE A SEAT', timed: true, stats: { hp: 860, atk: 134, mag: 100, def: 46, spd: 16 }, weak: ['fire', 'clang'], grip: 3, moves: [['snaps', 5], ['sitdown', 3]], xp: 210, bolts: 112, drop: ['flask', 0.2] },
   blind: { name: 'POSITION CLOSED', timed: true, stats: { hp: 1080, atk: 130, mag: 124, def: 52, spd: 13 }, weak: ['cut', 'shot'], grip: 4, moves: [['notthis', 5], ['rattles', 4], ['tuck', 2]], xp: 230, bolts: 124, drop: ['battery', 0.14] },

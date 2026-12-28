@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest';
 vi.hoisted(() => { const no = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }, any: unknown = new Proxy(() => undefined, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : any), apply: () => any }); for (const [k, v] of Object.entries({ localStorage: no, document: any, matchMedia: () => ({ matches: false }), addEventListener: () => undefined })) vi.stubGlobal(k, v); });
 const { CHAPTERS } = await import('../src/story/index'), { FEWER, PLAIN } = await import('../src/game/scarce');
-const NAMES = ['MORE', 'TRAILS', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ODD'];
+const NAMES = ['MORE', 'TRAILS', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'LAST', 'NINE', 'ODD'];
 it.each(['talk', 'things', 'solved', 'chests', 'finds'] as const)('hands back, in %s', (what) => {
   const had = new Map<string, string>(), lost: string[] = [];
   CHAPTERS.forEach((c, i) => { for (const [id, f] of Object.entries(c[what] ?? {})) { const was = had.get(id); if (was && !(typeof f === 'function' && new RegExp(`${was}\\W+${what}\\W+${id}\\b`).test(f.toString()))) lost.push(`${id}: ${NAMES[i]} forgets ${was}`); had.set(id, NAMES[i]); } });

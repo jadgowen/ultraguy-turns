@@ -239,6 +239,35 @@ export class BattleScene {
 
   private async talk(when: string): Promise<void> { const l = this.o.lines?.[when]; if (!l) return; this.party.style.visibility = 'hidden'; await say(l); this.party.style.visibility = ''; }
 
+  /** Somebody comes on from the side, says what they've come to say, has their go, and gets out of the way. */
+  private async friend(e: Extract<Event, { t: 'friend' }>): Promise<void> {
+    const { f } = e, sheet = this.art(f.who), s = new Sprite(sheet, this.world.stand), foe = this.actors.get(e.at)!, folk = 'e0' in sheet.names, frame = (n: number) => s.set(folk ? `e${n % 4}` : n % 2 ? 'attack' : 'idle0', true), here = V(21.6, 0, 13.6), warm = '#ffd86a';
+    s.fx.uRim.value.set(this.world.rim); if (f.who === 'guy') s.size(1.25); else if (f.who === 'seal') s.size(0.8);
+    this.world.scene.add(s.root); frame(0); s.pos.set(33, 0, 13.6);
+    const go = async (to: THREE.Vector3, ms: number, hop = 0) => { const a = s.pos.clone(), t0 = performance.now(); for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); s.pos.lerpVectors(a, to, k); s.mesh.position.y = Math.abs(Math.sin(k * Math.PI * (hop ? 1 : ms / 170))) * (hop || 0.14); frame(Math.floor((k * ms) / 110)); if (k >= 1) break; await sleep(14); } s.mesh.position.y = 0; frame(0); };
+    for (const a of this.actors.values()) if (a.u.side === 'us' && a.hp > 0) a.pose = 'win';
+    noise('bell', 1.2, 0.8); this.aim = MID.clone().lerp(here, 0.5); this.zoomTo = 0.8;
+    await go(here, 620); this.fx.ring(here, warm, 2.2);
+    this.banner(`${f.name}: “${f.say}”`, 2500); await sleep(1500);
+    this.aim = MID.clone(); this.zoomTo = 1;
+    const us = e.on.map((id) => this.actors.get(id)).filter((a): a is Actor => !!a);
+    if (f.does === 'hit' || f.does === 'grip') {
+      await go(foe.home.clone().add(V(2.4, 0, 0.4)), 380, f.who === 'guy' ? 5 : 2.4);
+      noise('explode', 1.1); this.fx.shake = 1; this.fx.flash(this.mid(foe), '#ffffff', 130); this.fx.burst(this.mid(foe), [warm, '#ffffff', '#ff9a40'], { n: 60, speed: 8 }); foe.s.flash('#ffffff', 1); foe.pose = 'hurt';
+      if (e.n) { foe.hp = Math.max(1, foe.hp - e.n); this.pop(foe, `${e.n}`, 'crit'); } else this.pop(foe, 'SHIFT!', 'crit');
+      await sleep(520); foe.pose = null;
+    } else {
+      noise(f.does === 'go' ? 'checkpoint' : 'powerUp', 1.1);
+      for (const a of us) { this.fx.ring(a.home, warm, 2); this.fx.burst(this.mid(a), [warm, '#fff0a0', '#ffffff'], { n: 22, up: 2.6, speed: 2, g: -1 }); a.s.flash(warm, 0.7); await sleep(70); }
+      if (f.does === 'guard') for (const a of us) this.pop(a, 'FOUND', 'word');
+      await sleep(260);
+    }
+    this.sync();
+    for (const a of this.actors.values()) if (a.pose === 'win') a.pose = null;
+    void go(V(34, 0, 14.4), 620).then(() => s.dispose());
+    await sleep(260);
+  }
+
   // The fight -----------------------------------------------------------------------------------------------------------------
   async fight(): Promise<'won' | 'lost' | 'fled'> {
     if (this.o.bump && walkovers.is() === 'DO THEMSELVES' && this.b.walkover) return this.wallop();
@@ -606,6 +635,7 @@ export class BattleScene {
       else if (e.t === 'turret') { const a = A(e.who), t = A(e.at); if (first) { await sleep(180); first = false; } const from = a.home.clone().add(V(-0.9, 0.7, 0.6)); hits = 0; noise('shoot', 1.3, 0.6); this.fx.beam(from, this.mid(t), '#ffd890', 0.09); this.fx.burst(from, ['#fff0b0'], { n: 5, speed: 2 }); await sleep(70); }
       else if (e.t === 'status') { const quiet = this.o.show && { hurry: 'GOES NEXT!', barrier: 'HALVED', turret: 'TURRET UP' }[e.what as string]; if (quiet) this.pop(A(e.who), quiet, 'word'); if (e.what === 'go') this.pop(A(e.who), 'A GO!', 'word'); if (e.what === 'exposed') this.pop(A(e.who), 'SEEN', 'word'); this.sync(); }
       else if (e.t === 'rage') { const cry = FOES[A(e.who).u.key as FoeId].cry; if (cry) this.banner(cry, 1700); noise('glitch'); this.fx.shake = 0.8; this.fx.flash(this.mid(A(e.who)), '#ff4030', 120); A(e.who).s.flash('#ff4030', 0.8); await sleep(1300); await this.talk('half'); }
+      else if (e.t === 'friend') await this.friend(e);
       else if (e.t === 'cant') this.banner('It can’t be beaten. It hasn’t had its go.', 1700);
       else if (e.t === 'let') { const a = A(e.who); hush(1.2); this.banner('AFTER YOU.', 2600); this.fx.ring(a.home, '#ffffff', 5, 1.4); a.s.flash('#ffffff', 1); noise('checkpoint', 0.7); await sleep(2700); }
       else if (e.t === 'swap') {

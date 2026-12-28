@@ -1,10 +1,10 @@
 // CHAPTER NINE: THE FAR END. The back of an envelope, and the fella who was on it.
 import { held } from '../game/puzzles';
-import { GEAR, worthOf } from '../game/data';
-import { bestow, join, lately, rest } from '../game/party';
+import { bestow, join, rest } from '../game/party';
 import { chat, type Chapter, type Cue, type Scene } from './cue';
 import { EIGHT } from './eight';
 import { SEVEN } from './seven';
+import { rolled } from './last';
 import { nextIs } from './six';
 
 const farendIn: Scene = async (c) => {
@@ -299,87 +299,6 @@ const number4: Scene = async (c) => {
   await c.say(['next', 'is that everybody?'], ['board', 'THAT IS EVERYBODY.'], ['board', 'THERE IS NOBODY WAITING. I HAVE NEVER SAID THAT BEFORE. THERE IS NOBODY WAITING AT ALL.']);
   await c.wait(900);
 };
-/** It'd been on order. */
-const that: Scene = async (c) => {
-  c.t.go('serving', 16.8, 9.6, 'n');
-  c.f.loose = true; c.f.put('pip', 15.6, 9.2);
-  c.add('g9', 'guy', 14.4, 7.4, 'e'); c.f.who('g9')?.size(1.25);
-  c.add('n9', nextIs(c), 13.2, 8.9, 'e');
-  for (const [id, x, z] of [['rivet', 18, 10.2], ['dash', 14.8, 10.3], ['stile', 19.4, 9.7]] as const) c.add(id, id, x, z, 'n');
-  c.look(18, 7.6, 0.9);
-  await c.t.light(500);
-  c.tune(null);
-  if (!c.is('stopmet')) {
-    c.set('stopmet');
-    await c.serving('.', 2600);
-    await c.say(['', 'It’s gone quiet. It isn’t a bad sort of quiet. It’s the sort you get at the bottom of a page.']);
-    await c.say(['guy', 'Oh, no.'], ['guy', 'Oh, I AM sorry. I’d forgotten. I ordered it ages ago. It was only second class.'], ['dash', 'You ordered WHAT—'], ['guy', 'Well, it’s for when everybody’s been. So it’s finished off properly.']);
-    for (const id of ['rivet', 'dash', 'stile', 'g9', 'n9', 'ultraguy']) c.face(id, 'e');
-    c.shake(0.8); c.noise('crumble', 0.5);
-    c.add('fs', 'fullstop', 27, 7, 's');
-    await c.walk('fs', 21.6, 6.6, 1.5);
-    await c.say(['fullstop', 'THAT’S THAT, THEN.']);
-    await c.wait(900);
-    await c.say(['fullstop', 'EVERYBODY’S HERE. EVERYBODY’S HAD THEIR GO. THERE’S A BACON ROLL. THAT’S WHAT IT LOOKS LIKE, AT THE END. I’VE BEEN TOLD WHAT TO LOOK FOR.'], ['next', 'but i’ve only just started.'], ['fullstop', 'IT’S A NICE PLACE TO STOP. THERE’S NOT MANY GET ONE AS NICE AS THIS.']);
-    await c.wait(1100);
-    await c.say(['', 'It’s right, is the trouble. It’s a lovely place to stop.']);
-    await c.emote('ultraguy', '...', 1700);
-    await c.say(['', 'ULTRAGUY has a look at them. He looks at PIP. He looks at the gap next to NEXT, about as wide as somebody in capitals.'], ['', 'He shakes his head.'], ['rivet', 'He says not yet.']);
-    await c.say(['next', 'can you keep it busy? i need to do something. i need about four minutes, and somewhere to lean.'], ['next', 'i’ve got a pencil.']);
-    await c.wait(500);
-    await c.say(['fullstop', 'I DON’T GO ROUND THINGS. I’M A FULL STOP.']);
-  } else { c.add('fs', 'fullstop', 21.6, 6.6, 's'); await c.say(['fullstop', 'STILL HERE. I’VE NOWHERE ELSE TO BE. I’M THE LAST THING THERE IS.']); }
-  // What they'll have on, when they get here
-  for (const x of ['thirdbutton', 'minutehand'] as const) { bestow(c.g, x); const who = x === 'thirdbutton' ? 'cull' : 'tock', on = (c.g.on[who] ??= {}), slot = x === 'thirdbutton' ? 'body' : 'hands', now = on[slot]; if (!now || worthOf(GEAR[now].gives) < worthOf(GEAR[lately(c.g, x)].gives)) on[slot] = lately(c.g, x); }
-  c.t.save();
-  await c.fight(['fullstop'], 'hall', { boss: true, tune: 'finalboss', rescue: ['cull', 'tock'], lines: { join: [
-    ['next', 'i’ve DONE him! i did him from memory! i’ve DONE him!'], ['cull', 'I AM LOPSIDED.'], ['next', 'i couldn’t remember if you had two buttons or three.'], ['cull', '...IT CAN STAY.'],
-    ['tock', 'Sorry. Sorry, I’m... it all started again, and I ran, and I... is it over? Have I missed it?'], ['tock', 'Oh. Oh, it’s NOT over. I’m EARLY!'],
-  ], sealed: [
-    ['fullstop', 'THERE. ALL FINISHED. THAT’S HOW YOU WANT TO LEAVE A PERSON.'], ['next', 'they weren’t FINISHED! they were in the MIDDLE of something!'],
-    ['fullstop', 'I’LL DO THE REST OF YOU. I CAN’T SEEM TO GET THE ORANGE ONE. HE NEVER HAD A TURN TO COME TO THE END OF.'],
-  ], unsealed: [
-    ['next', 'cull! there’s a pink bit on the other end of the pencil!'], ['cull', 'THAT IS THE RUBBER. IT IS FOR MISTAKES.'], ['next', 'THAT’S a mistake. and THAT’S a mistake. and—'], ['', '(NEXT turns it over, puts its tongue out, and rubs out every full stop but the big one.)'],
-  ] } });
-  c.set('redrawn', 'tockback', 'stopped');
-};
-const comma: Scene = async (c) => {
-  await c.t.dark(300);
-  c.t.go('serving', 16.8, 9.6, 'n');
-  rest(c.g);
-  c.tune('tender');
-  c.f.loose = true; c.f.put('pip', 15.8, 9);
-  c.add('g9', 'guy', 14.6, 7.6, 'e'); c.f.who('g9')?.size(1.25);
-  c.add('n9', nextIs(c), 13.4, 8.9, 'e');
-  for (const [id, x, z] of [['rivet', 18, 10.2], ['dash', 14.8, 10.4], ['stile', 19.4, 9.7], ['cull', 12.2, 9.4], ['tock', 21, 9.9]] as const) c.add(id, id, x, z, 'e');
-  c.add('fs', 'fullstop', 20.6, 6.4, 's');
-  c.look(17.4, 7.6, 0.92);
-  await c.t.light(800);
-  await c.say(['fullstop', '...IT’S GOT TO STOP SOMEWHERE.'], ['fullstop', 'IT’S ALL I’M FOR. IF IT DOESN’T STOP, WHERE DO I GO?']);
-  await c.wait(1300);
-  await c.say(['', 'Nobody’s got an answer to that. They’ve all been where it is.']);
-  await c.emote('g9', '...', 1600);
-  await c.say(['guy', 'Can I have a go?'], ['cull', 'HE WANTS THE PENCIL.'], ['next', 'it’s yours. you said i could only hold it.'], ['cull', 'YOU HELD IT VERY WELL.'], ['cull', 'GIVE IT TO HIM.']);
-  await c.wait(500);
-  await c.say(['guy', 'I’ve only ever BEEN drawn. I’ve never been at this end of it.']);
-  await c.walk('g9', 18.2, 7.4, 1.4);
-  c.look(19.2, 8, 0.92);
-  await c.wait(700);
-  await c.say(['', 'He puts his tongue out. He does one line. It’s only about so long. It’s a bit wobbly, and it goes down, and off to the left.']);
-  c.noise('powerUp'); c.t.flash();
-  c.gone('fs'); c.add('co', 'comma', 20.2, 7.2, 's');
-  await c.wait(1500);
-  await c.emote('co', '!', 1100);
-  await c.say(['comma', 'Oh.'], ['comma', '...AND?']);
-  await c.wait(700);
-  await c.say(['next', 'it’s a COMMA! he’s made it a COMMA!'], ['comma', 'And? And THEN what?'], ['guy', 'I don’t know. ...Isn’t it good?']);
-  await c.wait(900);
-  c.look(16.4, 7.8, 0.84);
-  await c.say(['board', 'THE QUEUE IS EMPTY.'], ['board', 'WOULD ANYBODY LIKE TO GO AGAIN?']);
-  c.set('commaed');
-  await c.t.dark(1500);
-};
-
 /** Home, and everybody in the square. There's more of them than there was. */
 const homeagain: Scene = async (c) => {
   rest(c.g);
@@ -506,9 +425,9 @@ export const NINE: Chapter = {
     { map: 'fold', x0: 12, z0: 25.6, x1: 20, z1: 29, when: (f) => held(f).length > 0, run: notYet(24.4) },
     { map: 'guys', x0: 0, z0: 0, x1: 26, z1: 26, when: (f) => !!f.guyed && !f.called, run: told },
     { map: 'serving', x0: 0, z0: 0, x1: 40, z1: 40, when: (f) => !!f.called && !f.again, run: number4 },
-    { map: 'serving', x0: 0, z0: 0, x1: 40, z1: 40, when: (f) => !!f.again && !f.stopped, run: that },
-    { map: 'serving', x0: 0, z0: 0, x1: 40, z1: 40, when: (f) => !!f.stopped && !f.commaed, run: comma },
-    { map: 'serving', x0: 0, z0: 0, x1: 40, z1: 40, when: (f) => !!f.commaed && !f.finished, run: homeagain },
+    { map: 'serving', x0: 0, z0: 0, x1: 40, z1: 40, when: (f) => !!f.again && !f.rolled && !f.stopped, run: rolled },
+    // (What happens in between's in last.ts)
+    ...['serving', 'lastpage'].map((map) => ({ map, x0: 0, z0: 0, x1: 40, z1: 120, when: (f: Record<string, boolean>) => !!f.commaed && !f.finished, run: homeagain })),
   ],
   chests: { c_farend1: { bag: { flask: 4, battery: 2 }, bolts: 420 }, c_farend2: { bag: { battery: 1, fuse: 2 }, bolts: 260, note: 10 }, c_fold1: { gear: 'mintstamp' }, c_fold2: { bag: { flask: 3, mint: 2, battery: 1 }, bolts: 380 }, c_corner: { bag: { flask: 3, battery: 2, fuse: 2 }, bolts: 300 } },
   finds: {

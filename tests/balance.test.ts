@@ -32,7 +32,7 @@ const ROUTE: readonly Step[] = [
   { rest: true }, { leave: ['pip'] }, { join: 'stile' }, { find: { flask: 1 }, bolts: 286, gear: ['cushion'] }, { shop: 8 }, { find: { bun: 1, flask: 1 }, bolts: 176 }, { walk: 'waiting', n: 4 }, { find: { flask: 1 }, bolts: 88 }, { rest: true }, { foes: ['vending'] }, { rest: true }, { shop: 8 }, { walk: 'waiting', n: 4 }, { find: { flask: 1 }, bolts: 77 }, { walk: 'windows', n: 4 }, { find: { flask: 1, mint: 1 }, bolts: 231, gear: ['ticketroll'] }, { rest: true }, { foes: ['jobsworth'] }, { rest: true }, { shop: 8 }, { foes: ['board'] },
   // Nine
   { rest: true }, { find: { flask: 2, battery: 1, bun: 1, mint: 1 }, bolts: 473 }, { shop: 9 }, { walk: 'farend', n: 4 }, { rest: true }, { find: { fuse: 1 }, bolts: 143 }, { shop: 9 }, { foes: ['seal'], rescue: ['rivet'] }, { find: {}, gear: ['beachball'] }, { rest: true }, { shop: 9 }, { find: { flask: 1 }, bolts: 231 }, { walk: 'farend', n: 4 }, { find: { flask: 1 }, bolts: 110 }, { rest: true }, { foes: ['bagforlife'] }, { rest: true }, { shop: 9 }, { walk: 'farend', n: 6 }, { find: { flask: 1, mint: 1, battery: 1 }, bolts: 385, gear: ['mintstamp'] }, { rest: true }, { shop: 9 }, { foes: ['guy'] },
-  { join: 'pip' }, { find: {}, gear: ['bobble', 'thirdbutton', 'minutehand'] }, { rest: true }, { foes: ['fullstop'], rescue: ['cull', 'tock'] },
+  { join: 'pip' }, { find: {}, gear: ['bobble', 'thirdbutton', 'minutehand'] }, { rest: true }, { foes: ['fullstop'], rescue: ['cull', 'tock'] }, { rest: true }, { foes: ['ending'] },
 ];
 /** (What you're given's worth more than anything you can buy) */
 const worth = (x: GearId): number => (GEAR[x].tier ? worthOf(GEAR[x].gives) * 1000 : GEAR[x].price || 5000);
