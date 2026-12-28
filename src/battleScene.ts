@@ -200,7 +200,11 @@ export class BattleScene {
   private screen(p: THREE.Vector3): [number, number] { const v = p.clone().project(this.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; }
   private pop(a: Actor, text: string, cls: string): void {
     const [x, y] = this.screen(a.s.pos.clone().add(V(0, a.s.height * 0.62 + a.s.mesh.position.y, 0))), { show } = this.o, n = el(`num ${cls}`, text, show);
-    if (show) { const c = this.crop(); n.style.left = `${((x - c.x) / c.w) * 100}%`; n.style.top = `${((y - c.y) / c.h) * 100}%`; } else { n.style.left = `${x + (Math.random() * 2 - 1) * 16}px`; n.style.top = `${y + (Math.random() * 2 - 1) * 8}px`; }
+    if (show) { const c = this.crop(); n.style.left = `${((x - c.x) / c.w) * 100}%`; n.style.top = `${((y - c.y) / c.h) * 100}%`; } else {
+      // However tall they are, it's got to be somewhere you can see it: under the queue (it hops up by a bit more than its own height), and not off the sides
+      const w = n.offsetWidth / 2 + 8, h = n.offsetHeight, top = this.queue.getBoundingClientRect().bottom + h * 1.35 + 6;
+      n.style.left = `${Math.max(w, Math.min(innerWidth - w, x + (Math.random() * 2 - 1) * 16))}px`; n.style.top = `${Math.max(top + Math.random() * 8, Math.min(innerHeight - h, y + (Math.random() * 2 - 1) * 8))}px`;
+    }
     setTimeout(() => n.remove(), 900);
   }
 
