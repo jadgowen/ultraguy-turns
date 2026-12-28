@@ -675,6 +675,8 @@ export const PACKS = {
   high: [['cog', 'cog', 'cog'], ['commuter', 'commuter'], ['snowman', 'case'], ['case', 'cog', 'cog'], ['commuter', 'snowman']],
   white: [['idea', 'idea'], ['scribble', 'idea'], ['rubber'], ['inkblot', 'idea'], ['scribble', 'scribble']],
   whiter: [['rubber', 'inkblot'], ['idea', 'idea', 'scribble'], ['inkblot', 'scribble'], ['rubber', 'scribble', 'idea'], ['inkblot', 'inkblot']],
+  behind: [['idea', 'inkblot'], ['rubber', 'rubber'], ['scribble', 'idea', 'idea'], ['rubber', 'inkblot'], ['inkblot', 'scribble', 'idea']],
+  waiting: [['velvet'], ['seat'], ['velvet', 'seat'], ['blind'], ['seat', 'seat']],
   farend: [['dots', 'dots'], ['dustsheet'], ['tidybow', 'tidybow'], ['dustsheet', 'dots'], ['tidybow', 'dots']],
   windows: [['seat', 'seat'], ['blind'], ['velvet', 'velvet'], ['blind', 'velvet'], ['seat', 'velvet']],
   stacks: [['brolly', 'brolly'], ['oddglove', 'oddglove'], ['hatstand'], ['hatstand', 'brolly'], ['oddglove', 'brolly']],

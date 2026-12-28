@@ -38,18 +38,29 @@ export const ATLAS: readonly Spot[] = [
   { id: 'basket', name: 'THE SHOPPING', ch: 9, x: 364, y: 178, text: 'MILK. EGGS. BREAD. BLUE.', f: (f) => f.basketin || f.bagged },
   { id: 'fold', name: 'INSIDE THE ENVELOPE', ch: 9, x: 340, y: 155, text: 'It’s very quiet. It smells of the glue.', f: (f) => f.fold },
   { id: 'corner', name: 'THE CORNER', ch: 9, x: 364, y: 130, text: 'There’s a light on in the little house.', in: ['guys'], f: (f) => f.corner },
+  { id: 'dunes', name: 'THE COAST PATH', ch: 2, x: 164, y: 80, text: 'It’s two miles. It’s two miles from either end.', f: (f) => f.dunesin },
+  { id: 'lineside', name: 'ROUND THE BACK', ch: 3, x: 190, y: 57, text: 'It’s a very big clock. It’s got a great deal of back.', f: (f) => f.linein },
+  { id: 'leads', name: 'BEHIND THE DESK', ch: 5, x: 314, y: 92, text: 'It’s where all the leads go. Nobody knows which one’s the lamp.', f: (f) => f.leadsin },
+  { id: 'shelf', name: 'THE BOOKSHELF', ch: 5, x: 350, y: 54, text: 'It’s in order of how much they liked them.', f: (f) => f.shelfin },
+  { id: 'round', name: 'THE ROUND', ch: 6, x: 54, y: 168, text: 'Every front door there is. They’ve not got houses on.', f: (f) => f.roundin },
+  { id: 'lastpost', name: 'LAST POSTING DATE', ch: 6, x: 100, y: 194, text: 'Eleven million letters to the same address. It’s started to settle.', f: (f) => f.lastin },
+  { id: 'brollies', name: 'THE UMBRELLA WOOD', ch: 7, x: 144, y: 204, text: 'They got left on the bus, and handed in, and took root.', f: (f) => f.brollyin },
+  { id: 'hedges', name: 'THE MIDDLE OF THE QUEUE', ch: 8, x: 230, y: 200, text: 'There’s a hedge like a duck. It’s been a long wait.', f: (f) => f.hedgein },
+  { id: 'offices', name: 'THE BACK OFFICES', ch: 8, x: 254, y: 189, text: 'Everything anybody’s ever asked. They’ve never thrown one away.', f: (f) => f.officesin },
+  { id: 'sums', name: 'THE WORKING OUT', ch: 9, x: 360, y: 202, text: 'It goes equals, and then nothing. It might be exactly enough.', f: (f) => f.sumsin },
+  { id: 'dotted', name: 'ALONG THE DOTTED LINE', ch: 9, x: 338, y: 131, text: 'He planted every one of these himself. He got better.', f: (f) => f.dottedin },
 ];
 /** On foot, in the HAULER, on the 5:04, first class, or in the lift. */
 export type Way = 'path' | 'hauler' | 'train' | 'post' | 'lift';
 /** With a bend in it, if it goes round something. */
 export const LINKS: readonly (readonly [a: string, b: string, by: Way, bx?: number, by_?: number])[] = [
   ['halfway', 'plots', 'path'], ['halfway', 'wood', 'path', 98, 106], ['wood', 'nearly', 'path', 84, 80], ['nearly', 'deep', 'path', 100, 54], ['deep', 'short', 'path', 70, 38], ['short', 'gate', 'path', 40, 38],
-  ['halfway', 'harbour', 'hauler', 118, 134], ['harbour', 'cliff', 'path', 152, 104], ['cliff', 'caves', 'path', 190, 110], ['cliff', 'light', 'path', 190, 90],
-  ['harbour', 'junction', 'hauler', 128, 84], ['junction', 'sidings', 'path', 150, 44], ['junction', 'works', 'path', 188, 44],
-  ['junction', 'back', 'train', 214, 74], ['back', 'verse', 'path', 272, 74], ['back', 'desk', 'path', 290, 40], ['desk', 'sill', 'path', 350, 50],
-  ['nearly', 'chutes', 'post', 4, 100], ['chutes', 'sorting', 'path', 50, 194], ['sorting', 'dead', 'path', 94, 188], ['sorting', 'lost', 'path', 100, 204],
-  ['lost', 'stacks', 'path', 142, 198], ['stacks', 'marbles', 'path', 158, 170], ['stacks', 'overflow', 'lift', 184, 176], ['overflow', 'serving', 'path', 212, 178], ['serving', 'windows', 'path', 250, 176], ['windows', 'canteen', 'path', 288, 168],
-  ['serving', 'farend', 'lift', 258, 224], ['farend', 'basket', 'path', 356, 194], ['basket', 'fold', 'path', 346, 172], ['fold', 'corner', 'path', 358, 148],
+  ['halfway', 'harbour', 'hauler', 118, 134], ['harbour', 'dunes', 'path', 150, 98], ['dunes', 'cliff', 'path'], ['cliff', 'caves', 'path', 190, 110], ['cliff', 'light', 'path', 190, 90],
+  ['harbour', 'junction', 'hauler', 128, 84], ['junction', 'sidings', 'path', 150, 44], ['junction', 'lineside', 'path'], ['lineside', 'works', 'path'],
+  ['junction', 'back', 'train', 214, 74], ['back', 'verse', 'path', 272, 74], ['back', 'desk', 'path', 290, 40], ['desk', 'leads', 'path', 312, 76], ['desk', 'shelf', 'path'], ['shelf', 'sill', 'path', 362, 44],
+  ['nearly', 'chutes', 'post', 4, 100], ['chutes', 'round', 'path'], ['round', 'sorting', 'path', 56, 186], ['sorting', 'lastpost', 'path', 88, 200], ['lastpost', 'dead', 'path', 106, 182], ['sorting', 'lost', 'path', 100, 204],
+  ['lost', 'brollies', 'path', 134, 206], ['brollies', 'stacks', 'path', 156, 202], ['stacks', 'marbles', 'path', 158, 170], ['stacks', 'overflow', 'lift', 184, 176], ['overflow', 'hedges', 'path', 218, 206], ['hedges', 'serving', 'path', 238, 186], ['serving', 'offices', 'path', 240, 188], ['offices', 'windows', 'path', 264, 182], ['windows', 'canteen', 'path', 288, 168],
+  ['serving', 'farend', 'lift', 258, 224], ['farend', 'sums', 'path', 346, 208], ['sums', 'basket', 'path', 370, 192], ['basket', 'fold', 'path', 346, 172], ['fold', 'dotted', 'path', 332, 142], ['dotted', 'corner', 'path', 350, 122],
 ];
 const BY = Object.fromEntries(ATLAS.flatMap((s) => [s.id, ...(s.in ?? [])].map((id) => [id, s]))) as Record<string, Spot>;
 /** Whereabouts a map is: itself, or whatever it's in. */

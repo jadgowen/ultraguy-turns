@@ -4,8 +4,9 @@ import { noise, seeded } from '../art/pix';
 import type { FolkId } from '../art/cast';
 import { gone } from './puzzles';
 import type { FoeId, PackId } from './data';
+import { brollies, dotted, dunes, hedges, lastpost, leads, lineside, offices, round, shelf, sums } from './trails';
 import { basket, canteen, dead, light, marbles, short, sidings, sill, sofa, verse } from './annex';
-import type { HouseLook, Kind, Season } from '../art/scenery';
+import type { Grove, HouseLook, Kind, Season } from '../art/scenery';
 
 export interface Cell { kind: Kind; h: number; tree: boolean; solid: boolean; bare?: boolean; /** Water, with something across it you can walk on, once it's down. */ deck?: boolean }
 export interface House extends HouseLook { x: number; z: number; w: number; d: number; h: number; door?: number; /** The room behind the door. Without one, it's locked. */ to?: string; id?: string }
@@ -36,6 +37,8 @@ export interface GameMap {
   calm?: number;
   /** Whether time's stopped here. */
   still?(f: Flags): boolean;
+  /** What there is instead of trees, if it's not trees. */
+  grove?: Grove;
   /** Which chapter it's in, for what the shop's got. */
   ch: number;
   /** What a fight here's fought in. */
@@ -117,9 +120,9 @@ export function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id'
     },
   };
 }
-const river = (l: Land, z: (x: number) => number, wide: number) => l.each((c, x, y) => { if (Math.abs(y + 0.5 - z(x)) < wide / 2) { c.kind = 'water'; c.h = -1; c.solid = true; c.tree = false; } });
-const bridge = (l: Land, x0: number, x1: number, z0: number, z1: number) => l.rect(x0, z0, x1, z1, (c) => { c.kind = 'plank'; c.h = 0; c.solid = c.tree = false; });
-const stairs = (l: Land, x0: number, x1: number, z0: number, z1: number) => l.rect(x0, z0, x1, z1, (c) => { c.kind = 'stairs'; c.solid = c.tree = false; });
+export const river = (l: Land, z: (x: number) => number, wide: number) => l.each((c, x, y) => { if (Math.abs(y + 0.5 - z(x)) < wide / 2) { c.kind = 'water'; c.h = -1; c.solid = true; c.tree = false; } });
+export const bridge = (l: Land, x0: number, x1: number, z0: number, z1: number) => l.rect(x0, z0, x1, z1, (c) => { c.kind = 'plank'; c.h = 0; c.solid = c.tree = false; });
+export const stairs = (l: Land, x0: number, x1: number, z0: number, z1: number) => l.rect(x0, z0, x1, z1, (c) => { c.kind = 'stairs'; c.solid = c.tree = false; });
 
 /** A place that's been drawn out, a letter a square, for the ones with a lot of corners. ' ' is nothing at all, and '~' is water; '.' stone, '_'
  *  boards, ':' tiles, ',' path, '"' grass, '=' planks, '#' a tree, 'W' a wall, 'w' a low one. Anything else is in the `key`, stood on `floor`. */
@@ -459,7 +462,7 @@ function harbour(): GameMap {
       { who: 'joy', x: 17.4, z: 13.2, id: 'joy', face: 'n', when: (f) => !!f.operator }, { who: 'major', x: 28.6, z: 13.4, id: 'major', face: 'w', awake: true }, { who: 'norm', x: 20.8, z: 14.2, id: 'norm', face: 'n', awake: true },
       { who: 'vi', x: 30.3, z: 21.8, id: 'vi', face: 's', awake: true }, { who: 'salt', x: 14.5, z: 14.6, id: 'salt', face: 'n', awake: true }, { who: 'bea', x: 13.6, z: 20.4, id: 'bea', face: 'w', awake: true },
     ],
-    exits: [{ x0: 46, z0: 17, x1: 47, z1: 23, to: 'cliff', x: 16.5, z: 60, face: 'n' }],
+    exits: [{ x0: 46, z0: 17, x1: 47, z1: 23, to: 'dunes', x: 3.5, z: 23, face: 's' }],
     danger: () => null,
   });
 }
@@ -481,7 +484,7 @@ function cliff(): GameMap {
       { kind: 'lamp', x: 18, z: 60 }, { kind: 'lamp', x: 15, z: 45 }, { kind: 'lamp', x: 21, z: 28 }, { kind: 'lamp', x: 14, z: 16 }, { kind: 'lamp', x: 15, z: 8 }, { kind: 'lamp', x: 21, z: 8 }, { kind: 'sign', x: 13, z: 60, id: 'sign_sea' },
     ],
     npcs: [{ who: 'operator', x: 18.5, z: 6, id: 'operator', when: TWO, awake: true }],
-    exits: [{ x0: 13, z0: 64, x1: 20, z1: 65, to: 'harbour', x: 44.5, z: 21, face: 's' }, { x0: 11.3, z0: 37, x1: 13.7, z1: 38.3, to: 'caves', x: 16, z: 25.5, face: 'n', need: 'n' }, { x0: 27.3, z0: 21, x1: 29.7, z1: 22.3, to: 'caves', x: 32, z: 2.6, face: 's', need: 'n' }, { x0: 21.3, z0: 15, x1: 23.7, z1: 16.3, to: 'light', x: 13, z: 14.6, face: 'n', need: 'n' }],
+    exits: [{ x0: 13, z0: 64, x1: 20, z1: 65, to: 'dunes', x: 76, z: 20.6, face: 's' }, { x0: 11.3, z0: 37, x1: 13.7, z1: 38.3, to: 'caves', x: 16, z: 25.5, face: 'n', need: 'n' }, { x0: 27.3, z0: 21, x1: 29.7, z1: 22.3, to: 'caves', x: 32, z: 2.6, face: 's', need: 'n' }, { x0: 21.3, z0: 15, x1: 23.7, z1: 16.3, to: 'light', x: 13, z: 14.6, face: 'n', need: 'n' }],
     danger: (x, z) => (z > 58 || z < 17 || Math.hypot(x - 12, z - 21) < 6 || Math.hypot(x - 12, z - 38) < 3 || Math.hypot(x - 28, z - 23) < 3 ? null : z > 38 ? 'shore' : 'line'),
   });
 }
@@ -554,7 +557,7 @@ function junction(): GameMap {
       { who: 'hetty', x: 16.5, z: 11.4, id: 'hetty', face: 'n' }, { who: 'ollie', x: 20.6, z: 11.6, id: 'ollie', face: 'n' }, { who: 'brew', x: 34, z: 21.8, id: 'brew', face: 's', awake: true },
       { who: 'commuter', x: 28, z: 11.4, id: 'stood' }, { who: 'gus', x: 9.5, z: 22.6, id: 'gus', face: 'e' }, { who: 'cuckoo', x: 26.8, z: 20.6, id: 'cuckoo2', size: 0.34, face: 's', when: (f) => !!f.cuckood },
     ],
-    exits: [{ x0: 22, z0: 19, x1: 25, z1: 19.75, to: 'works', x: 17.5, z: 58, face: 'n' }, { x0: 1, z0: 9, x1: 2.1, z1: 13, to: 'sidings', x: 19.5, z: 26.4, face: 'n', when: (f) => !!f.tick }],
+    exits: [{ x0: 22, z0: 19, x1: 25, z1: 19.75, to: 'lineside', x: 3.5, z: 20, face: 's' }, { x0: 1, z0: 9, x1: 2.1, z1: 13, to: 'sidings', x: 19.5, z: 26.4, face: 'n', when: (f) => !!f.tick }],
     danger: () => null,
   });
 }
@@ -574,7 +577,7 @@ function works(): GameMap {
       { kind: 'sign', x: 19, z: 53, id: 'sign_works' }, { kind: 'bench', x: 22, z: 58, id: 'bench_works' },
     ],
     npcs: [{ who: 'tick', x: 17.5, z: 6, id: 'tick', face: 's', when: THREE_, awake: true }],
-    exits: [{ x0: 14, z0: 60, x1: 21, z1: 62, to: 'junction', x: 23.5, z: 21.4, face: 's' }, { x0: 25.3, z0: 49, x1: 27.7, z1: 50.3, to: 'weights', x: 11, z: 14.5, face: 'n', need: 'n' }, { x0: 13.3, z0: 36, x1: 15.7, z1: 37.3, to: 'theirs', x: 13, z: INSIDE_Z('theirs'), face: 'n', need: 'n' }, { x0: 26.3, z0: 19, x1: 28.7, z1: 20.3, to: 'cuckoos', x: 13, z: INSIDE_Z('cuckoos'), face: 'n', need: 'n' }],
+    exits: [{ x0: 14, z0: 60, x1: 21, z1: 62, to: 'lineside', x: 78, z: 21, face: 's' }, { x0: 25.3, z0: 49, x1: 27.7, z1: 50.3, to: 'weights', x: 11, z: 14.5, face: 'n', need: 'n' }, { x0: 13.3, z0: 36, x1: 15.7, z1: 37.3, to: 'theirs', x: 13, z: INSIDE_Z('theirs'), face: 'n', need: 'n' }, { x0: 26.3, z0: 19, x1: 28.7, z1: 20.3, to: 'cuckoos', x: 13, z: INSIDE_Z('cuckoos'), face: 'n', need: 'n' }],
     danger: (x, z) => (z > 54 || z < 17 || Math.hypot(x - 10, z - 21) < 5.4 || Math.hypot(x - 14.5, z - 38) < 3 || Math.hypot(x - 27.5, z - 21) < 3 ? null : z > 34 ? 'works' : 'high'),
   });
 }
@@ -727,7 +730,7 @@ function desk(): GameMap {
       { kind: 'arch', x: 6, z: 18 }, { kind: 'bars', x: 1, z: 15, h: 30, id: 'dk_bars', until: 'watered', colour: '#e8b040' }, { kind: 'arch', x: 23, z: 18 }, { kind: 'bars', x: 22, z: 19, h: 3, id: 'dk_bars2', until: 'folder', colour: '#5ab04a' }, { kind: 'sign', x: 9, z: 20, id: 'sign_drawer' }, { kind: 'papers', x: 25, z: 19, id: 'dk_papers' }, { kind: 'phone', x: 26, z: 17, id: 'dk_phone' }, { kind: 'fire', x: 21, z: 22, id: 'fire' }, { kind: 'cup', x: 16, z: 8, when: (f) => !!f.commaed },
     ],
     npcs: [{ who: 'next', x: 16, z: 9, id: 'next', when: (f) => !f.next, awake: true }],
-    exits: [{ x0: 10, z0: 27, x1: 21, z1: 29, to: 'back', x: 18, z: 8, face: 's' }, { x0: 5.3, z0: 17.3, x1: 7.7, z1: 18.3, to: 'drawer', x: 13, z: 20.5, face: 'n', need: 'n' }, { x0: 22.3, z0: 17.3, x1: 24.7, z1: 18.3, to: 'sill', x: 15, z: 19.5, face: 'n', need: 'n' }],
+    exits: [{ x0: 10, z0: 27, x1: 21, z1: 29, to: 'back', x: 18, z: 8, face: 's' }, { x0: 5.3, z0: 17.3, x1: 7.7, z1: 18.3, to: 'leads', x: 18, z: 73, face: 'n', need: 'n' }, { x0: 22.3, z0: 17.3, x1: 24.7, z1: 18.3, to: 'shelf', x: 22, z: 65, face: 'n', need: 'n' }],
     danger: () => null,
   });
 }
@@ -764,7 +767,7 @@ function drawer(): GameMap {
     c: (x, z) => ({ kind: 'sack', x, z, id: 'dw_bands' }), d: (x, z) => ({ kind: 'trunk', x, z, id: 'dw_tin' }), e: (x, z) => ({ kind: 'jar', x, z, id: 'dw_jar' }), o: (x, z) => ({ kind: 'crate', x, z, id: 'dw_crate' }) });
   return make('drawer', 'THE BOTTOM DRAWER', l, { season: 'home', mood: 'desk', music: 'desk', ch: 4, houses: [], arena: 'desk', things,
     npcs: [...npcs, { who: 'stapler', x: 13, z: 5.4, id: 'stapler', awake: true, size: 0.6, when: (f) => !f.stapled }],
-    exits: [{ x0: 11, z0: 21.8, x1: 16, z1: 23, to: 'desk', x: 6.5, z: 19.6, face: 's' }], danger: () => null });
+    exits: [{ x0: 11, z0: 21.8, x1: 16, z1: 23, to: 'leads', x: 13, z: 2.8, face: 's' }], danger: () => null });
 }
 
 // SIX -------------------------------------------------------------------------------------------------------------------------
@@ -799,7 +802,7 @@ function chutes(): GameMap {
     b: (x, z) => ({ kind: 'sack', x, z, id: 'ch_sack2' }), k: (x, z) => ({ kind: 'crate', x, z, id: z > 15 ? 'ch_crate2' : undefined }), l: (x, z) => ({ kind: 'lamp', x, z }), f: (x, z) => ({ kind: 'fire', x, z, id: 'fire' }), n: (x, z) => ({ kind: 'sign', x, z, id: 'sign_chutes' }),
     1: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes1' }), 2: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes2' }), 3: (x, z) => ({ kind: 'chest', x, z, id: 'c_chutes3' }),
   });
-  return make('chutes', 'THE CHUTES', l, { season: 'works', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs, exits: [{ x0: 18.6, z0: 0, x1: 23.4, z1: 0.9, to: 'sorting', x: 17.5, z: 30.6, face: 'n' }], danger: (_x, z) => (z > 19 ? null : 'post') });
+  return make('chutes', 'THE CHUTES', l, { season: 'works', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs, exits: [{ x0: 18.6, z0: 0, x1: 23.4, z1: 0.9, to: 'round', x: 10, z: 71, face: 'n' }], danger: (_x, z) => (z > 19 ? null : 'post') });
 }
 /** Everything that comes in goes out. */
 function sorting(): GameMap {
@@ -844,7 +847,7 @@ function sorting(): GameMap {
     A: plate('pc_a'), B: plate('pc_b'), C: plate('pc_c'), a: block('pb_a'), b: block('pb_b'), c: block('pb_c'), 1: hole('ph_a'), 2: hole('ph_b'), 3: hole('ph_c'), 4: hole('ph_d'), 5: hole('ph_e'), 6: hole('ph_f'),
   });
   things.push({ kind: 'bars', x: 15, z: 16, h: 6, id: 'so_bars1', until: 'parcels', colour: '#b8484a' }, { kind: 'bars', x: 15, z: 10, h: 6, id: 'so_bars2', until: 'chain', colour: '#b8484a' }, { kind: 'bars', x: 33, z: 13, h: 2, id: 'so_bars3', until: 'pigeon', colour: '#6a6f88' }, { kind: 'bars', x: 33, z: 14, h: 2, id: 'so_bars4', until: 'pigeon', colour: '#6a6f88' });
-  return make('sorting', 'THE SORTING OFFICE', l, { season: 'home', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs: [...npcs, { who: 'franker', x: 17, z: 5, id: 'franker', face: 's' }], exits: [{ x0: 15.6, z0: 32, x1: 20.4, z1: 33, to: 'chutes', x: 21, z: 1.9, face: 's' }, { x0: 34.9, z0: 13, x1: 36, z1: 15, to: 'dead', x: 14, z: 20.4, face: 'n' }], danger: () => null });
+  return make('sorting', 'THE SORTING OFFICE', l, { season: 'home', mood: 'works', music: 'post', ch: 6, arena: 'office', houses: [], things, npcs: [...npcs, { who: 'franker', x: 17, z: 5, id: 'franker', face: 's' }], exits: [{ x0: 15.6, z0: 32, x1: 20.4, z1: 33, to: 'round', x: 20, z: 2.8, face: 's' }, { x0: 34.9, z0: 13, x1: 36, z1: 15, to: 'lastpost', x: 18, z: 65, face: 'n' }], danger: () => null });
 }
 
 // SEVEN -----------------------------------------------------------------------------------------------------------------------
@@ -887,7 +890,7 @@ function lost(): GameMap {
   things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'lo_bars', until: 'socks', colour: '#c89040' });
   return make('lost', 'LOST PROPERTY', l, { season: 'home', mood: 'home', music: 'lost', ch: 7, arena: 'stacks', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'misslay', x: 11.5, z: 6.2, id: 'misslay', face: 's', over: 1.6 }],
-    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'stacks', x: 18, z: 30.6, face: 'n' }, { x0: 15.6, z0: 20, x1: 20.4, z1: 21, to: 'sorting', x: 27.5, z: 4, face: 's' }] });
+    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'brollies', x: 19, z: 71, face: 'n' }, { x0: 15.6, z0: 20, x1: 20.4, z1: 21, to: 'sorting', x: 27.5, z: 4, face: 's' }] });
 }
 const STACKS = [
     '                ____                ',
@@ -939,7 +942,7 @@ function stacks(): GameMap {
   things.push({ kind: 'bars', x: 16, z: 1, h: 4, id: 'st_bars', until: 'temper', colour: '#e8505a' }, { kind: 'sign', x: 29, z: 3, id: 'sign_marbles' });
   return make('stacks', 'THE STACKS', l, { season: 'home', mood: 'home', music: 'stacks', ch: 7, arena: 'stacks', calm: 2.2, houses: [], things, danger: (_x, z) => (z > 24 || z < 7 ? null : 'stacks'),
     npcs: [...npcs, { who: 'bill', x: 20.6, z: 17.6, id: 'bill', face: 's', when: (f) => !f.culled }],
-    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'count', x: 15, z: 19.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'lost', x: 18, z: 2.4, face: 's' }, { x0: 34.2, z0: 4, x1: 36, z1: 6, to: 'marbles', x: 9, z: 22.4, face: 'n' }] });
+    exits: [{ x0: 15.6, z0: 0, x1: 20.4, z1: 0.8, to: 'count', x: 15, z: 19.4, face: 'n' }, { x0: 15.6, z0: 33, x1: 20.4, z1: 34, to: 'brollies', x: 18, z: 2.8, face: 's' }, { x0: 34.2, z0: 4, x1: 36, z1: 6, to: 'marbles', x: 9, z: 22.4, face: 'n' }] });
 }
 const COUNT = [
     '                              ',
@@ -1029,7 +1032,7 @@ function overflow(): GameMap {
       { who: 'ogden', x: 13, z: 17.4, id: 'ogden', face: 's' }, { who: 'ida', x: 31, z: 17.2, id: 'ida', face: 'w' }, { who: 'tuppence', x: 19, z: 21.6, id: 'tuppence', face: 's', wander: true, size: 0.76, when: there }, { who: 'maude', x: 11.4, z: 13.8, id: 'maude', face: 's' }, { who: 'bert', x: 27.6, z: 11.6, id: 'bert', face: 's' },
       { who: 'revolving', x: 35.5, z: 3.4, id: 'revolving', awake: true, size: 0.72, when: (f: Flags) => !!f.stile && !f.revolved }, { who: 'des', x: 35.4, z: 17, id: 'des', face: 's', over: 1 },
     ],
-    exits: [{ x0: 21, z0: 5, x1: 23, z1: 5.5, to: 'serving', x: 16, z: 26.2, face: 'n', need: 'n' }], danger: () => null });
+    exits: [{ x0: 21, z0: 5, x1: 23, z1: 5.5, to: 'hedges', x: 19, z: 69, face: 'n', need: 'n' }], danger: () => null });
 }
 const SERVING = [
     '                                      ',
@@ -1081,7 +1084,7 @@ function serving(): GameMap {
     npcs: [...npcs, { who: 'board', x: 15.5, z: 4.4, id: 'board', face: 's', when: (f) => !f.again }, { who: 'board5', x: 15.5, z: 4.4, id: 'board', face: 's', when: (f) => !!f.again && !f.commaed }, { who: 'board0', x: 15.5, z: 4.4, id: 'board', face: 's', when: (f) => !!f.commaed }, { who: 'stile', x: 27.5, z: 23.5, id: 'stile', face: 's', when: (f) => !f.stile }, { who: 'pip', x: 12.5, z: 20.5, id: 'pip8', face: 's', up: 0.2, when: wait },
       ...(['orange', 'blue', 'green', 'pink'] as const).map((k): Npc => ({ who: `next_${k}`, x: 10.5, z: 21.4, id: 'next8', face: 's', when: (f) => !!f[`next_${k}`] && !!f.took && !f.came })),
       ...(['orange', 'blue', 'green', 'pink'] as const).map((k): Npc => ({ who: `next_${k}`, x: 13.8, z: 8.8, id: 'next8', face: 's', when: (f) => !!f[`next_${k}`] && !!f.boarded && !f.again }))],
-    exits: [{ x0: 13.6, z0: 29.4, x1: 18.4, z1: 31, to: 'overflow', x: 22, z: 6.8, face: 's' }, { x0: 28.9, z0: 21, x1: 32, z1: 26, to: 'windows', x: 17, z: 26.4, face: 'n' }] });
+    exits: [{ x0: 13.6, z0: 29.4, x1: 18.4, z1: 31, to: 'hedges', x: 19, z: 2.8, face: 's' }, { x0: 28.9, z0: 21, x1: 32, z1: 26, to: 'offices', x: 18, z: 63, face: 'n' }] });
 }
 const WINDOWS = [
     '                                  ',
@@ -1126,7 +1129,7 @@ function windows(): GameMap {
   things.push({ kind: 'bars', x: 4, z: 21, h: 26, id: 'wn_bars', until: 'fed', colour: '#e8e0c4' });
   return make('windows', 'WINDOWS 1 TO 999', l, { season: 'home', mood: 'works', music: 'windows', ch: 8, arena: 'hall', calm: 2.2, houses: [], things, danger: (x, z) => (z > 20 || (z < 7 && x > 12 && x < 21) ? null : 'windows'),
     npcs: [...npcs, { who: 'jobsworth', x: 17, z: 3, id: 'jobsworth', face: 's', size: 0.8 }],
-    exits: [{ x0: 14.6, z0: 27.4, x1: 19.4, z1: 29, to: 'serving', x: 26, z: 23.4, face: 's' }, { x0: 32.1, z0: 22, x1: 34, z1: 24, to: 'canteen', x: 14, z: 18.4, face: 'n' }] });
+    exits: [{ x0: 14.6, z0: 27.4, x1: 19.4, z1: 29, to: 'offices', x: 18, z: 2.8, face: 's' }, { x0: 32.1, z0: 22, x1: 34, z1: 24, to: 'canteen', x: 14, z: 18.4, face: 'n' }] });
 }
 
 // NINE ------------------------------------------------------------------------------------------------------------------------
@@ -1156,7 +1159,7 @@ function farend(): GameMap {
     danger: (x, z) => (z > 30 && x < 20) || z < 9 || (x < 17 && z > 16 && z < 27) || x > 32 ? null : 'farend', calm: 1.2,
     // (The van, once she's come)
     shut: (x, z, f) => !!f.sealed && !f.finished && x >= 27 && x < 32 && z >= 8 && z < 10,
-    exits: [{ x0: 20.8, z0: 0, x1: 25.2, z1: 1, to: 'basket', x: 10, z: 23.6, face: 'n' }] });
+    exits: [{ x0: 20.8, z0: 0, x1: 25.2, z1: 1, to: 'sums', x: 18, z: 63, face: 'n' }] });
 }
 const FOLD = [
     '      ....                        ',
@@ -1200,7 +1203,7 @@ function fold(): GameMap {
   return make('fold', 'INSIDE THE ENVELOPE', l, { season: 'manila', mood: 'home', music: 'farend', ch: 9, arena: 'paper', calm: 1.6, houses: [], things, npcs,
     // (Nothing jumps out while somebody's stood holding a door for you)
     danger: (_x, z, f) => (z < 7 || z > 24 || Object.keys(f).some((k) => k.startsWith('on:hd_') && f[k]) ? null : 'farend'),
-    exits: [{ x0: 6, z0: 0, x1: 10, z1: 0.8, to: 'corner', x: 13, z: 20.6, face: 'n' }, { x0: 14, z0: 27.4, x1: 18, z1: 29, to: 'basket', x: 9, z: 1.9, face: 's' }] });
+    exits: [{ x0: 6, z0: 0, x1: 10, z1: 0.8, to: 'dotted', x: 12, z: 69, face: 'n' }, { x0: 14, z0: 27.4, x1: 18, z1: 29, to: 'basket', x: 9, z: 1.9, face: 's' }] });
 }
 /** The corner, where he lives. After that there isn't any more of it. */
 function corner(): GameMap {
@@ -1210,7 +1213,7 @@ function corner(): GameMap {
   return make('corner', 'THE CORNER', l, { season: 'manila', mood: 'paper', music: 'corner', ch: 9, arena: 'paper', danger: () => null,
     houses: [{ x: 10, z: 6, w: 6, d: 3, h: 3, door: 3, wall: 'timber', colour: '#f8ecd0', roof: '#8494c8', to: 'guys' }],
     things: [{ kind: 'lamp', x: 16, z: 10 }, { kind: 'postbox', x: 9, z: 11, id: 'co_post' }, { kind: 'plant', x: 10, z: 9, id: 'co_flowers' }, { kind: 'plant', x: 11, z: 9 }, { kind: 'plant', x: 15, z: 9 }, { kind: 'bench', x: 19, z: 13, id: 'co_bench' }, { kind: 'fire', x: 8, z: 16, id: 'fire' }, { kind: 'chest', x: 6, z: 12, id: 'c_corner' }, { kind: 'pencil', x: 20, z: 9, h: 2.4 }],
-    npcs: [], exits: [{ x0: 11, z0: 25, x1: 15, z1: 28, to: 'fold', x: 8, z: 3, face: 's' }] });
+    npcs: [], exits: [{ x0: 11, z0: 25, x1: 15, z1: 28, to: 'dotted', x: 14, z: 2.8, face: 's' }] });
 }
 
 /** Where a fight happens: not somewhere you walk, just somewhere to stand. */
@@ -1262,7 +1265,7 @@ function arena(kind: Arena): GameMap {
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { leads, shelf, round, lastpost, brollies, hedges, offices, sums, dotted, dunes, lineside, halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => Object.hasOwn(PLACES, id);

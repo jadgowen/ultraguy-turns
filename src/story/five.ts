@@ -172,13 +172,23 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
   await c.wait(1600);
   await c.t.dark(2600);
   c.set('done');
-  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND TICK, WHO WAS EARLY', 'JOY AT THE EXCHANGE IS HAVING A CUP OF TEA', 'THE BLUE DOG IS AFTER LUNCH', 'SOMEBODY IS ON THE BENCH', 'THE CUCKOO IS ABOUT TEN MINUTES EARLY']);
-  await c.card('THANK YOU FOR WAITING', 'THE END');
+  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND TICK, WHO WAS EARLY', 'JOY AT THE EXCHANGE IS HAVING A CUP OF TEA', 'THE BLUE DOG IS AFTER LUNCH', 'SOMEBODY IS ON THE BENCH', 'THE CUCKOO IS ABOUT TEN MINUTES EARLY', '', 'THERE ARE FOUR MORE CHAPTERS. IT ONLY LOOKS LIKE THE END']);
+  await c.card('THAT WAS CHAPTER FIVE', 'TO BE CONTINUED');
   await c.wait(600);
-  // And you can wander about in it, afterwards
+  // And you can wander about in it, afterwards. (`bedtime` says where the rest of it is)
   c.t.go('halfway', 19, 18.6, 's');
   await c.t.light(1400);
-  await c.got('That’s the end. Everywhere’s still there, if you’d like to go and see how they’re all getting on.');
+};
+
+/** It isn't the end. Somebody'd better say so, and where the rest of it is. */
+const bedtime: Scene = async (c) => {
+  c.set('bedtime'); await c.wait(400); await c.out('n');
+  await c.emote('ultraguy', '...', 900);
+  await c.say(['rivet', 'You’re asleep on your feet, love. When did you last go to bed?'], ['', 'He thinks about it. It’s been five chapters.'], ['tock', 'There’s a BED at the INN! It’s got the red roof, just up there on the left. It’s ever so quiet!']);
+  c.look(8.5, 15, 0.9); await c.wait(1500); c.look();
+  await c.say(['rivet', 'Have a wander first, if you want. See how they’re all getting on. Then get your head down.'], ['cull', 'WE WILL SEE WHAT IS NEXT IN THE MORNING.']);
+  await c.got('It’s not the end. CHAPTER SIX starts when he goes to BED, at the INN.');
+  await c.in();
 };
 
 export const FIVE: Chapter = {
@@ -199,8 +209,9 @@ export const FIVE: Chapter = {
     dw_crate: { look: 'Every pencil that was too short to use. They couldn’t throw them out. They’d worked so hard.', bag: { flask: 1 }, again: 'CULL salutes.' },
     dw_bills: { look: 'FINAL REMINDER. FINAL REMINDER. FINAL FINAL REMINDER. It’s from the blue people. They’d like their blue back.' },
   },
-  spots: [{ map: 'drawer', x0: 11, z0: 5, x1: 16, z1: 9.4, when: (f) => !!f.lock && !f.stapled, run: stapler }, { map: 'desk', x0: 8, z0: 5, x1: 24, z1: 14.4, when: (f) => !f.next, run: next }],
+  spots: [{ map: 'drawer', x0: 11, z0: 5, x1: 16, z1: 9.4, when: (f) => !!f.lock && !f.stapled, run: stapler }, { map: 'desk', x0: 8, z0: 5, x1: 24, z1: 14.4, when: (f) => !f.next, run: next },
+    { map: 'halfway', x0: 0, z0: 0, x1: 99, z1: 99, when: (f) => !!f.done && !f.six && !f.bedtime, run: bedtime }],
   enter: { desk: arrive, drawer: drawerIn },
   chests: { c_drawer: { bag: { flask: 3, battery: 1 }, bolts: 150 } },
-  goals: [[(f) => !!f.desk && !f.folder, 'There’s a row of pencils in the way. Down the left-hand side’s the BOTTOM DRAWER. If they ever wrote down what NEXT was going to be, it’s in there.'], [(f) => !!f.folder && !f.next, 'It’s right there. It’s been waiting.']],
+  goals: [[(f) => !!f.desk && !f.folder, 'There’s a row of pencils in the way. Through the arch on the left, BEHIND THE DESK and all the way round, is the BOTTOM DRAWER. If they ever wrote down what NEXT was going to be, it’s in there.'], [(f) => !!f.folder && !f.next, 'It’s right there. It’s been waiting.']],
 };

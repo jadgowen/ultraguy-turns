@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { FOLK, pip } from '../art/cast';
 import { canvas, noise, seeded, type Sheet } from '../art/pix';
-import { bits, bush, cliff, front, ground, inside, props, shingles, tree, wall, type Front, type HouseLook, type Season } from '../art/scenery';
+import { bits, bush, cliff, front, ground, inside, props, shingles, tree, wall, type Front, type Grove, type HouseLook, type Season } from '../art/scenery';
+import { LITTER, grove } from '../art/groves';
 import { middle, wayOf, type GameMap, type House, type Mood, type Thing } from '../game/maps';
 import { PX, Sprite, tex } from './sprite';
 
@@ -26,8 +27,10 @@ const hero = { value: new THREE.Vector3(0, 0, -1) };
 
 const memo = <T>(f: (k: string) => T) => { const m = new Map<string, T>(); return (k: string): T => { if (!m.has(k)) m.set(k, f(k)); return m.get(k)!; }; };
 const TREES = 5;
-const treeTex = memo((k) => { const [s, i] = k.split(':'), p = +i >= TREES ? bush(s as Season, +i) : tree(s as Season, +i), [c, g] = canvas(p.w, p.h); p.to(g, 0, 0); return tex(c); });
-const propSheet = memo((k) => props(k as Season));
+/** (There's no wind gets through a front door) */
+const STIFF: readonly Grove[] = ['books', 'doors', 'files', 'sums'];
+const treeTex = memo((k) => { const [s, i, of] = k.split(':'), p = of ? grove(of as Grove, +i < TREES, +i) : +i >= TREES ? bush(s as Season, +i) : tree(s as Season, +i), [c, g] = canvas(p.w, p.h); p.to(g, 0, 0); return tex(c); });
+const propSheet = memo((k) => { const [s, of] = k.split(':'); return props(s as Season, LITTER[of as Grove]); });
 const cliffTex = memo((k) => tex(cliff(k as Season), true));
 let bitSheet: ReturnType<typeof bits> | null = null;
 export const getBits = () => (bitSheet ??= bits());
@@ -174,7 +177,7 @@ export class World {
 
   private trees(): void {
     const { map } = this, r = seeded(77), arena = map.id.startsWith('arena'), spots: THREE.Matrix4[][] = Array.from({ length: TREES * 2 }, () => []);
-    const put = (i: number, x: number, z: number, w: number, h: number) => spots[i].push(new THREE.Matrix4().compose(new THREE.Vector3(x, map.at(x, z)!.h, z), new THREE.Quaternion(), new THREE.Vector3(w * PX * (r() < 0.5 ? -1 : 1), h * PX * this.stand, 1)));
+    const put = (i: number, x: number, z: number, w: number, h: number) => spots[i].push(new THREE.Matrix4().compose(new THREE.Vector3(x, map.at(x, z)!.h, z), new THREE.Quaternion(), new THREE.Vector3(w * PX * (r() < 0.5 && map.grove !== 'sums' ? -1 : 1), h * PX * this.stand, 1)));
     for (let z = 0; z < map.h; z++) for (let x = 0; x < map.w; x++) {
       const c = map.at(x, z)!;
       if (!c.tree) continue;
@@ -188,14 +191,14 @@ export class World {
     const g = leanNormals(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), 0.62, 0.78);
     spots.forEach((at, i) => {
       if (!at.length) return;
-      const o = new THREE.InstancedMesh(g, leafy(new THREE.MeshLambertMaterial({ map: treeTex(`${map.season}:${i}`), alphaTest: 0.5, side: THREE.DoubleSide }), 0.018, i < TREES), at.length);
+      const o = new THREE.InstancedMesh(g, leafy(new THREE.MeshLambertMaterial({ map: treeTex(`${map.season}:${i}${map.grove ? `:${map.grove}` : ''}`), alphaTest: 0.5, side: THREE.DoubleSide }), map.grove && STIFF.includes(map.grove) ? 0 : 0.018, i < TREES), at.length);
       at.forEach((mx, k) => o.setMatrixAt(k, mx));
       o.castShadow = true; o.frustumCulled = false;
       this.scene.add(o);
     });
   }
   private tufts(): void {
-    const { map } = this, sh = propSheet(map.season), r = seeded(33), spots: Record<string, THREE.Matrix4[]> = {}, t = tex(sh.canvas);
+    const { map } = this, sh = propSheet(`${map.season}:${map.grove ?? ''}`), r = seeded(33), spots: Record<string, THREE.Matrix4[]> = {}, t = tex(sh.canvas);
     const put = (n: string, x: number, z: number, k: number) => (spots[n] ??= []).push(new THREE.Matrix4().compose(new THREE.Vector3(x, map.height(x, z), z), new THREE.Quaternion(), new THREE.Vector3(2 * k * (r() < 0.5 ? -1 : 1), 1.5 * k * this.stand, 1)));
     for (let z = 0; z < map.h; z++) for (let x = 0; x < map.w; x++) {
       const c = map.at(x, z)!;

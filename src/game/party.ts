@@ -55,7 +55,7 @@ export function lineUp(g: Game, a: number, b: number): boolean {
 
 const empty = (): Record<ItemId, number> => Object.fromEntries(ITEM_IDS.map((i) => [i, 0])) as Record<ItemId, number>;
 /** Goes up whenever there's more of the middle of it. */
-export const MADE = 5;
+export const MADE = 6;
 export const newGame = (): Game => {
   const g: Game = { v: 2, made: MADE, party: [], xp: 0, bolts: 20, bag: { ...empty(), orange: 3 }, gear: [], on: {}, tally: { won: 0, push: 0, dodge: 0 }, book: {}, once: 0, notes: [], flags: {}, map: 'halfway', x: 18.5, z: 29, secs: 0, fire: { map: 'halfway', x: 18.5, z: 28 } };
   join(g, 'ultraguy');
@@ -151,6 +151,8 @@ export function mend(g: Game): Game {
   if ((g.made ?? 1) < 4) { if (g.flags.back) g.flags.dots = true; if (g.flags.list) g.flags.redpen = true; if (g.flags.backlog) g.flags.inks = g.flags.envelope = true; if (g.flags.desk) for (const f of ['lock', 'stapled', 'folder']) g.flags[f] = true; }
   // One more place in every chapter: if you'd got past where it goes, you've been
   if ((g.made ?? 1) < 5) for (const [past, ...of] of [['gate', 'short', 'posts'], ['operator', 'lit', 'lamps'], ['back', 'signal', 'points'], ['list', 'rhymed', 'rhymes'], ['next', 'watered', 'drips'], ['franked', 'chain', 'address'], ['auditmet', 'temper', 'marbles'], ['slip', 'fed', 'code'], ['fold', 'bagged', 'eggs']]) if (g.flags[past]) for (const f of of) g.flags[f] = true;
+  // The long ways round: if you were past where one goes, you've been along it. (It's still there, for a walk)
+  if ((g.made ?? 1) < 6) for (const [past, map, ...of] of [['cliffin', 'dunes', 'dunesin', 'dunesmid'], ['worksin', 'lineside', 'linein', 'linemid'], ['folder', 'leads', 'leadsin', 'leadsmid'], ['watered', 'shelf', 'shelfin', 'shelfmid'], ['office', 'round', 'roundin', 'roundmid'], ['chain', 'lastpost', 'lastin', 'lastmid'], ['stacks', 'brollies', 'brollyin', 'brollymid'], ['serving', 'hedges', 'hedgein', 'hedgemid'], ['windows', 'offices', 'officesin', 'officemid'], ['bagged', 'sums', 'sumsin', 'summid'], ['corner', 'dotted', 'dottedin', 'dottedmid']]) if (g.flags[past]) { for (const f of of) g.flags[f] = true; if (g.been && !g.been.includes(map)) g.been.push(map); }
   g.made = MADE;
   g.bag = { ...empty(), ...g.bag };
   g.tally ??= { won: 0, push: 0, dodge: 0 };

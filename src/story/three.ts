@@ -268,7 +268,7 @@ export const THREE: Chapter = {
   goals: [
     [(f) => !!f.ch3 && !f.junction, 'Back down to the HAULER, at the harbour. SOMEWHERE JUNCTION’s next.'],
     [(f) => !!f.junction && !f.tock, 'There’s a light on in the station clock.'],
-    [(f) => !!f.tock && !f.weights, 'In at the foot of the clock. The first gate’s down. It wants its WEIGHTS back on: there’s an arch, over to the right.'],
+    [(f) => !!f.tock && !f.weights, 'In at the foot of the clock, and ROUND THE BACK, along the line. In THE WORKS, the first gate’s down. It wants its WEIGHTS back on: there’s an arch, over to the right.'],
     [(f) => !!f.weights && !f.quarters, 'Up a floor. TICK and TOCK’s room’s through the arch, and there’s a clock in the floor of it. There’s a sign that says how it goes.'],
     [(f) => !!f.quarters && !f.cuckood, 'One more gate. Something keeps shouting, past the top of the stairs. TOCK says that’ll be the CUCKOO.'],
     [(f) => !!f.cuckood && !f.tick, 'Right up to the top of the works. TICK.'],

@@ -283,10 +283,10 @@ export const SIX: Chapter = {
     { when: (f) => !!f.franked && !f.again, name: 'THE LAST LETTERS', text: 'PIP. CULL. RIVET. TOCK. NEXT. They’re all still sealed. DASH has got them down the front of her jacket, and she can feel every one of them.' },
   ],
   goals: [
-    [(f) => !!f.done && !f.six, 'That’s the end of that. When he’s had enough of it, there’s a BED at the INN, in HALFWAY.'],
+    [(f) => !!f.done && !f.six, 'CHAPTER SIX starts when he goes to BED. It’s at the INN, in HALFWAY: the red roof, up on the left.'],
     [(f) => !!f.six && !f.mill6, 'Up THE LONG WAY ROUND, north out of HALFWAY, after the postie. She said NEARLY was next.'],
     [(f) => !!f.mill6 && !f.chutes, 'She went in the postbox, at NEARLY, by the houses on the right. It’s a very small hole.'],
-    [(f) => !!f.chutes && !f.office, 'Along the planks, up to the SORTING OFFICE.'],
+    [(f) => !!f.chutes && !f.office, 'Along the planks, and all the way round THE ROUND, to the SORTING OFFICE.'],
     [(f) => !!f.office && !f.parcels, 'The shutter’s down till all three parcels are on the scales.'],
     [(f) => !!f.parcels && !f.pigeon, 'The next shutter wants all six pigeonholes lit.'],
     [(f) => !!f.pigeon && !f.franked, 'Something’s going THUMP, up at the top of the SORTING OFFICE.'],

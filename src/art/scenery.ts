@@ -2,6 +2,8 @@
 import { K, Pix, box, canvas, cap, ell, noise, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
 export type Season = 'gold' | 'deep' | 'coast' | 'snow' | 'works' | 'blank' | 'home' | 'manila';
+/** What grows somewhere, when it isn't trees. */
+export type Grove = 'leads' | 'books' | 'doors' | 'tinsel' | 'brollies' | 'topiary' | 'files' | 'sums';
 const LEAVES: Record<Season, Ramp[]> = {
   gold: [['#ffe890', '#f0b040', '#c87028', '#80381e'], ['#f8f0a0', '#c8c048', '#8a8a30', '#4a5028'], ['#ffc080', '#e87838', '#b0442a', '#6a2426'], ['#d8f0a0', '#90b850', '#527e3c', '#2c4e34']],
   deep: [['#a8f0c0', '#4aa888', '#23685e', '#123c42'], ['#c0f0a0', '#5aa05a', '#2a6444', '#143a34'], ['#90d8e8', '#3a88a0', '#20566e', '#122f48']],
@@ -61,8 +63,8 @@ const rag = (cx: number, cy: number, rx: number, ry: number, seed: number) => (x
 };
 
 /** Things that stand about: tufts, ferns, flowers, mushrooms... */
-export const props = (season: Season): Sheet => {
-  const G = ({ gold: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], deep: ['#a0e8b0', '#4a9a78', '#286258', '#163c40'], coast: ['#f4f0b8', '#c0c880', '#7c9a68', '#48685a'], snow: ['#ffffff', '#e0ecfc', '#a0b8d8', '#6880a8'], works: ['#ffe0a0', '#c89050', '#805030', '#4c2c28'], blank: ['#ffffff', '#c8cce4', '#a4aaca', '#8088b0'], home: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], manila: ['#fff4dc', '#8c9cd0', '#5c6cac', '#404c84'] } as Record<Season, Ramp>)[season];
+export const props = (season: Season, litter?: Ramp): Sheet => {
+  const G = litter ?? ({ gold: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], deep: ['#a0e8b0', '#4a9a78', '#286258', '#163c40'], coast: ['#f4f0b8', '#c0c880', '#7c9a68', '#48685a'], snow: ['#ffffff', '#e0ecfc', '#a0b8d8', '#6880a8'], works: ['#ffe0a0', '#c89050', '#805030', '#4c2c28'], blank: ['#ffffff', '#c8cce4', '#a4aaca', '#8088b0'], home: ['#e0e880', '#a0b048', '#687c38', '#3c5030'], manila: ['#fff4dc', '#8c9cd0', '#5c6cac', '#404c84'] } as Record<Season, Ramp>)[season];
   const blade = (p: Pix, x: number, h: number, lean: number, c: string) => { for (let i = 0; i < h; i++) p.px(x + lean * (i / h) ** 2, 23 - i, i > h * 0.7 ? G[0] : c); };
   const tuft = (seed: number, n: number) => (p: Pix) => { const r = seeded(seed); for (let i = 0; i < n; i++) blade(p, 8 + r() * 16, 5 + r() * 9, (r() - 0.5) * 9, r() > 0.5 ? G[1] : G[2]); };
   const flower = (c: Ramp, seed: number) => (p: Pix) => { tuft(seed, 9)(p); const r = seeded(seed); for (let i = 0; i < 5; i++) { const x = 8 + r() * 15, y = 9 + r() * 8; p.px(x, y, c[1], 3, 3).px(x + 1, y, c[0], 1, 3).px(x + 1, y + 1, '#ffe14a').px(x + 1, y + 3, G[2], 1, 24 - y - 4); } };

@@ -140,7 +140,7 @@ export function sill(): GameMap {
     s: thing('sign', 'sign_sill'), k: thing('chest', 'c_sill'), f: thing('jar', 'sl_fly'), p: thing('pot', 'sl_cactus'), j: thing('jar', 'sl_can') });
   return make('sill', 'THE WINDOW SILL', l, { season: 'home', mood: 'desk', music: 'tender', ch: 4, arena: 'desk', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'spiderplant', x: 14, z: 4, id: 'spiderplant', size: 0.8, when: (f) => !f.watered }],
-    exits: [{ x0: 12, z0: 19.9, x1: 18, z1: 21, to: 'desk', x: 23.5, z: 20.4, face: 's' }] });
+    exits: [{ x0: 12, z0: 19.9, x1: 18, z1: 21, to: 'shelf', x: 19, z: 2.8, face: 's' }] });
 }
 
 // SIX
@@ -175,7 +175,7 @@ export function dead(): GameMap {
   racked(['', '', '', '  Wrrrr______________rrrrW  ', '', '', '', '', '', '', '', '', '', '', '  wrrrr_______s______rrrrw  '], l, things);
   return make('dead', 'THE DEAD LETTER OFFICE', l, { season: 'home', mood: 'works', music: 'dead', ch: 6, arena: 'office', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'chainletter', x: 13.5, z: 4.4, id: 'chainletter', size: 0.8, when: (f) => !f.chain }],
-    exits: [{ x0: 11, z0: 20.9, x1: 17, z1: 22, to: 'sorting', x: 32.2, z: 13.8, face: 's' }] });
+    exits: [{ x0: 11, z0: 20.9, x1: 17, z1: 22, to: 'lastpost', x: 17, z: 2.8, face: 's' }] });
 }
 
 /** A floor that things roll on, and holes for them to go down: nothing stops till something stops it. */
@@ -211,7 +211,7 @@ export function basket(): GameMap {
   l.rect(7, 0, 10, 1, (c) => { Object.assign(c, { kind: 'floor', solid: false, tree: false, h: 0, bare: true }); });
   return make('basket', 'THE SHOPPING', l, { season: 'manila', mood: 'paper', music: 'farend', ch: 9, arena: 'paper', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'bagforlife', x: 9, z: 4, id: 'bagforlife', size: 0.8, when: (f) => !f.bagged }],
-    exits: [{ x0: 7, z0: 0, x1: 11, z1: 0.8, to: 'fold', x: 16, z: 25.6, face: 'n' }, { x0: 7, z0: 24.9, x1: 13, z1: 27, to: 'farend', x: 23, z: 2.4, face: 's' }] });
+    exits: [{ x0: 7, z0: 0, x1: 11, z1: 0.8, to: 'fold', x: 16, z: 25.6, face: 'n' }, { x0: 7, z0: 24.9, x1: 13, z1: 27, to: 'sums', x: 18, z: 2.8, face: 's' }] });
 }
 
 // EIGHT

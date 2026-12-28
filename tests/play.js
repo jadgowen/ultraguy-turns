@@ -7,8 +7,16 @@ const until = async (flag, ms = 200000) => r(flag, await till(() => F()[flag] &&
 const to = async (x, z, near) => { const a = await walk(x, z, near); if (a !== 'there') r('walk', x, z, a); await free(); };
 const chests = async () => { for (const t of ug.field.map.things.filter((t) => t.kind === 'chest')) { await to(t.x + 0.5, t.z + 0.5, 1.1); await use(t.x + 0.5, t.z + 0.5); await zz(500); await free(); r(t.id, F()[t.id] ?? '-'); } };
 const drive = async (n) => { const h = ug.field.map.things.find((t) => t.kind === 'hauler'); await to(h.x + 2, h.z + 1.8, 1.8); window.auto = false; r('at', await use(h.x + 1, h.z)); await till(() => document.querySelector('.toast .menu button'), 5000); await zz(400); const b = [...document.querySelectorAll('.toast .menu button')]; r('routes', b.map((x) => x.innerText).join('/')); b.find((x) => x.innerText.includes(n))?.click(); window.auto = true; };
-const on = (id) => till(() => ug.field.map.id === id, 200000).then((ok) => { r('in', id, ok); return zz(1500).then(() => free()); });
-const room = async (id, x, z) => { await to(x, z + 0.4, 0.65); const ok = await till(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' })); return ug.field.map.id === id; }, 6000); dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp' })); r('in', id, ok); await zz(900); await free(); };
+/** The long ways between places. If that's where a door goes, it's only on the way: have a look round it, and out of the other end. */
+const LONG = ['leads', 'shelf', 'round', 'lastpost', 'brollies', 'hedges', 'offices', 'sums', 'dotted', 'dunes', 'lineside'];
+const along = async (id) => { const m = ug.field.map; if (m.id === id || !LONG.includes(m.id)) return; await zz(900); await free(); const F_ = (await import('/src/story/index.ts')).FINDS, wide = { trunk: 1, desk: 1, bench: 1 }, missed = [];
+  // (Whatever's nearest the way in, first)
+  const from = [ug.field.pos.x, ug.field.pos.z], all = [...m.things.filter((t) => t.kind === 'chest' || t.kind === 'sign' || F_[t.id]).map((t) => [t.id, t.x + (wide[t.kind] ?? 0.5), t.z + 0.5]), ...[...ug.field.npcs.values()].filter((p) => m.npcs.includes(p.n)).map((p) => [p.n.id, p.x, p.z])].sort((a, b) => Math.hypot(a[1] - from[0], a[2] - from[1]) - Math.hypot(b[1] - from[0], b[2] - from[1]));
+  for (const [k, x, z] of all) { let u; for (const near of [1.5, 1.1]) { await to(x, z, near); u = await use(x, z); await zz(250); await free(); if (u === k) break; } if (u !== k) missed.push(`${k}->${u}`); }
+  r('along', m.id, all.length, 'things, missed', missed.join(' ') || 'none', 'level', ug.g.xp, 'bolts', ug.g.bolts);
+  const e = m.exits.find((e) => e.to === id); if (!e) return r('no way from', m.id, 'to', id); await walk(Math.min(m.w - 0.6, Math.max(0.6, (e.x0 + e.x1) / 2)), Math.min(m.h - 0.6, Math.max(0.6, (e.z0 + e.z1) / 2)), 0.75); r('along', m.id, await till(() => ug.field.map.id === id, 9000)); };
+const on = async (id) => { const ok = await till(() => ug.field.map.id === id || (LONG.includes(ug.field.map.id) && ug.field.map.exits.some((e) => e.to === id)), 200000); await along(id); r('in', id, ok && ug.field.map.id === id); await zz(1500); await free(); };
+const room = async (id, x, z) => { await to(x, z + 0.4, 0.65); const ok = await till(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' })); return ug.field.map.id === id || LONG.includes(ug.field.map.id); }, 6000); dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp' })); await along(id); r('in', id, ok && ug.field.map.id === id); await zz(900); await free(); };
 const leave = async (id) => { const e = ug.field.map.exits[0]; await walk((e.x0 + e.x1) / 2, e.z0 + 0.5, 0.75); await on(id); };
 /** Pulls them, one after the other. */
 const levers = async (...ids) => { for (const id of ids) { const t = ug.field.map.things.find((x) => x.id === id); await to(t.x + 0.5, t.z + 0.5, 1.2); const u = await use(t.x + 0.5, t.z + 0.5); if (u !== id) r('lever', id, '->', u); await zz(700); await free(); } };
@@ -106,6 +114,8 @@ Object.assign(X, {
   async door() { await meet('revolving', 3.4); await until('revolved'); await free(); r('gear', ug.g.gear.join()); },
   async letters(...of) { for (const id of of) { await meet(id, 1.6); await free(); r(id, F()['post:' + id], ug.g.gear.join()); } },
   async gnome(i) { const n = ug.field.npcs.get('gnome' + i); await to(n.x, n.z, 1.5); await use(n.x, n.z); await free(); r('gnome' + i, F()['gnome' + i]); },
+  /** One of the long ways, from where you're stood to wherever that is. */
+  async along(id) { const t = performance.now(); await along(id); r('took', Math.round((performance.now() - t) / 1000), 's'); },
   async sofa() { await finds(); await gatesTo(24, 18, ['sf_red', 'sf_blue', 'sf_yellow']); await chests(); await gatesTo(23, 13, ['sf_red', 'sf_blue', 'sf_yellow']); await chests(); await gatesTo(21, 8, ['sf_red', 'sf_blue', 'sf_yellow']); r('to', await walk(18, 9.5, 0.8)); await until('hoovered'); await free(); r('gear', ug.g.gear.join(), ug.g.bolts); },
 });
 window.playX = async (k, ...a) => { await free(); r("== " + k); await X[k](...a).catch((e) => r("ERR", e.stack)); r("END"); };
