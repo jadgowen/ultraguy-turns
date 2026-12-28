@@ -43,7 +43,7 @@ const fingerpost = boss({ id: 'fingerpost', done: 'short', at: [14.5, 8.2], look
 const shortIn = once('shortin', (c) => c.say(['', 'It’s a maze. Somebody’s planted it, and clipped it, and put up a sign saying THE SHORT CUT.'], ['pip', 'bwee.'], ['', 'It takes a good long while to read a sign that wrong.']));
 
 // TWO
-const fret = boss({ id: 'fret', done: 'lit', at: [13, 6.4], look: [13, 4], arena: 'cliff',
+const fret = boss({ id: 'fret', done: 'lit', at: [13, 6.4], look: [13, 4], arena: 'light',
   met: (c) => c.say(['fret', 'Is it LATE? It’s late, isn’t it. Something’s happened.'], ['rivet', 'It’s a sea fret. It’s a fog. We get them.'], ['fret', '“Keep an eye on things,” they said. “I’ll not be long. Only start worrying if I’m not back by TEATIME.”'], ['', 'It’s been a good few teatimes.'], ['fret', 'And now you’ve lit the LAMP. What if somebody SEES it? What if they come, and it’s ROCKS?'], ['cull', 'THAT IS WHAT THE LAMP IS FOR.'], ['fret', 'That’s what THEY said!']),
   again: (c) => c.say(['fret', 'I KNEW you’d be back. I was worried you would. I was worried you wouldn’t.']),
   half: [['fret', 'What if I STOP? What if I stop, and that’s when it HAPPENS?'], ['rivet', 'Then it’ll have happened, love, and you’ll have had a sit down.']],
@@ -54,7 +54,7 @@ const fret = boss({ id: 'fret', done: 'lit', at: [13, 6.4], look: [13, 4], arena
   }, got: 'You can see right up the cliff. At the top of the road, by itself, the last gate opens. It must have been waiting till it could see who it was.' });
 
 // THREE
-const leaves = boss({ id: 'leaves', done: 'signal', at: [19.6, 9.2], look: [19.6, 7], arena: 'works',
+const leaves = boss({ id: 'leaves', done: 'signal', at: [19.6, 9.2], look: [19.6, 7], arena: 'lineside',
   met: (c) => c.say(['tock', 'That’s why it won’t go! There’s LEAVES on the line!'], ['leaves', 'the wrong sort.'], ['tock', 'I beg your pardon?'], ['leaves', 'they said. “that’s the wrong sort of leaves.” they swept us up, and said wait there a minute, and went to find out what the right sort was.'], ['cull', 'AND WHAT IS IT?'], ['leaves', 'nobody’s SAID.'], ['rivet', 'Oh, love. That’s last AUTUMN, that is.']),
   again: (c) => c.say(['leaves', 'still here. still wrong.']),
   half: [['leaves', 'we were GREEN, once. nobody told us to wait THEN.'], ['tock', 'You can’t stay on the tree. I did ask. It’s to do with the time of year.']],
@@ -77,7 +77,7 @@ const writersblock = boss({ id: 'writersblock', done: 'rhymed', at: [14, 6.2], l
   }, got: 'It goes to bits. They’re quite nice bits: you could build something with those. Further up, the last rope across the queue comes down.' });
 
 // FIVE
-const spiderplant = boss({ id: 'spiderplant', done: 'watered', at: [14, 6.3], look: [14, 4], arena: 'desk',
+const spiderplant = boss({ id: 'spiderplant', done: 'watered', at: [14, 6.3], look: [14, 4], arena: 'sill',
   met: (c) => c.say(['spiderplant', 'IS THAT THE WATER?'], ['rivet', 'Hello, love. No. We’re just—'], ['spiderplant', '“TUESDAYS,” THEY SAID. “JUST A CUPFUL. IT’LL BE FINE TILL I’M BACK.” I HEARD THEM. THEY SAID IT TO THE LAMP.'], ['cull', 'THE LAMP CANNOT CARRY A CUP.'], ['spiderplant', 'NO. IT’S BEEN A DIFFICULT TIME FOR BOTH OF US.'], ['spiderplant', 'AND I’VE HAD ELEVEN CHILDREN. AND THEY’RE THIRSTY. AND YOU LOOK VERY. DAMP.']),
   again: (c) => c.say(['spiderplant', 'IS IT TUESDAY YET?']),
   half: [['spiderplant', 'DO YOU KNOW WHAT IT’S LIKE? YOU CAN SEE THE TAP FROM HERE.'], ['pip', 'bwee.']],
@@ -129,7 +129,7 @@ const vending = boss({ id: 'vending', done: 'fed', at: [14, 6.4], look: [14, 3.6
   }, got: 'Got four packets of CRISPS. All along WINDOWS 1 TO 999, the BACK IN FIVE MINUTES signs go down. They’ve had their lunch.' });
 
 // NINE
-const bagforlife = boss({ id: 'bagforlife', done: 'bagged', at: [9, 6.3], look: [9, 4.2], arena: 'paper',
+const bagforlife = boss({ id: 'bagforlife', done: 'bagged', at: [9, 6.3], look: [9, 4.2], arena: 'basket',
   met: (c) => c.say(['bagforlife', 'HAVE YOU BROUGHT A BAG?'], ['rivet', '...Do you know, I haven’t.'], ['bagforlife', 'NOBODY EVER DOES. THEY GO AND BUY ANOTHER ONE. I’M BY THE DOOR. I’M ON THE HOOK, BY THE DOOR. THEY WALKED RIGHT PAST ME.'], ['stile', 'I’m sure it wasn’t PERSONAL!'], ['bagforlife', '“JUST NIPPING OUT. MILK, EGGS, BREAD.” AND THEN THE DOOR WENT. AND I THOUGHT: THEY’LL BE BACK. THEY’VE FORGOTTEN THEIR BAG.'], ['', 'It’s quiet, for a bit.'], ['bagforlife', 'IT SAYS “FOR LIFE” ON ME. I TOOK THAT TO BE A PROMISE.']),
   again: (c) => c.say(['bagforlife', 'UNEXPECTED ITEM.']),
   half: [['bagforlife', 'THERE’S FORTY OF US UNDER THE SINK! FORTY! WE’RE ALL FOR LIFE!'], ['rivet', 'I’ve got a drawer like that. I’m not proud of it.']],

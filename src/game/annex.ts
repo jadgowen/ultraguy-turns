@@ -58,7 +58,7 @@ export function light(): GameMap {
     '            __            ',
   ], 'floor', { l: lampAt, X: (x, z) => ({ kind: 'bars', x, z, h: 3, id: 'li_bars', until: 'lamps', colour: '#ffd24a' }), 1: pull('lt_a', '#e8505a'), 2: pull('lt_b', '#4a90e8'), 3: pull('lt_c', '#5cc870'), 4: pull('lt_d', '#f0c040'), s: thing('sign', 'sign_lamps'),
     h: thing('trunk', 'li_trunk'), k: thing('chest', 'c_light'), c: thing('stove', 'li_stove'), b: thing('barrel', 'li_barrel'), t: thing('papers', 'li_log') });
-  return make('light', 'THE LIGHTHOUSE', l, { season: 'home', mood: 'storm', music: 'cliff', ch: 2, still: TWO, arena: 'cliff', houses: [], things, danger: () => null,
+  return make('light', 'THE LIGHTHOUSE', l, { season: 'home', mood: 'storm', music: 'cliff', ch: 2, still: TWO, arena: 'light', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'fret', x: 13, z: 4, id: 'fret', awake: true, size: 0.8, when: (f) => !f.lit }],
     exits: [{ x0: 11, z0: 16.4, x1: 15, z1: 18, to: 'cliff', x: 22.5, z: 18.7, face: 's' }] });
 }
@@ -69,7 +69,7 @@ export function sidings(): GameMap {
   const l = new Land(33, 29, 41), R = '#e8505a', B = '#4a90e8', Y = '#f0c040';
   const wagons = warren(l, { x: 3, z: 6, w: 6, h: 4, kind: 'path', name: 'sd', done: 'signal', of: { a: ['pt_red', R], b: ['pt_blue', B], c: ['pt_yellow', Y] }, beside: ['= =', ' = ', '===', '==='], between: [['#', '+c', '#', '-a'], ['-a', '#', 'o', '-b'], ['#', '+b', '#', '+a']] });
   way(l, 18, 25, 20, 28, 'path');
-  return make('sidings', 'THE SIDINGS', l, { season: 'snow', mood: 'snow', music: 'station', ch: 3, still: THREE_, arena: 'works', calm: 2, houses: [],
+  return make('sidings', 'THE SIDINGS', l, { season: 'snow', mood: 'snow', music: 'station', ch: 3, still: THREE_, arena: 'lineside', calm: 2, houses: [],
     things: [...wagons, pull('pt_red', R)(28, 22), pull('pt_blue', B)(4, 7), pull('pt_yellow', Y)(4, 17), { kind: 'sign', x: 17, z: 23, id: 'sign_points' }, { kind: 'chest', x: 29, z: 12, id: 'c_sidings' }, { kind: 'crate', x: 14, z: 12, id: 'sd_crate' }, { kind: 'trunk', x: 5, z: 12, id: 'sd_trunk' }, { kind: 'barrel', x: 13, z: 7, id: 'sd_barrel' },
       { kind: 'lamp', x: 29, z: 6 }, { kind: 'lamp', x: 17, z: 6 }, { kind: 'lamp', x: 17, z: 16 }, { kind: 'lamp', x: 8, z: 21 }, { kind: 'lamp', x: 3, z: 14 }],
     npcs: [{ who: 'leaves', x: 19.8, z: 6.9, id: 'leaves', awake: true, size: 0.8, when: (f) => !f.signal }],
@@ -138,7 +138,7 @@ export function sill(): GameMap {
     '             ====             ',
   ], 'plank', { X: (x, z) => ({ kind: 'bars', x, z, h: 3, id: 'sl_bars', until: 'drips', colour: '#5ab04a' }), A: drip('dr_a'), B: drip('dr_b'), C: drip('dr_c'), a: saucer('sc_a'), b: saucer('sc_b'), d: saucer('sc_c'), c: (x, z) => ({ kind: 'plant', x, z }),
     s: thing('sign', 'sign_sill'), k: thing('chest', 'c_sill'), f: thing('jar', 'sl_fly'), p: thing('pot', 'sl_cactus'), j: thing('jar', 'sl_can') });
-  return make('sill', 'THE WINDOW SILL', l, { season: 'home', mood: 'desk', music: 'tender', ch: 4, arena: 'desk', houses: [], things, danger: () => null,
+  return make('sill', 'THE WINDOW SILL', l, { season: 'home', mood: 'desk', music: 'tender', ch: 4, arena: 'sill', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'spiderplant', x: 14, z: 4, id: 'spiderplant', size: 0.8, when: (f) => !f.watered }],
     exits: [{ x0: 12, z0: 19.9, x1: 18, z1: 21, to: 'shelf', x: 19, z: 2.8, face: 's' }] });
 }
@@ -209,7 +209,7 @@ export function basket(): GameMap {
     ['  ______________  ', '  _s___________b  ', '  ______________  ', '  ______________  ', '        ____      ', '        ____      ', '        ____      '],
     { k: thing('chest', 'c_basket'), m: thing('jar', 'bk_milk'), s: thing('sign', 'sign_eggs'), b: thing('sack', 'bk_bread') });
   l.rect(7, 0, 10, 1, (c) => { Object.assign(c, { kind: 'floor', solid: false, tree: false, h: 0, bare: true }); });
-  return make('basket', 'THE SHOPPING', l, { season: 'manila', mood: 'paper', music: 'farend', ch: 9, arena: 'paper', houses: [], things, danger: () => null,
+  return make('basket', 'THE SHOPPING', l, { season: 'manila', mood: 'paper', music: 'farend', ch: 9, arena: 'basket', houses: [], things, danger: () => null,
     npcs: [...npcs, { who: 'bagforlife', x: 9, z: 4, id: 'bagforlife', size: 0.8, when: (f) => !f.bagged }],
     exits: [{ x0: 7, z0: 0, x1: 11, z1: 0.8, to: 'fold', x: 16, z: 25.6, face: 'n' }, { x0: 7, z0: 24.9, x1: 13, z1: 27, to: 'sums', x: 18, z: 2.8, face: 's' }] });
 }

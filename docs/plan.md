@@ -88,3 +88,15 @@ pale words on is turned down as it's put on, so nobody can lose the menu.
 **Easier on you:** `src/prefs.ts` has TEXT SIZE (`--big`, which everything's measured in), SHAKING (`shaky()`) and FLASHES (`soft()`: no white, no spinning, dimmer lights, and nothing going in and out). If somebody's computer's been asked to keep still, the last two start off that way. BUTTONS is `Keys` in `src/pads.ts`: `assign` never leaves anything with nothing to press, and `KEY`/`key()` always say whatever it is now, so never write a button's name out.
 
 **Not too much of anything:** `src/game/scarce.ts`. There used to be 95 chests, 278 pots and drawers, and a fire down every path, and nobody ever bought so much as a bun. `FEWER` and `PLAIN` are what's been put away; take something out of there and it's back. There are no fires on the long ways. Food does its share of however much LIFE you've got (`worthTo`) and gets dearer as you go (`costs`), so a shop's worth stopping at. `ROUTE` in the balance test has about what there really is to find.
+
+## After the first time all the way through
+
+Six things, asked for once it had been finished. Each goes out when it's done, and the game's playable in between.
+
+1. No voices for now (done: they're in `spare/voices/`)
+2. Fewer things to pick up, so shops matter (done: `src/game/scarce.ts`)
+3. Fights that look like where you were stood (done: every long way has its own `arena`, and a test keeps it that way)
+4. The train, and anything else that looks plain, drawn again
+5. The end: more between GUY and THE FULL STOP, and somewhere of its own to fight it
+6. TICK and TOCK's tower, going up
+7. More height, and more length, in other places
