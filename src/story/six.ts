@@ -1,4 +1,5 @@
 // CHAPTER SIX: HAD YOUR TURN. Everybody's had a go. Somebody's written to thank them for it.
+import { GRIP, STUCK } from '../game/grip';
 import { bestow, rest } from '../game/party';
 import { chat, type Chapter, type Cue, type Scene } from './cue';
 
@@ -13,13 +14,31 @@ export const thirteen: Scene = async (c) => {
   await c.card('CHAPTER SIX', 'HAD YOUR TURN');
   c.t.go('halfway', 19, 19, 'n');
   c.g.fire = { map: 'halfway', x: 19, z: 19 };
-  for (let i = 0; i < 4; i++) { c.noise('bell', 0.7, 0.6); await c.wait(520); }
+  // It's all right, to start with. So's everybody
+  const square = ['agnes', 'percy', 'plum', 'miles', 'dot', 'mayor'], bong = async (rate: number, vol: number, ms: number) => { c.noise('bell', rate, vol); c.clock?.strike(); await c.wait(ms); };
+  const still = c.f.still; c.f.still = false;
+  for (const id of square) c.f.thaw(id, true);
+  c.clock?.show('runs'); c.clock?.turn(0, 0);
+  c.clockwards(0.72); c.f.snap();
+  for (let i = 0; i < 3; i++) { c.noise('bell', 0.7, 0.4); await c.wait(620); }
+  void c.t.light(1600);
+  for (let i = 0; i < 3; i++) await bong(0.7, 0.6, 760);
   await c.say(['', 'Ten. Eleven. Twelve.']);
-  await c.wait(700);
-  c.noise('bell', 0.52, 0.9); c.shake(0.3);
+  await c.wait(1100);
+  await c.say(['', 'That’s the lot. That’s all there is.']);
   await c.wait(900);
+  // And it goes a bit further
+  c.noise('chargeShot', 0.5, 0.7); c.clock?.turn(STUCK.hour, 0.1, 900); c.shake(0.3);
+  await c.wait(900);
+  c.clock?.thirteen(); c.clock?.strike(1.6); c.noise('bell', 0.42, 1); c.noise('quake', 0.6, 0.6); c.shake(0.9);
+  await c.wait(1500);
   await c.say(['', 'Thirteen.']);
-  await c.t.light(1500);
+  // Round it goes, and every time it does there's one less of them
+  c.look(17.6, 16.6, 1.12);
+  await c.wait(1100);
+  c.f.still = still;
+  for (const [i, id] of square.entries()) { c.clock?.turn(STUCK.hour, 0.1 + (i + 1) * 0.105, 160); c.noise('select', 0.5, 1); c.noise('bell', 0.36, 0.35); c.f.thaw(id, false); await c.wait(560); }
+  await c.wait(600);
   await c.out('n');
   c.look(18.6, 15.6, 0.9);
   await c.say(
@@ -33,17 +52,34 @@ export const thirteen: Scene = async (c) => {
   await c.say(['cull', 'THERE IS A LETTER IN HIS HAND. IT SAYS:'], ['cull', `${LETTER} “PLEASE LEAVE THINGS AS YOU FOUND THEM. SOMEBODY WILL BE ALONG TO COLLECT YOU.”`], ['tock', 'They’ve all got one. DOT’s got one. BRAM’s got one, he’s using it as a coaster.'], ['pip', 'bwee...']);
   await c.wait(500);
   c.tune('tender');
-  c.look(18.8, 10.6, 0.85);
-  c.add('six_tick', 'tick', 18, 10, 's');
-  await c.say(['tick', 'TOCK! TOCK, get UP here, I can’t hold both of them!'], ['', 'TICK’s got hold of the minute hand. He’s got both feet against the clock.'], ['tick', 'It went to THIRTEEN! There ISN’T a thirteen! And every time it gets a minute past, there’s another lot gone! I’ve got it at half a minute. I can’t feel my elbows.']);
+  // Along the terrace, and up
+  c.look(24, 8, 0.95, 1.4);
+  c.add('six_tick', 'tick', 19.4, 9.4, 'e');
+  await c.say(['tick', 'No. No, no, NO, there’s only TWELVE—']);
+  await c.walk('six_tick', 24.1, 8.2, 6.5);
+  c.clockwards(0.74);
+  c.noise('whoosh', 1.1);
+  await c.f.leap('six_tick', GRIP.tick.x, 7.25, GRIP.tick.up, 720, 1.5);
+  c.noise('move', 0.5, 1); c.shake(0.4); c.clock?.strike(0.5); c.clock?.turn(STUCK.hour, STUCK.minute, 500);
+  await c.wait(800);
+  await c.say(['', 'TICK’s got hold of the minute hand. He’s got both feet against the clock.'], ['tick', 'It went to THIRTEEN! There ISN’T a thirteen! And every time it gets a minute past, there’s another lot gone! I’ve got it at half a minute. I can’t feel my elbows.']);
+  c.clock?.turn(STUCK.hour + 0.5, STUCK.minute, 700); c.noise('crumble', 1.4, 0.5); c.shake(0.4);
+  await c.say(['tick', 'The OTHER one’s going! TOCK! TOCK, get UP here, I can’t hold both of them!']);
+  c.look(20.5, 13, 0.95);
   await c.emote('tock', '!', 800);
   await c.say(['tock', 'You’ll want somebody on the hour hand.']);
-  await c.walk('tock', 19.6, 10, 5);
-  await c.wait(500);
-  await c.say(['tock', 'It’s all one bit of wood, you see. It wants one of us either side.'], ['tock', 'You go on. I’ll be along. I’ll be...'], ['tick', 'He’ll be STAYING HERE.'], ['tock', 'I’ll be staying here. I’m on time, look! I’m exactly where I’m meant to be. It’s awful.']);
+  await c.walk('tock', 18.6, 13.2, 7); await c.walk('tock', 18.8, 9.8, 7);
+  c.clockwards(0.86, 3.4);
+  await c.walk('tock', 28.8, 8.2, 8);
+  c.noise('whoosh', 0.9); c.clockwards(0.7);
+  await c.f.leap('tock', GRIP.tock.x, 7.25, GRIP.tock.up, 760, 1.9);
+  c.noise('move', 0.45, 1); c.noise('bell', 0.55, 0.5); c.shake(0.7); c.clock?.strike(0.8); c.clock?.turn(STUCK.hour, STUCK.minute, 420);
+  await c.wait(1200);
+  await c.say(['', 'It stops.']);
+  await c.wait(700);
+  await c.say(['tock', 'It’s two bits of wood, you see. It wants one of us on each.'], ['tock', 'You go on. I’ll be along. I’ll be...'], ['tick', 'He’ll be STAYING HERE.'], ['tock', 'I’ll be staying here. I’m on time, look! I’m exactly where I’m meant to be. It’s awful.']);
   c.g.party = c.g.party.filter((m) => m.id !== 'tock'); c.set('tockstays');
-  c.gone('tock'); c.gone('six_tick');
-  c.f.add('tick6', 'tick', 18, 10, 's'); c.f.add('tock6', 'tock', 19.6, 10, 's');
+  c.gone('tock'); c.gone('six_tick'); c.f.stay('tick6'); c.f.stay('tock6');
   await c.wait(400);
   await c.say(['rivet', 'Letters don’t walk in by themselves. Somebody’s been round with these.']);
   c.look(21, 16, 0.8);
@@ -252,8 +288,8 @@ export const SIX: Chapter = {
       [['rivet', 'I’ve got two props in. It’s only on one shoulder, now. I can scratch my nose.']],
       [['rivet', 'I talk to them, you know. HOB and NAN, and the kids. I tell them how it’s going. MO’d want to know about the beams.'], ['rivet', 'It’s not that they don’t answer. It’s that they look so HAPPY about it.']],
     ]),
-    tick6: (c) => chat('tick6', [[['tick', 'Half a minute past! It’s been half a minute past since BREAKFAST!'], ['tick', 'You be quick. No. You be PROPER. Be proper, and we’ll be here.']], [['tick', 'He’s stronger than he looks. Don’t tell him. He’ll look down, and see how he’s doing it.']]]),
-    tock6: (c) => chat('tock6', [[['tock', 'I’ve not been late for anything since you left. I don’t know what to do with myself.']], [['tock', 'We’ve been talking. We’ve got both our hands full, so there’s only talking. He likes trains. I never KNEW that. I live in a STATION.']]]),
+    tick6: (c) => (c.clockwards(0.72), chat('tick6', [[['tick', 'Half a minute past! It’s been half a minute past since BREAKFAST!'], ['tick', 'You be quick. No. You be PROPER. Be proper, and we’ll be here.']], [['tick', 'He’s stronger than he looks. Don’t tell him. He’ll look down, and see how he’s doing it.']]])),
+    tock6: (c) => (c.clockwards(0.72), chat('tock6', [[['tock', 'I’ve not been late for anything since you left. I don’t know what to do with myself.']], [['tock', 'We’ve been talking. We’ve got both our hands full, so there’s only talking. He likes trains. I never KNEW that. I live in a STATION.']]])),
   },
   things: {
     box_halfway: postbox, box_nearly: postbox, box_harbour: postbox, box_junction: postbox, box_sorting: postbox, box_lost: postbox,

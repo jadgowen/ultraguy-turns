@@ -9,6 +9,8 @@ import { middle, wayOf, type GameMap, type House, type Mood, type Thing } from '
 import { skin } from './skin';
 import { PX, Sprite, tex } from './sprite';
 import { sun } from './sun';
+import { FACE } from '../game/grip';
+import { TownClock } from './townclock';
 import { train } from './train';
 
 const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
@@ -112,7 +114,7 @@ export class World {
   private into: THREE.Object3D = this.scene;
   private readonly pieces = new Map<string, THREE.Object3D>();
 
-  constructor(readonly map: GameMap, readonly stand = 1.18, flags: Record<string, boolean> = {}) {
+  constructor(readonly map: GameMap, readonly stand = 1.18, private readonly flags: Record<string, boolean> = {}) {
     const m = MOODS[map.mood], s = this.scene;
     this.rim = m.rim;
     s.background = new THREE.Color(m.fog);
@@ -185,6 +187,8 @@ export class World {
       await new Promise((r) => setTimeout(r, 14));
     }
   }
+  /** The one on RIVET's roof, if this is where it is. */
+  clock?: TownClock;
   private stopped = true;
   private readonly alive: ((t: number) => void)[] = [];
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material | THREE.Material[]): THREE.Mesh {
@@ -503,6 +507,7 @@ export class World {
       g.position.set(x, R * 0.74, t.z + 0.4); this.into.add(g); this.lamp(x, 3, t.z + 3.4, '#ffdc98', 26, 18);
       this.alive.push((n) => { if (!this.stopped) { go += Math.min(0.1, n - was); long.rotation.z = (4 / 60) * 6.2832 + go * 0.1; short.rotation.z = (5.07 / 12) * 6.2832 + go * 0.1 / 12; } was = n; }); return;
     }
+    if (t.kind === 'townclock') { const f = this.flags, c = this.clock = new TownClock(f.finished ? 'mended' : f.again || f.tockback ? 'bare' : f.six ? 'stuck' : 'runs', (w, h, d, a, b, e, m) => this.box(w, h, d, a, b, e, m)); c.o.position.set(FACE.x, y + FACE.y, FACE.z); this.into.add(c.o); this.lamp(FACE.x, y + FACE.y + 0.4, FACE.z + 2.4, '#ffd890', 12, 7); this.alive.push((n) => c.tick(n, this.stopped)); return; }
     if (t.kind === 'sun') { const R = t.h!, { o, tick } = sun(R, this.map.id === 'arena_theend'); o.position.set(x, R * 0.72, z); this.into.add(o); this.alive.push(tick); return; }
     if (t.kind === 'rail') { for (const d of [0, 1]) this.box(t.h!, 0.12, 0.12, x + t.h! / 2, y + 0.14, z + d, flat('#a8b0c8')); for (let i = 0; i < t.h!; i += 0.9) this.box(0.3, 0.08, 1.8, x + i, y + 0.05, z + 0.5, flat('#4a3a44')); return; }
     if (t.kind === 'lamp') { sprite('lamp', 1.5); this.lamp(x, y + 2.6, z + 0.35, '#ffb050', 15, 8.5); }

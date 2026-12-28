@@ -136,6 +136,7 @@ const next: Scene = async (c) => {
 /** Home, and everybody in the square. */
 const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
   rest(c.g);
+  c.set('clocked');
   c.t.go('halfway', 19, 18.6, 'n');
   c.tune('ending');
   c.add('n1', `next_${colour}`, 17.8, 18.7, 'e'); c.add('h1', 'major', 16.2, 16.4, 'e'); c.add('h2', 'joy', 14.6, 17.6, 'e'); c.add('h3', 'idea', 14.2, 20, 's'); c.add('h4', 'hetty', 21.6, 14.4, 's');
@@ -150,12 +151,14 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
     ['next', 'you can have as long as you like. i don’t mind. i’m not waiting for anything.'],
   );
   await c.wait(700);
-  await c.say(['', 'Up at the top of the steps, somebody’s put in a clock. It’s only little. RIVET did the works, and CULL did the face.']);
+  c.clockwards(0.86);
+  await c.wait(1500);
+  await c.say(['', 'There’s a clock, up on the roof of the workshop. It isn’t little. RIVET did the works, and CULL did the face.'], ['rivet', 'I’d the bits lying about. It goes up to twelve, and then it goes round again. I’ve checked.']);
+  c.clock?.strike(); c.noise('bell', 0.8);
+  await c.wait(1100);
+  await c.say(['', 'It’s got two little doors in it, at the bottom, and they’re each on their own bit of wood.']);
   c.look(19, 11.5, 0.8);
   await c.wait(900);
-  c.noise('bell', 0.8);
-  await c.wait(800);
-  await c.say(['', 'It’s two bits of wood, this one.']);
   c.add('t1', 'tick', 18.2, 9.8, 's'); c.add('t2', 'tock', 20, 9.8, 's'); c.f.leave('tock');
   await Promise.all([c.walk('t1', 18.4, 11.3, 1), c.walk('t2', 19.7, 11.3, 1)]);
   await c.emote('t1', '!', 800);

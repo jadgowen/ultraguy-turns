@@ -7,6 +7,7 @@ import { gone } from './puzzles';
 import type { FoeId, PackId } from './data';
 import { brollies, dotted, dunes, hedges, lastpost, leads, lineside, offices, round, shelf, sums } from './trails';
 import { lastpage } from './lastpage';
+import { GRIP } from './grip';
 import { backstairs, gallery, lightup } from './climbs';
 import { clock, tower } from './tower';
 import { basket, canteen, dead, light, marbles, short, sidings, sill, sofa, verse } from './annex';
@@ -21,7 +22,7 @@ const LONG: readonly Thing['kind'][] = ['gate', 'ropes', 'bars', 'rack', 'roller
 const span = (t: Thing): number => (LONG.includes(t.kind) ? t.h ?? 1 : WIDE[t.kind] ?? 1);
 /** The middle of it. */
 export const middle = (t: Thing): [number, number] => [t.x + span(t) / 2, t.z + 0.5];
-export interface Thing { /** A `block` that goes on going till something stops it, or it drops in a hole. (Only on tiles) */ rolls?: 'marble' | 'egg'; kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies' | 'stile' | 'statue' | 'booth' | 'takeone' | 'nought' | 'cross' | 'oxo' | 'cup' | 'sun' | 'cog' | 'pane' | 'pendulum' | 'chain' | 'dial'; /** A `block` that's one of those. (Or an `oxo`: it's drawn on the ground, there) */ mark?: 'nought' | 'cross'; /** Who a `statue` is. (Or a `block`, if it's somebody) */ whose?: FolkId | 'pip'; /** `stile`: the only way through it. With a `turns`, it's the other way round while that's on. */ way?: 'n' | 's' | 'e' | 'w'; turns?: string; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
+export interface Thing { /** A `block` that goes on going till something stops it, or it drops in a hole. (Only on tiles) */ rolls?: 'marble' | 'egg'; kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies' | 'stile' | 'statue' | 'booth' | 'takeone' | 'nought' | 'cross' | 'oxo' | 'cup' | 'sun' | 'cog' | 'pane' | 'pendulum' | 'chain' | 'dial' | 'townclock'; /** A `block` that's one of those. (Or an `oxo`: it's drawn on the ground, there) */ mark?: 'nought' | 'cross'; /** Who a `statue` is. (Or a `block`, if it's somebody) */ whose?: FolkId | 'pip'; /** `stile`: the only way through it. With a `turns`, it's the other way round while that's on. */ way?: 'n' | 's' | 'e' | 'w'; turns?: string; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
 export type Flags = Record<string, boolean>;
 /** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
 export interface Npc { who: FolkId | 'cull' | 'tock' | 'stile' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | `guy_${'red' | 'blue' | 'green' | 'yellow'}` | 'board5' | 'board0' | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
@@ -103,7 +104,7 @@ export function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id'
     else if (t.kind === 'bench') { block(t.x, t.z); block(t.x + 1, t.z); }
     else if (t.kind === 'clock') land.rect(t.x - 2, t.z - 1, t.x + 2, t.z + 1, (c) => { c.solid = c.bare = true; });
     else if (t.kind === 'bed') { block(t.x, t.z); block(t.x, t.z + 1); }
-    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'roller' || t.kind === 'plate' || t.kind === 'block' || t.kind === 'stile' || t.kind === 'oxo' || t.kind === 'cup' || t.kind === 'cog' || t.kind === 'pane' || t.kind === 'pendulum' || t.kind === 'chain' || t.kind === 'dial' || (t.kind === 'hauler' && t.when)) continue;
+    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'roller' || t.kind === 'plate' || t.kind === 'block' || t.kind === 'stile' || t.kind === 'oxo' || t.kind === 'cup' || t.kind === 'cog' || t.kind === 'pane' || t.kind === 'pendulum' || t.kind === 'chain' || t.kind === 'dial' || t.kind === 'townclock' || (t.kind === 'hauler' && t.when)) continue;
     else if (span(t) > 1) for (let i = 0; i < span(t); i++) block(t.x + i, t.z);
     else if (t.kind !== 'shroom' && t.kind !== 'train' && t.kind !== 'rail' && t.kind !== 'boat' && t.kind !== 'sun') block(t.x, t.z);
   }
@@ -299,14 +300,14 @@ function halfway(): GameMap {
       { kind: 'hauler', x: 14, z: 27, id: 'hauler' }, { kind: 'well', x: 23, z: 17 }, { kind: 'stall', x: 28, z: 18, id: 'shop' },
       { kind: 'lamp', x: 16, z: 26 }, { kind: 'lamp', x: 21, z: 18 }, { kind: 'lamp', x: 15, z: 14 }, { kind: 'lamp', x: 25, z: 15 }, { kind: 'postbox', x: 23, z: 14, id: 'box_halfway' }, { kind: 'lamp', x: 22, z: 9 }, { kind: 'lamp', x: 15, z: 4 },
       { kind: 'barrel', x: 11, z: 14, id: 'h_barrel' }, { kind: 'barrel', x: 12, z: 14 }, { kind: 'crate', x: 30, z: 18, id: 'h_crate' }, { kind: 'crate', x: 25, z: 13 }, { kind: 'barrel', x: 23, z: 6, id: 'h_barrel2' }, { kind: 'pot', x: 14, z: 5, id: 'h_pot' }, { kind: 'pot', x: 31, z: 29, id: 'h_pot2' },
-      { kind: 'gate', x: 16, z: 2, h: 6, id: 'gate_wood', when: (f) => !f.woodgate && !f.wood }, { kind: 'sign', x: 22, z: 4, id: 'sign_wood' }, { kind: 'chest', x: 29, z: 7, id: 'c_town' }, { kind: 'sign', x: 5, z: 19, id: 'sign_plots' },
+      { kind: 'townclock', x: 26, z: 5, when: (f) => !!f.clocked || !!f.done || !!f.six }, { kind: 'gate', x: 16, z: 2, h: 6, id: 'gate_wood', when: (f) => !f.woodgate && !f.wood }, { kind: 'sign', x: 22, z: 4, id: 'sign_wood' }, { kind: 'chest', x: 29, z: 7, id: 'c_town' }, { kind: 'sign', x: 5, z: 19, id: 'sign_plots' },
     ],
     npcs: [
       { who: 'mayor', x: 17.4, z: 15.2, id: 'mayor', face: 's' }, { who: 'dot', x: 26.3, z: 18.7, id: 'dot', face: 's' },
       { who: 'percy', x: 11.5, z: 18.5, id: 'percy', face: 'n' }, { who: 'plum', x: 24.5, z: 19.4, id: 'plum', wander: true }, { who: 'wick', x: 22.6, z: 26, id: 'wick', face: 's' },
       { who: 'miles', x: 10.4, z: 15.8, id: 'miles', face: 'e' }, { who: 'agnes', x: 14.6, z: 18.6, id: 'agnes', wander: true, when: evening }, { who: 'pike', x: 21.6, z: 8.4, id: 'pike', face: 's', when: evening },
       ...(['orange', 'blue', 'green', 'pink'] as const).map((k): Npc => ({ who: `next_${k}`, x: 14, z: 17.6, id: 'resident', awake: true, when: (f) => !!f.done && !!f[`next_${k}`] && (!f.nextcomes || !!f.finished) })), ...(['red', 'blue', 'green', 'yellow'] as const).map((k): Npc => ({ who: `guy_${k}`, x: 20.8, z: 14.6, id: 'guyhome', wander: true, when: (f) => !!f.finished && !!f[`scarf_${k}`] })), { who: 'comma', x: 15.6, z: 20.4, id: 'comma', face: 'e', when: (f) => !!f.finished },
-      { who: 'tick', x: 18, z: 10, id: 'tick6', face: 's', awake: true, when: (f) => !!f.tockstays && !f.again }, { who: 'tock', x: 19.6, z: 10, id: 'tock6', face: 's', awake: true, when: (f) => !!f.tockstays && !f.again },
+      { who: 'tick', x: GRIP.tick.x, z: 7.25, up: GRIP.tick.up, id: 'tick6', face: 'e', awake: true, when: (f) => !!f.tockstays && !f.again }, { who: 'tock', x: GRIP.tock.x, z: 7.25, up: GRIP.tock.up, id: 'tock6', face: 'w', awake: true, when: (f) => !!f.tockstays && !f.again },
     ],
     exits: [{ x0: 16, z0: 0, x1: 22, z1: 1, to: 'wood', x: 16, z: 65.5, face: 'n' }, { x0: 0, z0: 14, x1: 1, z1: 20, to: 'plots', x: 39.5, z: 17, face: 's' }],
     shut: (_x, z, f) => z >= 2 && z < 3 && !f.woodgate && !f.wood,

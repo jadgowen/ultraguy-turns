@@ -6,6 +6,7 @@ import { rumble } from './rumble';
 import type { Sheet } from './art/pix';
 import type { PackId } from './game/data';
 import { BIG, HAD, HOLD_AT, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
+import { FACE } from './game/grip';
 import type { Game } from './game/party';
 import { held as holds, holder, PUZZLES, gone, isOn } from './game/puzzles';
 import { held, stick } from './input';
@@ -30,7 +31,7 @@ export class Field {
   /** Whoever's only here for a scene. */
   private readonly extras = new Map<string, Someone>();
   /** The camera's looking at this instead. */
-  shot: { x: number; z: number; near: number } | null = null;
+  shot: { x: number; z: number; near: number; up?: number } | null = null;
   private close = 1;
   private rock = 0;
   get shake(): number { return this.rock; }
@@ -79,7 +80,7 @@ export class Field {
     s.fx.uRim.value.set(this.world.rim);
     s.set(this.stood(s, n.face ?? 's'), n.face === 'w');
     s.pos.set(n.x, this.map.height(n.x, n.z), n.z);
-    s.mesh.position.y = n.up ?? 0;
+    s.mesh.position.y = n.up ?? 0; if ((n.up ?? 0) > 2) this.hang(s, n.x);
     if (n.size) s.size(n.size);
     if (this.still && !this.up(n)) s.fx.uFlash.value.copy(STOPPED);
     this.world.scene.add(s.root);
@@ -93,6 +94,18 @@ export class Field {
   // For scenes ----------------------------------------------------------------------------------------------------------------
   who(id: string): Sprite | null { return id === 'ultraguy' ? this.party[0] : id === 'pip' && this.party[1] ? this.party[1] : (this.extras.get(id) ?? this.npcs.get(id))?.s ?? null; }
   add(id: string, who: string, x: number, z: number, way: Way): void { this.leave(id); this.extras.set(id, this.make({ who: who as Npc['who'], id, x, z, face: way, awake: true })); }
+  /** Hanging on to the clock: whichever side they're on, they're leaning back off it. */
+  private hang(s: Sprite, x: number): void { const r = x > FACE.x; s.set('cast', r); s.mesh.rotation.z = r ? -0.2 : 0.2; s.blob.visible = false; }
+  /** Up onto something, or down off it. */
+  async leap(id: string, x: number, z: number, up: number, ms = 620, over = 1.4): Promise<void> {
+    const s = this.who(id), [x0, z0] = this.where(id), t0 = performance.now(), y0 = s?.mesh.position.y ?? 0;
+    if (!s) return;
+    this.turnTo(id, x > x0 ? 'e' : 'w'); s.blob.visible = up < 1;
+    for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); this.put(id, x0 + (x - x0) * k, z0 + (z - z0) * k); s.mesh.position.y = y0 + (up - y0) * k + Math.sin(k * Math.PI) * over; if (k >= 1) break; await sleep(12); }
+    if (up > 2) this.hang(s, x);
+  }
+  /** Whoever a scene's brought on, they live here now: you can go and talk to them. */
+  stay(id: string): void { const n = this.map.npcs.find((o) => o.id === id); this.leave(id); if (n) this.npcs.set(id, this.make(n)); }
   put(id: string, x: number, z: number): void {
     if (id === 'ultraguy') { this.pos.set(x, this.map.height(x, z), z); return; }
     if (id === 'pip' && this.party[1]) { this.pip.set(x, this.map.height(x, z), z); return; }
@@ -149,7 +162,7 @@ export class Field {
   private free_(x: number, z: number): boolean {
     const r = 0.3, y = this.map.height(this.pos.x, this.pos.z);
     for (const [a, b] of [[-r, -r * 0.6], [r, -r * 0.6], [-r, r * 0.6], [r, r * 0.6]]) { const c = this.map.at(x + a, z + b); if (!c || c.solid || this.map.barred?.(this.pos.x + a, this.pos.z + b, x + a, z + b, this.g.flags) || this.map.shut?.(x + a, z + b, this.g.flags) || this.blockAt(x + a, z + b) || Math.abs(this.map.height(x + a, z + b) - y) > 0.42) return false; }
-    for (const n of this.npcs.values()) { const wide = n.n.who in BIG ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
+    for (const n of this.npcs.values()) { if ((n.n.up ?? 0) > 2) continue; const wide = n.n.who in BIG ? 2.6 : 0.75, now = Math.hypot(n.x - this.pos.x, n.z - this.pos.z), then = Math.hypot(n.x - x, n.z - z); if (then < wide && then < now) return false; }
     return true;
   }
 
@@ -215,12 +228,12 @@ export class Field {
     // The camera, keeping off the edges of the world
     const m = this.map, o = this.shot ?? this.pos, tx = Math.max(10.5, Math.min(m.w - 10.5, o.x)), tz = Math.max(4, Math.min(m.h - 5.8, o.z)), k = 1 - Math.exp(-dt * (this.shot ? 2.6 : 6));
     this.close += ((this.shot?.near ?? 1) - this.close) * (1 - Math.exp(-dt * 2.6)); this.rock = Math.max(0, this.rock - dt * 1.4);
-    this.look.x += (tx - this.look.x) * k; this.look.y += ((this.shot ? m.height(this.shot.x, this.shot.z) : this.pos.y) - this.look.y) * k; this.look.z += (tz - this.look.z) * k;
+    this.look.x += (tx - this.look.x) * k; this.look.y += ((this.shot ? m.height(this.shot.x, this.shot.z) + (this.shot.up ?? 0) : this.pos.y) - this.look.y) * k; this.look.z += (tz - this.look.z) * k;
     this.aim();
     this.world.update(dt, this.look, this.cam, this.pos, this.still);
     this.point(); this.float();
   }
-  snap(): void { this.look.set(Math.max(10.5, Math.min(this.map.w - 10.5, this.pos.x)), this.pos.y, Math.max(4, Math.min(this.map.h - 5.8, this.pos.z))); this.aim(); }
+  snap(): void { const o = this.shot ?? this.pos; this.look.set(Math.max(10.5, Math.min(this.map.w - 10.5, o.x)), this.shot ? this.map.height(o.x, o.z) + (this.shot.up ?? 0) : this.pos.y, Math.max(4, Math.min(this.map.h - 5.8, o.z))); if (this.shot) this.close = this.shot.near; this.aim(); }
   private aim(): void {
     // Narrow screens stand further back
     const d = this.focus, j = () => (Math.random() - 0.5) * this.shake * shaky() * 0.4;
@@ -245,6 +258,8 @@ export class Field {
   }
   private people(dt: number): void {
     for (const p of this.npcs.values()) {
+      // Hanging on
+      if ((p.n.up ?? 0) > 2) p.s.mesh.position.y = p.n.up! + Math.max(0, Math.sin(this.blink * 2.3)) * Math.sin(this.blink * 17 + p.x) * 0.05;
       if (this.still && !this.up(p.n)) continue;
       if ('idle0' in p.s.sheet.names && !('s0' in p.s.sheet.names)) { p.s.set(Math.sin(this.blink * 2) > 0 ? 'idle0' : 'idle1'); continue; }
       if (!p.n.wander || !this.free || p.busy) continue;
@@ -261,7 +276,7 @@ export class Field {
   /** Turns to look at you. */
   turn(id: string): void {
     const p = this.npcs.get(id);
-    if (!p || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
+    if (!p || (p.n.up ?? 0) > 2 || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
     const dx = this.pos.x - p.x, dz = this.pos.z - p.z, side = Math.abs(dx) > Math.abs(dz);
     p.s.set(`${side ? 'e' : dz > 0 ? 's' : 'n'}0`, side && dx < 0);
   }

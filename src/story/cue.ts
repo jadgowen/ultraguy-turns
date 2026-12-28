@@ -1,7 +1,9 @@
 // Stage directions. A scene's an ordinary async function that's handed one of these: people walk on, turn round, say things.
 import { GEAR, GEAR_IDS } from '../game/data';
 import { lately } from '../game/party';
+import { FACE } from '../game/grip';
 import type { Field, Way } from '../field';
+import type { TownClock } from '../render/townclock';
 import type { FoeId, HeroId } from '../game/data';
 import type { Game } from '../game/party';
 import { hush, noise, play, type Noise, type Tune } from '../sound';
@@ -67,7 +69,10 @@ export class Cue {
   gone(id: string): void { this.f.leave(id); }
   emote(id: string, what: string, ms = 900): Promise<void> { noise('select', what === '!' ? 1.25 : 0.9, 0.8); return this.f.emote(id, what, ms); }
   /** The camera goes and looks at something. No arguments: back to him. */
-  look(x?: number, z?: number, near = 1): void { this.f.shot = x === undefined || z === undefined ? null : { x, z, near }; }
+  look(x?: number, z?: number, near = 1, up = 0): void { this.f.shot = x === undefined || z === undefined ? null : { x, z, near, up }; }
+  /** Up at the clock on RIVET's roof. */
+  clockwards(near = 0.8, up = FACE.y - 1): void { this.look(FACE.x, FACE.z, near, up); }
+  get clock(): TownClock | undefined { return this.f.world.clock; }
   shake(k = 1): void { this.f.shake = Math.max(this.f.shake, k); }
 
   /** NOW SERVING. */

@@ -328,6 +328,14 @@ const homeagain: Scene = async (c) => {
   await c.say(['dash', '...Is THAT what they do with them?'], ['dash', 'Their whole FACE goes. I’ve been doing this for YEARS. Nobody told me about the FACE.']);
   await c.wait(600);
   await c.say(['cull', 'MINE SAYS “SORRY ABOUT THE LINE.”'], ['tock', 'Mine says I’ve to be there by five. It’s... oh. It’s ten to.'], ['rivet', 'Mine’s just got a drawing of a sandwich. ...No, that’s fair.']);
+  // What he's telling it by
+  c.clockwards(0.8);
+  await c.wait(1500);
+  await c.say(['rivet', 'How d’you know it’s ten to? It’s only got the one hand.'], ['tock', '...I’ve got the other one. It came off when I let go. I was going to say.'], ['nan', 'There’s a wooden spoon in my bag. It’s a good one. It’s only got jam on the one side.']);
+  c.t.flash(); c.clock?.show('mended'); c.clock?.strike(); c.noise('bell', 0.8);
+  await c.wait(1500);
+  await c.say(['', 'It’s ten to, near enough. (The thirteen’s come off. RIVET’s put it in a drawer, in case.)']);
+  c.look(19.4, 17.4, 0.86);
   await c.wait(600);
   // Somebody's come for him
   c.look(23, 16.8, 0.86);
