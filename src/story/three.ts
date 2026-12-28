@@ -207,7 +207,7 @@ const edie: Scene = async (c) => {
 const train: Scene = async (c) => {
   if (!c.is('tick')) return c.say(['', 'PLATFORM 1. THE 5:04: DUE. (It’s been due for some time.)']);
   if (!c.is('signal') && !c.is('back')) return c.say(['', 'THE 5:04. It’s in. It’s got its steam up. It’s not going anywhere.'], ['tock', 'The signal’s at red! Something’s on the line. It’ll be in THE SIDINGS, off the far end of the platform, on the left.'], ['', '(It’s six minutes past, and getting later. TOCK’s delighted.)']);
-  if (!c.is('trained')) await c.say(['rivet', 'It’s only been pencilled in.'], ['cull', 'IT WILL HOLD. THE LINES ARE CONFIDENT.'], ['tock', 'Whoever drew it never said where it goes. It just says TO: THE BACK.'], ['pip', 'bwee...']);
+  if (!c.is('trained')) await c.say(['rivet', 'It’s only been pencilled in. Somebody’s had a go with the crayons, mind.'], ['cull', 'IT WILL HOLD. THE LINES ARE CONFIDENT.'], ['tock', 'Whoever drew it never said where it goes. It just says TO: THE BACK.'], ['pip', 'bwee...']);
   if ((await c.pick('The 5:04 to THE BACK?', 'ALL ABOARD', 'NOT YET')) !== 0) return;
   c.set('trained'); c.noise('wind', 0.7, 0.8);
   await c.t.travel('back', 18.5, 82, 'n');

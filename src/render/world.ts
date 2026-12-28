@@ -6,7 +6,9 @@ import { canvas, noise, seeded, type Sheet } from '../art/pix';
 import { bits, bush, cliff, front, ground, inside, props, shingles, tree, wall, type Front, type Grove, type HouseLook, type Season } from '../art/scenery';
 import { LITTER, grove } from '../art/groves';
 import { middle, wayOf, type GameMap, type House, type Mood, type Thing } from '../game/maps';
+import { skin } from './skin';
 import { PX, Sprite, tex } from './sprite';
+import { train } from './train';
 
 const MOODS: Record<Mood, { sun: string; sunK: number; from: readonly number[]; sky: string; earth: string; skyK: number; fog: string; near: number; far: number; rim: string; mote: string; shafts?: string }> = {
   dusk: { sun: '#ffb070', sunK: 3.1, from: [-9, 11, 8], sky: '#a898e0', earth: '#7a5a58', skyK: 1.9, fog: '#7a5a8a', near: 20, far: 52, rim: '#ffb070', mote: '#ffc060' },
@@ -168,8 +170,14 @@ export class World {
       }
     }
   }
+  /** What's being built now's tall, so it thins out if he's behind it. */
+  private fading = false;
+  private readonly alive: ((t: number) => void)[] = [];
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material | THREE.Material[]): THREE.Mesh {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    // Anything that's only been given a colour gets painted properly. (Unless it lights up)
+    let g: THREE.BufferGeometry | undefined;
+    if (m instanceof THREE.MeshLambertMaterial && !m.map && !m.emissive.getHex() && !m.transparent) { const p = skin(m.color, w, h, d), fade = this.fading; g = p.g; m = new THREE.MeshLambertMaterial({ map: p.map }); if (fade) aside(m); }
+    const o = new THREE.Mesh(g ?? new THREE.BoxGeometry(w, h, d), m);
     o.position.set(x, y, z); o.castShadow = o.receiveShadow = true;
     this.into.add(o);
     return o;
@@ -419,29 +427,36 @@ export class World {
     if (t.kind === 'door') return;
     if (this.furniture(t, y)) return;
     if (t.kind === 'statue') { const s = new Sprite(stoned(t.whose!), this.stand, 0); s.set(['s0', 'n0', 'e0', 'n0'][(t.x * 3 + t.z) % 4], (t.x + t.z) % 2 === 0); s.pos.set(x, y, z); s.fx.uRim.value.set(this.rim); this.into.add(s.root); if (t.id) this.sprites.set(t.id, s); return; }
-    if (t.kind === 'boat') { const hull = flat('#e8e4d8'), red = flat('#c04038'); this.box(5, 0.8, 1.9, x, y + 0.7, z, red); this.box(5.4, 0.35, 2.1, x, y + 1.25, z, hull); this.box(1.8, 1.3, 1.4, x - 0.9, y + 2, z, hull); this.box(2, 0.2, 1.6, x - 0.9, y + 2.7, z, flat('#3a6a8a')); this.box(0.14, 4, 0.14, x + 1.2, y + 3.2, z, flat('#6a5048')); this.lamp(x - 0.9, y + 2.2, z + 1.2, '#ffc870', 6, 5); return; }
+    if (t.kind === 'boat') { this.boat(x, y, z); return; }
     if (t.kind === 'clock') {
-      const m = stone(4, 7), roof = flat('#3a4478'), [c, g] = canvas(32, 32), px = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
+      const m = stone(4, 9), [c, g] = canvas(32, 32), px = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
       for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const d = Math.hypot(i - 15.5, j - 15.5); if (d < 15.6) px(d > 13.6 ? '#b88028' : '#fff6e0', i, j, 1, 1); }
       for (let i = 0; i < 12; i++) px('#3a2c3a', Math.round(15 + Math.sin(i * 0.5236) * 11), Math.round(15 - Math.cos(i * 0.5236) * 11), 2, 2);
       // Four minutes past five
       const hand = (a: number, l: number, w: number) => { for (let i = 0; i < l; i++) px('#1a1428', Math.round(15.5 + Math.sin(a) * i - w / 2), Math.round(15.5 - Math.cos(a) * i - w / 2), w, w); };
       hand(((5 + 4 / 60) / 12) * 6.283, 7, 3); hand((4 / 60) * 6.283, 11, 2);
       const dial = new THREE.MeshLambertMaterial({ map: tex(c), transparent: true, emissive: '#ffe0a0', emissiveIntensity: 0.55, emissiveMap: tex(c) });
-      this.box(4, 9, 3, x, y + 4.5, z, m); this.box(4.6, 0.4, 3.5, x, y + 5.4, z, flat('#8088a8')); this.box(4.6, 0.5, 3.5, x, y + 9, z, flat('#8088a8'));
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.1, 3, 4).rotateY(Math.PI / 4), roof); cone.position.set(x, y + 10.7, z); cone.scale.z = 0.8; cone.castShadow = true; this.into.add(cone);
-      const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), dial); o.position.set(x, y + 7.2, z + 1.52); this.into.add(o);
-      this.box(1.3, 2.1, 0.1, x, y + 1.05, z + 1.53, flat('#40283a')); this.box(1.6, 0.2, 0.3, x, y + 2.2, z + 1.55, flat('#b88028'));
+      this.fading = true; aside(m); aside(dial); const trim = '#98a0bc', gold = '#c89038', put = (g: THREE.BufferGeometry, k: THREE.Material, a: number, b: number, d: number) => { const o = new THREE.Mesh(g, k); o.position.set(a, b, d); o.castShadow = true; this.into.add(o); return o; }, tiles = (n: number) => { const t = tex(shingles('#3a4a88'), true); t.repeat.set(n, n * 0.6); return aside(new THREE.MeshLambertMaterial({ map: t })); };
+      this.box(4, 9, 3, x, y + 4.5, z, m);
+      // Bigger stones up the corners, a ledge where the clock starts, and another where it stops
+      for (const s of [-1, 1]) for (let i = 0; i < 12; i++) this.box(i % 2 ? 0.5 : 0.74, 0.62, 0.3, x + s * (2.02 - (i % 2 ? 0.25 : 0.37)), y + 0.4 + i * 0.73, z + 1.42, flat(i % 3 ? '#a8aec4' : '#8e96b0'));
+      this.box(4.5, 0.55, 3.4, x, y + 0.28, z, flat('#7078a0')); this.box(4.7, 0.3, 3.6, x, y + 5.45, z, flat(trim)); this.box(4.4, 0.24, 3.3, x, y + 5.2, z, flat('#7880a0')); this.box(4.8, 0.34, 3.7, x, y + 9.05, z, flat(trim)); for (let i = 0; i < 7; i++) this.box(0.28, 0.32, 0.3, x - 2.1 + i * 0.7, y + 8.76, z + 1.62, flat('#7880a0'));
+      for (const s of [-1, 1]) for (const d of [-1, 1]) { this.box(0.62, 1.1, 0.62, x + s * 2, y + 9.7, z + d * 1.45, flat(trim)); put(new THREE.ConeGeometry(0.5, 1.1, 4).rotateY(Math.PI / 4), tiles(1), x + s * 2, y + 10.8, z + d * 1.45); }
+      const cone = put(new THREE.ConeGeometry(2.7, 4.2, 4).rotateY(Math.PI / 4), tiles(3), x, y + 11.3, z); cone.scale.z = 0.8;
+      this.box(0.1, 1.5, 0.1, x, y + 14, z, flat(gold)); this.box(1.1, 0.1, 0.1, x, y + 14.2, z, flat(gold)); this.box(0.3, 0.36, 0.1, x + 0.5, y + 14.36, z, flat(gold)); put(new THREE.SphereGeometry(0.2, 10, 8), aside(new THREE.MeshLambertMaterial({ color: gold })), x, y + 13.4, z);
+      // A slit or two, with somebody's lamp on up there
+      for (const s of [-1.1, 1.1]) { this.box(0.5, 1.3, 0.1, x + s, y + 3.9, z + 1.5, flat('#5a6080')); this.box(0.26, 1.02, 0.12, x + s, y + 3.9, z + 1.51, aside(new THREE.MeshLambertMaterial({ color: '#ffc870', emissive: '#c88030' }))); }
+      put(new THREE.TorusGeometry(1.56, 0.13, 6, 28), aside(new THREE.MeshLambertMaterial({ color: gold })), x, y + 7.2, z + 1.56);
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), dial); o.position.set(x, y + 7.2, z + 1.54); this.into.add(o);
+      // The way in, up a step
+      this.box(2.5, 2.5, 0.2, x, y + 1.35, z + 1.5, flat('#a8aec4')); this.box(1.3, 2.1, 0.1, x, y + 1.2, z + 1.6, flat('#6a4034')); this.box(0.1, 0.1, 0.1, x + 0.42, y + 1.2, z + 1.68, flat(gold)); this.box(2.3, 0.2, 0.5, x, y + 2.66, z + 1.62, flat(gold)); this.box(1.9, 0.18, 0.5, x, y + 0.09, z + 1.85, flat('#8e96b0'));
+      this.fading = false;
       this.lamp(x, y + 2.8, z + 2.4, '#ffc870', 10, 7); this.lamp(x, y + 7.2, z + 3, '#ffe0a0', 9, 6);
       return;
     }
     if (t.kind === 'train') {
-      // Only pencilled in
-      const paper = new THREE.MeshLambertMaterial({ color: '#f6f6ff', emissive: '#5a6088' }), lead = new THREE.LineBasicMaterial({ color: '#5a6498' }), part = (w: number, h: number, d: number, X: number, Y: number, Z: number) => { const o = this.box(w, h, d, X, Y, Z, paper); for (let k = 0; k < 2; k++) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lead); e.position.copy(o.position).addScalar(k * 0.04); e.scale.setScalar(1.01 + k * 0.012); this.into.add(e); } };
-      part(3.6, 1.7, 1.7, x - 5, y + 1.6, z); part(1.8, 2.7, 1.9, x - 2.6, y + 2, z); part(0.5, 1.2, 0.5, x - 6, y + 3, z);
-      for (const X of [1.4, 7]) { part(5, 2.4, 1.9, x + X, y + 1.9, z); for (let i = 0; i < 3; i++) part(0.9, 0.9, 0.08, x + X - 1.6 + i * 1.6, y + 2.2, z + 0.98); }
-      for (const X of [-6.2, -4.6, -2.6, 0, 2.8, 5.6, 8.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2, 10).rotateX(Math.PI / 2), paper); w.position.set(x + X, y + 0.5, z); this.into.add(w); }
-      this.lamp(x, y + 2.4, z + 2, '#d0d8ff', 14, 12);
+      const { o, tick } = train(); const at = new THREE.Group(); at.position.set(x, y + 0.2, z + 0.5); at.add(o); this.into.add(at); this.alive.push(tick);
+      this.lamp(x + 1.5, y + 2.4, z + 2.6, '#ffd8a0', 12, 9); this.lamp(x - 7.6, y + 3, z + 1.6, '#ffe8b0', 12, 8);
       return;
     }
     if (t.kind === 'rail') { for (const d of [0, 1]) this.box(t.h!, 0.12, 0.12, x + t.h! / 2, y + 0.14, z + d, flat('#a8b0c8')); for (let i = 0; i < t.h!; i += 0.9) this.box(0.3, 0.08, 1.8, x + i, y + 0.05, z + 0.5, flat('#4a3a44')); return; }
@@ -467,15 +482,43 @@ export class World {
     const goods = ['#ff9a30', '#ff9a30', '#ffc040', '#58b058', '#e8505a', '#5a9ae8'];
     goods.forEach((k, i) => this.box(0.26, 0.26, 0.26, x - 1.15 + i * 0.46, y + 1.08, z + 0.1 + (i % 2) * 0.18, new THREE.MeshLambertMaterial({ color: k })));
   }
+  /** Somebody's fishing boat: planks, a wheelhouse, and tyres down the side. */
+  private boat(x: number, y: number, z: number): void {
+    const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c }), W = 104, H = 40, [c, g] = canvas(W, H), q = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const n = noise(i / 11, j / 1.4, 17), band = j < 9 ? ['#f4ecd8', '#dccfb4'] : j < 11 ? ['#c89038', '#a87028'] : j < 25 ? ['#3a7a9a', '#2c6484'] : ['#c04a3c', '#983430']; q(j % 6 === 5 ? (j < 9 ? '#b8a888' : j < 25 ? '#1e4a68' : '#702428') : band[n > 0.5 ? 0 : 1], i, j, 1, 1); }
+    g.font = 'bold 8px monospace'; g.fillStyle = '#fff4dc'; g.fillText('NO HURRY', 56, 21);
+    // The sides of it lean out, and the front of it comes to a point
+    const plan: [number, number][] = [[-2.7, 0.75], [-2.8, 0], [-2.7, -0.75], [-1, -1.05], [1.2, -1], [2.5, -0.5], [3.2, 0], [2.5, 0.5], [1.2, 1], [-1, 1.05]], pos: number[] = [], uv: number[] = [], n = plan.length;
+    const low = ([a, b]: [number, number]) => [a * 0.86, 0.1, b * 0.72], high = ([a, b]: [number, number]) => [a, 1.35 + (a > 1.2 ? (a - 1.2) * 0.3 : 0), b];
+    plan.forEach((p, i) => { const r = plan[(i + 1) % n], A = low(p), B = low(r), C = high(p), D = high(r), u = (v: number[]) => (v[0] + 2.9) / 6.2; pos.push(...A, ...D, ...B, ...A, ...C, ...D); uv.push(u(A), 0, u(D), 1, u(B), 0, u(A), 0, u(C), 1, u(D), 1); });
+    const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); hull.computeVertexNormals();
+    const o = new THREE.Mesh(hull, new THREE.MeshLambertMaterial({ map: tex(c), side: THREE.DoubleSide })); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; this.into.add(o);
+    plan.forEach((p, i) => { const r = plan[(i + 1) % n], C = high(p), D = high(r), b = this.box(Math.hypot(D[0] - C[0], D[2] - C[2]) + 0.1, 0.14, 0.16, x + (C[0] + D[0]) / 2, y + (C[1] + D[1]) / 2 + 0.05, z + (C[2] + D[2]) / 2, flat('#8e5c3c')); b.rotation.y = -Math.atan2(D[2] - C[2], D[0] - C[0]); });
+    this.box(4.6, 0.12, 1.5, x - 0.2, y + 1.1, z, flat('#b88858'));
+    const lit = new THREE.MeshLambertMaterial({ color: '#ffd890', emissive: '#c88838' });
+    this.box(1.8, 1.4, 1.3, x - 1.2, y + 1.85, z, flat('#ece0c4')); this.box(2.1, 0.16, 1.6, x - 1.2, y + 2.62, z, flat('#3a7a9a')); for (const a of [-0.5, 0, 0.5]) { this.box(0.42, 0.52, 0.06, x - 1.2 + a, y + 2.08, z + 0.65, flat('#7a4a34')); this.box(0.3, 0.4, 0.08, x - 1.2 + a, y + 2.08, z + 0.65, lit); } this.box(0.3, 0.7, 0.3, x - 1.8, y + 3, z - 0.3, flat('#c04a3c'));
+    this.box(0.14, 3.6, 0.14, x + 0.9, y + 2.8, z, flat('#6a4a38')); this.box(1.9, 0.1, 0.1, x + 0.2, y + 3.5, z, flat('#6a4a38')).rotation.z = 0.3; const flag = this.box(0.6, 0.36, 0.04, x + 1.24, y + 4.4, z, flat('#ff8a30')); flag.rotation.y = 0.3;
+    for (const [a, b] of [[0.9, 4.5], [0.9, 4.5]]) for (const [e, f] of [[3, 1.9], [-2.5, 1.5]]) { const l = Math.hypot(e - a, b - f), r = this.box(l, 0.035, 0.035, x + (a + e) / 2, y + (b + f) / 2, z, new THREE.MeshLambertMaterial({ color: '#d8c8a0', emissive: '#201808' })); r.rotation.z = Math.atan2(f - b, e - a); }
+    const ring = (a: number, b: number, d: number, R: number, k: string) => { const m = new THREE.Mesh(new THREE.TorusGeometry(R, R * 0.38, 6, 14), new THREE.MeshLambertMaterial({ color: k })); m.position.set(x + a, y + b, z + d); m.castShadow = true; this.into.add(m); };
+    for (const a of [-1.9, -0.4, 1.1]) ring(a, 0.95, 1.06, 0.24, '#2c2838'); ring(-0.05, 1.75, 0.5, 0.25, '#ff8a40'); this.box(0.6, 0.45, 0.6, x + 1.7, y + 1.4, z, flat('#a87850'));
+    this.lamp(x - 0.9, y + 2.2, z + 1.2, '#ffc870', 6, 5);
+  }
   /** Rivet's truck, parked. */
   private hauler(x: number, y: number, z: number): void {
     const [c, g] = canvas(56, 32), q = (f: string, a: number, b: number, w: number, h: number) => { g.fillStyle = f; g.fillRect(a, b, w, h); };
     q('#e8dcc0', 0, 0, 56, 32); q('#2e8a84', 0, 18, 56, 14); q('#4ab8a8', 0, 18, 56, 1); q('#1e5a5a', 0, 30, 56, 2); for (let i = 0; i < 56; i += 8) q('rgba(60,40,60,.18)', i, 0, 1, 32); g.font = 'bold 11px monospace'; g.fillStyle = '#b82a3a'; g.fillText("RIVET'S", 5, 13);
     const teal = new THREE.MeshLambertMaterial({ color: '#2e8a84' }), body = new THREE.MeshLambertMaterial({ map: tex(c) }), dark = new THREE.MeshLambertMaterial({ color: '#241e34' }), glass = new THREE.MeshLambertMaterial({ color: '#9ae0f0', emissive: '#2a5a6a' });
-    this.box(3.4, 1.9, 1.6, x - 0.7, y + 1.45, z - 0.3, [teal, teal, new THREE.MeshLambertMaterial({ color: '#d8ccb0' }), dark, body, body]);
-    this.box(1.3, 1.4, 1.5, x + 1.75, y + 1.15, z - 0.3, teal); this.box(0.7, 0.6, 1.52, x + 1.9, y + 1.45, z - 0.3, glass); this.box(0.7, 0.7, 1.4, x + 2.55, y + 0.8, z - 0.3, teal);
-    for (const wx of [-1.7, -0.6, 2.2]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.75, 10).rotateX(Math.PI / 2), dark); w.position.set(x + wx, y + 0.42, z - 0.3); w.castShadow = true; this.into.add(w); }
-    this.box(0.12, 0.2, 0.3, x + 2.92, y + 0.85, z + 0.1, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.4) }));
+    const flat = (k: string) => new THREE.MeshLambertMaterial({ color: k }), Z = z - 0.3, cream = '#e8dcc0', chrome = '#b8c0d0';
+    this.box(3.4, 1.9, 1.6, x - 0.7, y + 1.45, Z, [teal, teal, new THREE.MeshLambertMaterial({ color: '#d8ccb0' }), dark, body, body]);
+    // A canvas top with hoops in it, everything he might need roped on the roof, and a cab with a proper bonnet
+    const tilt = new THREE.CylinderGeometry(0.86, 0.86, 3.5, 14, 1, false, Math.PI * 1.5, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2); tilt.scale(1, 0.5, 1); const tm = new THREE.Mesh(tilt, flat(cream)); tm.position.set(x - 0.7, y + 2.4, Z); tm.castShadow = true; this.into.add(tm);
+    for (const a of [-2.35, -1.25, -0.15, 0.95]) this.box(0.08, 0.1, 1.76, x + a, y + 2.42, Z, flat('#8e5c3c'));
+    this.box(0.9, 0.34, 0.6, x - 1.6, y + 2.96, Z, flat('#a86a44')); this.box(0.7, 0.26, 0.5, x - 0.6, y + 2.92, Z, flat('#b84848')); this.box(1.5, 0.12, 0.12, x + 0.1, y + 2.9, Z + 0.2, flat(chrome));
+    this.box(1.25, 0.95, 1.5, x + 1.72, y + 1.05, Z, flat('#2e8a84')); this.box(1.1, 0.85, 1.42, x + 1.68, y + 1.9, Z, flat('#3a9a92')); this.box(1.35, 0.14, 1.62, x + 1.68, y + 2.38, Z, flat(cream));
+    this.box(0.62, 0.56, 0.04, x + 1.7, y + 1.95, Z + 0.72, glass); this.box(0.04, 0.56, 1.1, x + 2.25, y + 1.95, Z, glass); this.box(0.05, 0.8, 0.04, x + 1.28, y + 1.05, Z + 0.76, dark); this.box(0.2, 0.07, 0.06, x + 1.45, y + 1.3, Z + 0.78, flat(chrome));
+    this.box(0.85, 0.62, 1.3, x + 2.7, y + 0.95, Z, flat('#2e8a84')); this.box(0.08, 0.5, 0.9, x + 3.14, y + 0.95, Z, flat(chrome)); this.box(0.14, 0.18, 1.7, x + 3.2, y + 0.52, Z, flat(chrome)); this.box(5.6, 0.16, 1.3, x + 0.3, y + 0.5, Z, dark);
+    for (const wx of [-1.7, -0.6, 2.45]) { const g = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 14).rotateX(Math.PI / 2); for (const s of [-0.72, 0.72]) { const w = new THREE.Mesh(g, dark); w.position.set(x + wx, y + 0.44, Z + s); w.castShadow = true; this.into.add(w); } const h = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 10).rotateX(Math.PI / 2), flat(cream)); h.position.set(x + wx, y + 0.44, Z + 0.73); this.into.add(h); this.box(1.05, 0.12, 0.4, x + wx, y + 0.94, Z + 0.74, flat('#1e6a68')); }
+    for (const d of [-0.42, 0.42]) this.box(0.14, 0.24, 0.24, x + 3.18, y + 1.02, Z + d, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.4) }));
     this.lamp(x + 3.5, y + 0.9, z, '#ffd890', 6, 5);
   }
 
@@ -525,6 +568,7 @@ export class World {
     this.sun.position.copy(this.sun.target.position).add(this.from);
     for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(this.t * 7 + f.s) * Math.sin(this.t * 3.1 + f.s * 2));
     if (!still || this.turning) for (const w of this.wheels) w.rotation.z -= dt * 0.5;
+    for (const f of this.alive) f(this.t);
     for (const f of this.fires) f.set(`fire${Math.floor(this.t * 8) % 3}`);
     this.motes.uniforms.at.value.copy(at); this.motes.uniforms.px.value = innerHeight / 500 * Math.min(2, devicePixelRatio);
     if (who) { const v = who.clone(); v.y += 0.9; const d = v.clone().applyMatrix4(cam.matrixWorldInverse); v.project(cam); hero.value.set(v.x, v.y, -d.z); } else hero.value.z = -1;
