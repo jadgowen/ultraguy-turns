@@ -12,7 +12,7 @@ import { HOW_NAMES, tough } from '../game/tough';
 import { KNACK } from '../game/timing';
 import { by, catchOne, does, give as reassign, listen, usual } from '../input';
 import type { Trip } from '../story/roads';
-import { noise, soundOn, speak, toggleSound } from '../sound';
+import { noise, soundOn, toggleSound } from '../sound';
 import { KINDS, dress, hero, wearing, type KindId } from '../art/ug';
 import { rumbles, toggleRumble } from '../rumble';
 import { slot } from '../save';
@@ -488,7 +488,6 @@ export async function openMenu(g: Game, about: About): Promise<'close' | 'title'
     const all: readonly { text: string; tip: string; head?: string; side?: () => string; go: () => unknown }[] = [
       { text: 'MUSIC', head: 'WHAT YOU HEAR', tip: 'The tunes.', side: () => onOff(soundOn('music')), go: () => toggleSound('music') },
       { text: 'SFX', tip: 'Clangs and beeps.', side: () => onOff(soundOn('sfx')), go: () => { toggleSound('sfx'); noise('select'); } },
-      { text: 'VOICES', tip: 'What people shout, in a fight. (Not ULTRAGUY. He’s never been one for it.)', side: () => onOff(soundOn('voice')), go: () => { toggleSound('voice'); speak('rivet', 'win'); } },
       { text: 'HOW HARD', head: 'FIGHTS', tip: 'GENTLE: they don’t hit so hard, and there’s less of them. HARD: they mean it, and you’ll want to be good at the timing.', side: () => HOW_NAMES[g.how ?? 'normal'], go: () => { g.how = HOWS[(HOWS.indexOf(g.how) + 1) % HOWS.length]; if (!g.how) delete g.how; } },
       { text: 'TIMING', tip: 'NORMAL, EASY (you’ve longer), or DOES ITSELF: it dodges and swings for you.', side: helpName, go: moreHelp },
       { text: 'WALKOVERS', tip: 'When it’s not going to be a fight, everybody just piles in. Or you can still do it all BY HAND.', side: walkovers.is, go: walkovers.next },

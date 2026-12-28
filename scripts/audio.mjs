@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const sh = promisify(execFile), root = fileURLToPath(new URL('..', import.meta.url)), RAW = `${root}.audio/`, OUT = `${root}public/audio/`;
+const to = (f) => `${f.startsWith('voice_') ? `${root}spare/voices/` : OUT}${f}.mp3`;
 
 const STYLE = 'Instrumental soundtrack for a classic late-1990s Japanese role-playing game, remastered: live strings, woodwind, acoustic guitar and brass with a touch of warm 16-bit synth. Strong singable melody. Steady tempo throughout, starts straight away with no intro, no fade out, loops. No vocals';
 /** [what it's like, how many seconds] */
@@ -70,7 +71,7 @@ const NOISES = {
   push: ['huge perfect parry, loud heavy ringing sword clash with a powerful bass impact and a long bright metallic shimmer', 1], dodge: ['quick nimble sidestep, soft airy swish and a light foot tap', 0.5], perfect: ['perfect timing chime, one bright high sparkling ding', 0.6],
 };
 
-/** What people say. ULTRAGUY doesn't. (PIP's are noises, up there.) A voice, what's done to it after, and the lines: `go` for having a go, `big` for a
+/** What people say. (NOT IN THE GAME JUST NOW: they go in spare/voices.) ULTRAGUY doesn't. (PIP's are noises, up there.) A voice, what's done to it after, and the lines: `go` for having a go, `big` for a
  *  big one, `push` for pushing in, `hurt`, `down` and `win`. Foes get the one, for turning up. In [brackets] is how, not what. */
 const deep = (k, also = '') => `asetrate=${Math.round(44100 * k)},aresample=44100${also && `,${also}`}`;
 const TALK = {
@@ -170,7 +171,7 @@ const jobs = [
   ...Object.entries(TALK).flatMap(([who, { id, fx, ...lines }]) => Object.entries(lines).map(([k, text]) => ({ n: who, f: `voice_${who}_${k}`, make: () => post(`/text-to-speech/${id}?output_format=mp3_44100_128`, { text, model_id: 'eleven_v3' }), fix: (a, b) => ff('-i', a, '-af', `${trim(-42)}${fx ? `,${fx}` : ''},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,apad=pad_dur=0.03`, '-ac', '1', '-b:a', '80k', b) }))),
   ...Object.entries(KNOCKS).map(([n, notes]) => ({ n, f: `sfx_${n}`, make: () => knock(notes), fix: (a, b) => ff('-i', a, '-ac', '1', '-b:a', '96k', b) })),
   { n: 'encounter', f: 'sfx_encounter', make: encounter, fix: (a, b) => ff('-i', a, '-ac', '1', '-b:a', '96k', b) },
-].filter((j) => (only.length ? only.includes(j.n) || only.includes(j.f) : ready || !existsSync(`${RAW}${j.f}.mp3`) || !existsSync(`${OUT}${j.f}.mp3`)));
+].filter((j) => (only.length ? only.includes(j.n) || only.includes(j.f) : ready || !existsSync(`${RAW}${j.f}.mp3`) || !existsSync(to(j.f))));
 let bad = 0;
 async function work() {
   for (let j; (j = jobs.shift()); ) {
@@ -178,8 +179,8 @@ async function work() {
     try {
       if (!ready && (only.length || !existsSync(raw))) writeFileSync(raw, await j.make());
       await heard(raw);
-      await j.fix(raw, `${OUT}${j.f}.mp3`);
-      console.log(`${j.f} ${(await secs(`${OUT}${j.f}.mp3`)).toFixed(1)}s`);
+      await j.fix(raw, to(j.f));
+      console.log(`${j.f} ${(await secs(to(j.f))).toFixed(1)}s`);
     } catch (e) { bad++; console.log(`${j.f} FAILED ${String(e.message).slice(-400)}`); }
   }
 }
