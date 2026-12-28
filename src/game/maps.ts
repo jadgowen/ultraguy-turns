@@ -7,6 +7,7 @@ import { gone } from './puzzles';
 import type { FoeId, PackId } from './data';
 import { brollies, dotted, dunes, hedges, lastpost, leads, lineside, offices, round, shelf, sums } from './trails';
 import { lastpage } from './lastpage';
+import { clock, tower } from './tower';
 import { basket, canteen, dead, light, marbles, short, sidings, sill, sofa, verse } from './annex';
 import type { Grove, HouseLook, Kind, Season } from '../art/scenery';
 
@@ -19,7 +20,7 @@ const LONG: readonly Thing['kind'][] = ['gate', 'ropes', 'bars', 'rack', 'roller
 const span = (t: Thing): number => (LONG.includes(t.kind) ? t.h ?? 1 : WIDE[t.kind] ?? 1);
 /** The middle of it. */
 export const middle = (t: Thing): [number, number] => [t.x + span(t) / 2, t.z + 0.5];
-export interface Thing { /** A `block` that goes on going till something stops it, or it drops in a hole. (Only on tiles) */ rolls?: 'marble' | 'egg'; kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies' | 'stile' | 'statue' | 'booth' | 'takeone' | 'nought' | 'cross' | 'oxo' | 'cup' | 'sun'; /** A `block` that's one of those. (Or an `oxo`: it's drawn on the ground, there) */ mark?: 'nought' | 'cross'; /** Who a `statue` is. (Or a `block`, if it's somebody) */ whose?: FolkId | 'pip'; /** `stile`: the only way through it. With a `turns`, it's the other way round while that's on. */ way?: 'n' | 's' | 'e' | 'w'; turns?: string; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
+export interface Thing { /** A `block` that goes on going till something stops it, or it drops in a hole. (Only on tiles) */ rolls?: 'marble' | 'egg'; kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies' | 'stile' | 'statue' | 'booth' | 'takeone' | 'nought' | 'cross' | 'oxo' | 'cup' | 'sun' | 'cog' | 'pane' | 'pendulum' | 'chain' | 'dial'; /** A `block` that's one of those. (Or an `oxo`: it's drawn on the ground, there) */ mark?: 'nought' | 'cross'; /** Who a `statue` is. (Or a `block`, if it's somebody) */ whose?: FolkId | 'pip'; /** `stile`: the only way through it. With a `turns`, it's the other way round while that's on. */ way?: 'n' | 's' | 'e' | 'w'; turns?: string; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
 export type Flags = Record<string, boolean>;
 /** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
 export interface Npc { who: FolkId | 'cull' | 'tock' | 'stile' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | `guy_${'red' | 'blue' | 'green' | 'yellow'}` | 'board5' | 'board0' | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
@@ -101,7 +102,7 @@ export function make(id: string, name: string, land: Land, o: Omit<GameMap, 'id'
     else if (t.kind === 'bench') { block(t.x, t.z); block(t.x + 1, t.z); }
     else if (t.kind === 'clock') land.rect(t.x - 2, t.z - 1, t.x + 2, t.z + 1, (c) => { c.solid = c.bare = true; });
     else if (t.kind === 'bed') { block(t.x, t.z); block(t.x, t.z + 1); }
-    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'roller' || t.kind === 'plate' || t.kind === 'block' || t.kind === 'stile' || t.kind === 'oxo' || t.kind === 'cup' || (t.kind === 'hauler' && t.when)) continue;
+    else if (t.kind === 'door' || t.kind === 'wheel' || t.kind === 'deck' || t.kind === 'gate' || t.kind === 'drawbridge' || t.kind === 'bars' || t.kind === 'roller' || t.kind === 'plate' || t.kind === 'block' || t.kind === 'stile' || t.kind === 'oxo' || t.kind === 'cup' || t.kind === 'cog' || t.kind === 'pane' || t.kind === 'pendulum' || t.kind === 'chain' || t.kind === 'dial' || (t.kind === 'hauler' && t.when)) continue;
     else if (span(t) > 1) for (let i = 0; i < span(t); i++) block(t.x + i, t.z);
     else if (t.kind !== 'shroom' && t.kind !== 'train' && t.kind !== 'rail' && t.kind !== 'boat' && t.kind !== 'sun') block(t.x, t.z);
   }
@@ -569,19 +570,19 @@ function works(): GameMap {
   const l = new Land(36, 64, 41);
   l.each((c, _x, z) => { c.h = z < 14 ? 3 : z < 30 ? 2 : z < 46 ? 1 : 0; });
   l.clear(17, 57, 6, 4.4, 'stone').road([[17, 57], [10, 53], [12, 47], [12, 44], [24, 41], [27, 36], [25, 31]], 2.6, 'stone', 0.7).clear(26, 53, 5, 3).road([[17, 56], [26, 53]], 1.8, 'path', 0.6).clear(12, 40, 4.6, 3).road([[12, 43], [12, 40]], 1.6, 'path', 0.6);
-  l.road([[25, 28], [22, 24], [10, 24], [10, 19], [17, 14]], 2.6, 'stone', 0.7).clear(10, 21, 4.6, 3.6, 'stone').clear(28, 23, 4, 3).road([[22, 24], [28, 23]], 1.6, 'path', 0.6).road([[17, 13], [17, 10]], 3, 'stone').clear(17.5, 7, 9, 5.6, 'stone');
+  l.road([[25, 28], [22, 24], [10, 24], [10, 19], [17, 14]], 2.6, 'stone', 0.7).clear(10, 21, 4.6, 3.6, 'stone').clear(28, 23, 4, 3).road([[22, 24], [28, 23]], 1.6, 'path', 0.6).road([[17, 13], [17, 10]], 3, 'stone').clear(17.5, 10.6, 5, 3, 'stone');
   stairs(l, 11, 13, 46, 47); stairs(l, 24, 26, 30, 31); stairs(l, 16, 18, 14, 15);
-  for (const [x, z] of [[25, 49], [13, 36], [26, 19]]) l.rect(x, z, x + 2, z + 2, (c) => { c.tree = c.solid = false; c.kind = 'stone'; });
+  for (const [x, z] of [[25, 49], [13, 36], [26, 19], [16, 7]]) l.rect(x, z, x + 2, z + 2, (c) => { c.tree = c.solid = false; c.kind = 'stone'; });
   return make('works', 'THE WORKS', l, {
     season: 'works', mood: 'works', music: 'works', ch: 3, still: THREE_, arena: 'works', houses: [],
     things: [
       { kind: 'fire', x: 9, z: 20, id: 'fire' }, { kind: 'chest', x: 28, z: 52, id: 'c_works1' }, { kind: 'chest', x: 11, z: 39, id: 'c_works2' }, { kind: 'chest', x: 30, z: 22, id: 'c_works3' },
-      { kind: 'lamp', x: 14, z: 58 }, { kind: 'lamp', x: 20, z: 55 }, { kind: 'lamp', x: 15, z: 45 }, { kind: 'lamp', x: 23, z: 38 }, { kind: 'lamp', x: 20, z: 22 }, { kind: 'lamp', x: 14, z: 16 }, { kind: 'lamp', x: 12, z: 6 }, { kind: 'lamp', x: 23, z: 6 }, { kind: 'pillar', x: 10, z: 9, h: 4 }, { kind: 'pillar', x: 25, z: 9, h: 4 },
+      { kind: 'lamp', x: 14, z: 58 }, { kind: 'lamp', x: 20, z: 55 }, { kind: 'lamp', x: 15, z: 45 }, { kind: 'lamp', x: 23, z: 38 }, { kind: 'lamp', x: 20, z: 22 }, { kind: 'lamp', x: 14, z: 16 }, { kind: 'lamp', x: 20, z: 11 }, { kind: 'arch', x: 17, z: 8 }, { kind: 'cog', x: 11, z: 9, h: 3 }, { kind: 'cog', x: 24, z: 9, h: 3 },
       { kind: 'arch', x: 26, z: 50 }, { kind: 'arch', x: 14, z: 37 }, { kind: 'arch', x: 27, z: 20 }, { kind: 'bars', x: 11, z: 45, h: 3, id: 'wk_bars1', until: 'weights' }, { kind: 'bars', x: 24, z: 29, h: 3, id: 'wk_bars2', until: 'quarters' }, { kind: 'bars', x: 16, z: 13, h: 3, id: 'wk_bars3', until: 'cuckood' }, { kind: 'sign', x: 24, z: 53, id: 'sign_weights' }, { kind: 'sign', x: 16, z: 40, id: 'sign_theirs' }, { kind: 'sign', x: 30, z: 24, id: 'sign_cuckoo' },
       { kind: 'sign', x: 19, z: 53, id: 'sign_works' }, { kind: 'bench', x: 22, z: 58, id: 'bench_works' },
     ],
-    npcs: [{ who: 'tick', x: 17.5, z: 6, id: 'tick', face: 's', when: THREE_, awake: true }],
-    exits: [{ x0: 14, z0: 60, x1: 21, z1: 62, to: 'lineside', x: 78, z: 21, face: 's' }, { x0: 25.3, z0: 49, x1: 27.7, z1: 50.3, to: 'weights', x: 11, z: 14.5, face: 'n', need: 'n' }, { x0: 13.3, z0: 36, x1: 15.7, z1: 37.3, to: 'theirs', x: 13, z: INSIDE_Z('theirs'), face: 'n', need: 'n' }, { x0: 26.3, z0: 19, x1: 28.7, z1: 20.3, to: 'cuckoos', x: 13, z: INSIDE_Z('cuckoos'), face: 'n', need: 'n' }],
+    npcs: [],
+    exits: [{ x0: 16.3, z0: 7, x1: 18.7, z1: 8.3, to: 'tower', x: 15.5, z: 101.4, face: 'n', need: 'n' }, { x0: 14, z0: 60, x1: 21, z1: 62, to: 'lineside', x: 78, z: 21, face: 's' }, { x0: 25.3, z0: 49, x1: 27.7, z1: 50.3, to: 'weights', x: 11, z: 14.5, face: 'n', need: 'n' }, { x0: 13.3, z0: 36, x1: 15.7, z1: 37.3, to: 'theirs', x: 13, z: INSIDE_Z('theirs'), face: 'n', need: 'n' }, { x0: 26.3, z0: 19, x1: 28.7, z1: 20.3, to: 'cuckoos', x: 13, z: INSIDE_Z('cuckoos'), face: 'n', need: 'n' }],
     danger: (x, z) => (z > 54 || z < 17 || Math.hypot(x - 10, z - 21) < 5.4 || Math.hypot(x - 14.5, z - 38) < 3 || Math.hypot(x - 27.5, z - 21) < 3 ? null : z > 34 ? 'works' : 'high'),
   });
 }
@@ -1221,9 +1222,10 @@ function corner(): GameMap {
 }
 
 /** Where a fight happens: not somewhere you walk, just somewhere to stand. */
-type Arena = 'lastpage' | 'theend' | 'sill' | 'leads' | 'shelf' | 'round' | 'lastpost' | 'brollies' | 'hedges' | 'offices' | 'sums' | 'dotted' | 'dunes' | 'lineside' | 'nearly' | 'light' | 'chutes' | 'basket' | 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk' | 'office' | 'stacks' | 'hall' | 'paper' | 'sofa';
+type Arena = 'tower' | 'clock' | 'lastpage' | 'theend' | 'sill' | 'leads' | 'shelf' | 'round' | 'lastpost' | 'brollies' | 'hedges' | 'offices' | 'sums' | 'dotted' | 'dunes' | 'lineside' | 'nearly' | 'light' | 'chutes' | 'basket' | 'wood' | 'ruin' | 'mill' | 'plots' | 'cliff' | 'exchange' | 'caves' | 'hut' | 'works' | 'blank' | 'desk' | 'office' | 'stacks' | 'hall' | 'paper' | 'sofa';
 const ARENAS: Record<Arena, [Season, Mood, 'road' | 'stone' | 'bare', number, Kind?, Grove?]> = {
   // It's as far as it goes. (And after that, it's what's after that)
+  tower: ['works', 'works', 'bare', 73], clock: ['works', 'works', 'bare', 74],
   lastpage: ['blank', 'end', 'road', 71], theend: ['blank', 'end', 'bare', 72],
   // The long ways, which look like they do when you're walking along them
   leads: ['home', 'works', 'road', 51, 'path', 'leads'], shelf: ['home', 'dusk', 'road', 52, 'floor', 'books'], round: ['gold', 'ruin', 'road', 53, 'stone', 'doors'], lastpost: ['snow', 'snow', 'road', 54, 'path', 'tinsel'], brollies: ['deep', 'storm', 'road', 55, 'path', 'brollies'], hedges: ['gold', 'dusk', 'road', 56, 'stone', 'topiary'], offices: ['home', 'works', 'road', 57, 'tile', 'files'], sums: ['manila', 'paper', 'road', 58, 'path', 'sums'], dotted: ['manila', 'paper', 'road', 59],
@@ -1266,6 +1268,12 @@ function arena(kind: Arena): GameMap {
   if (kind === 'offices') row(['press', 12, 9], ['lamp', 16, 9], ['desk', 20, 9], ['papers', 25, 9], ['phone', 28, 9], ['press', 32, 9]);
   if (kind === 'sums') row(['pencil', 13, 9, 2.8], ['papers', 18, 9], ['pencil', 25, 9, 2.3], ['jar', 29, 9], ['pencil', 33, 9, 3]);
   if (kind === 'dotted') row(['plant', 13, 9], ['lamp', 17, 9], ['bench', 22, 9], ['plant', 27, 9], ['plant', 28, 9], ['lamp', 32, 9]);
+  if (kind === 'tower' || kind === 'clock') {
+    // Up in the air, with nothing behind it but what makes it go
+    l.each((c, _x, z) => Object.assign(c, { tree: false, bare: true, kind: z < 7 ? 'void' : z % 5 && _x % 9 ? 'floor' : 'stone', h: z < 7 ? -9 : 0, solid: z < 7 }));
+    if (kind === 'tower') { for (const [x, h, z] of [[9, 3, 6], [15, 2, 5], [21, 3.6, 4], [28, 2.2, 6], [34, 3, 5]]) th.push({ kind: 'cog', x, z, h }); th.push({ kind: 'pendulum', x: 24, z: 6, h: 9 }, { kind: 'chain', x: 13, z: 6, h: 9 }, { kind: 'chain', x: 31, z: 6, h: 9 }); row(['lamp', 12, 8], ['clockcase', 18, 8], ['lamp', 26, 8], ['clockcase', 32, 8]); }
+    else { th.push({ kind: 'dial', x: 21, z: 4, h: 8 }, { kind: 'cog', x: 9, z: 6, h: 3 }, { kind: 'cog', x: 34, z: 6, h: 3 }); row(['lamp', 12, 8], ['lamp', 31, 8]); }
+  }
   if (kind === 'lastpage') { l.each((c, x, z) => { if (z < 8 + Math.sin(x / 3) * 0.8) Object.assign(c, { kind: 'void', h: -8, tree: false, solid: true, bare: true }); else c.tree = false; }); row(['pencil', 11, 10, 2.8], ['papers', 15, 9], ['lamp', 19, 9], ['papers', 25, 9], ['lamp', 29, 9], ['pencil', 32, 10, 2.4]); th.push({ kind: 'sun', x: 21, z: -9, h: 8 }); }
   if (kind === 'theend') { l.each((c, x, z) => { const on = ((x - 21.5) / 15) ** 2 + ((z - 12.6) / 5.4) ** 2 < 1 + Math.sin(x * 1.7) * 0.07 + Math.sin(z * 2.3 + x) * 0.06; Object.assign(c, { tree: false, bare: !on, kind: on ? ((x * 5 + z * 3) % 7 < 5 ? 'stone' : 'path') : 'void', h: on ? 0 : -9, solid: !on }); }); th.push({ kind: 'sun', x: 24, z: -15, h: 8 }); }
   // The sea's on the far side of it, and the railway's on the far side of that
@@ -1295,7 +1303,7 @@ function arena(kind: Arena): GameMap {
 }
 
 const made = new Map<string, GameMap>();
-const PLACES: Record<string, () => GameMap> = { lastpage, leads, shelf, round, lastpost, brollies, hedges, offices, sums, dotted, dunes, lineside, halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
+const PLACES: Record<string, () => GameMap> = { lastpage, tower, clock, leads, shelf, round, lastpost, brollies, hedges, offices, sums, dotted, dunes, lineside, halfway, wood, nearly, deep, short, gate, light, sidings, verse, sill, dead, marbles, canteen, basket, sofa, plots, inn: indoors('inn', 'THE INN'), mayors: indoors('mayors', 'THE MAYOR’S HOUSE'), workshop: indoors('workshop', 'RIVET’S WORKSHOP'), studio: indoors('studio', 'PERCY’S STUDIO'), mill: indoors('mill', 'THE MILL'), cellar: indoors('cellar', 'UNDER THE MILL'), nans: indoors('nans', 'NAN’S'), bandb: indoors('bandb', 'THE B AND B'), loft: indoors('loft', 'SALT’S LOFT'), chippy: indoors('chippy', 'THE CHIP SHOP'), majors: indoors('majors', 'THE MAJOR’S HOUSE'), relay: indoors('relay', 'THE RELAY HUT'), tearoom: indoors('tearoom', 'THE TEA ROOM'), waiting: indoors('waiting', 'THE WAITING ROOM'), theirs: indoors('theirs', 'TICK’S AND TOCK’S'), cuckoos: indoors('cuckoos', 'THE CUCKOO’S'), weights, halfhouse: indoors('halfhouse', 'AN IDEA FOR A HOUSE'), dots, markbook, drafts, drawer, chutes, sorting, lost, stacks, count, overflow, serving, windows, farend, fold, corner, guys: indoors('guys', 'GUY’S'), berts: indoors('berts', 'BERT AND MAUDE’S'), longwait: indoors('longwait', 'THE LONG WAIT'), harbour, cliff, caves, junction, works, back, desk, ...Object.fromEntries((Object.keys(ARENAS) as Arena[]).map((k) => [`arena_${k}`, () => arena(k)])) };
 /** Everywhere you can go. */
 export const placeIds = (): string[] => Object.keys(PLACES).filter((k) => !k.startsWith('arena_'));
 export const hasMap = (id: string): boolean => Object.hasOwn(PLACES, id);

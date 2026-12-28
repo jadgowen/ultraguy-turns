@@ -103,7 +103,7 @@ const ticktop: Scene = async (c) => {
     await c.say(['tock', '...TICK?'], ['', '(He says it a bit late. TICK’s already turned round.)'], ['tick', 'It’s nearly five. I can’t stop. I can’t STOP, I’ve got it all wound up.']);
   } else await c.say(['tick', 'You’re early AGAIN.']);
   c.t.save();
-  await c.fight(['tick'], 'works', { boss: true, tune: 'boss', lines: { half: [['tock', 'TICK! It’s me! It’s TOCK!'], ['tick', 'You’re not due yet! You’re never due when I’m'], ['tock', 'I know! I came early!']] } });
+  await c.fight(['tick'], 'clock', { boss: true, tune: 'boss', lines: { half: [['tock', 'TICK! It’s me! It’s TOCK!'], ['tick', 'You’re not due yet! You’re never due when I’m'], ['tock', 'I know! I came early!']] } });
   c.f.put('ultraguy', 17.5, 10.6);
   c.tune(null);
   await c.out('n');
@@ -134,7 +134,7 @@ const ticktop: Scene = async (c) => {
   await c.say(['', 'It all starts to turn. Every wheel in the place. Outside, all at once, it’s snowing.'], ['', 'And a long way off, there’s a whistle.'], ['tock', 'That’s the 5:04! It’s... what time is it?'], ['', 'It’s six minutes past.'], ['tock', 'It’s LATE! Oh, that’s wonderful. Come ON!']);
   await c.in(); c.look();
   c.noise('clear');
-  await c.got('The 5:04’s come in. It’s at the platform, up behind the clock.');
+  await c.got('The 5:04’s come in. It’s at the platform. (There’s a ladder down the outside of the clock: the little door, on the right. It’s a lot quicker than the stairs.)');
   c.tune('works');
 };
 
@@ -261,7 +261,7 @@ export const THREE: Chapter = {
   spots: [
     { map: 'cuckoos', x0: 6, z0: 8, x1: 20, z1: 14.6, when: (f) => !f.cuckood, run: cuckoo },
     { map: 'junction', x0: 18, z0: 18.6, x1: 29, z1: 24, when: (f) => !f.tock, run: clock },
-    { map: 'works', x0: 9, z0: 3, x1: 27, z1: 12, when: (f) => !f.tick, run: ticktop },
+    { map: 'clock', x0: 9, z0: 3, x1: 27, z1: 12, when: (f) => !f.tick, run: ticktop },
   ],
   enter: { junction: arrive, works: worksIn, weights: weightsIn, theirs: theirsIn },
   chests: { c_weights: { bag: { flask: 1, fuse: 1 }, bolts: 60 }, c_junction: { bag: { flask: 2 }, bolts: 80 }, c_works1: { bag: { flask: 1, battery: 1 } }, c_works2: { bag: { fuse: 2 }, note: 3 }, c_works3: { bag: { battery: 2, flask: 1 }, bolts: 120 } },
@@ -271,7 +271,7 @@ export const THREE: Chapter = {
     [(f) => !!f.tock && !f.weights, 'In at the foot of the clock, and ROUND THE BACK, along the line. In THE WORKS, the first gate’s down. It wants its WEIGHTS back on: there’s an arch, over to the right.'],
     [(f) => !!f.weights && !f.quarters, 'Up a floor. TICK and TOCK’s room’s through the arch, and there’s a clock in the floor of it. There’s a sign that says how it goes.'],
     [(f) => !!f.quarters && !f.cuckood, 'One more gate. Something keeps shouting, past the top of the stairs. TOCK says that’ll be the CUCKOO.'],
-    [(f) => !!f.cuckood && !f.tick, 'Right up to the top of the works. TICK.'],
+    [(f) => !!f.cuckood && !f.tick, 'Up the inside of the clock, all the way to the top. TICK. (There’s two levers, half way up. You’ll want them both.)'],
     [(f) => !!f.signal && !f.back, 'The 5:04’s in. Up the steps, west of the clock, to the platform.'],
   ],
 };

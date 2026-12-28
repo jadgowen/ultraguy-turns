@@ -185,6 +185,7 @@ export class World {
       await new Promise((r) => setTimeout(r, 14));
     }
   }
+  private stopped = true;
   private readonly alive: ((t: number) => void)[] = [];
   private box(w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material | THREE.Material[]): THREE.Mesh {
     // Anything that's only been given a colour gets painted properly. (Unless it lights up)
@@ -472,6 +473,36 @@ export class World {
       this.lamp(x + 1.5, y + 2.4, z + 2.6, '#ffd8a0', 12, 9); this.lamp(x - 7.6, y + 3, z + 1.6, '#ffe8b0', 12, 8);
       return;
     }
+    if (t.kind === 'cog') {
+      // Flat to the wall behind it, and some of it's down through the floor
+      const R = t.h!, c = [['#c89040', '#8a5a28'], ['#a8683c', '#5a3420'], ['#8a90a8', '#4a5068']][(t.x * 2 + t.z) % 3 | 0], teeth = Math.round(R * 7), pts: THREE.Vector2[] = [];
+      for (let i = 0; i < teeth * 4; i++) { const a = (i / (teeth * 4)) * 6.2832, q = i % 4 < 2 ? R : R - 0.3; pts.push(new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q)); }
+      const sh = new THREE.Shape(pts); for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.2832, h = new THREE.Path(); h.absarc(Math.cos(a) * R * 0.52, Math.sin(a) * R * 0.52, R * 0.2, 0, 6.2832, true); sh.holes.push(h); }
+      const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false, curveSegments: 6 }), [flat(c[0]), flat(c[1])]), hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.2, 0.5, 8).rotateX(Math.PI / 2), flat(c[1]));
+      o.add(hub); o.castShadow = o.receiveShadow = true; o.position.set(x, Math.max(0, this.map.at(t.x, t.z + 1)?.h ?? 0) + R * 0.62, t.z + 0.03 + ((t.x * 3) % 2) * 0.1); o.rotation.z = t.x; this.into.add(o); this.wheels.push(o); return;
+    }
+    if (t.kind === 'pane') { const g = new THREE.MeshBasicMaterial({ color: '#9cc4ff' }), Y = (this.map.at(t.x, t.z)?.h ?? 0) + 1.7, Z = t.z + 0.04; this.box(1.7, 2, 0.12, x, Y, Z, flat('#4a3028')); this.box(1.36, 1.66, 0.1, x, Y, Z + 0.05, g); this.box(0.1, 1.7, 0.12, x, Y, Z + 0.08, flat('#4a3028')); this.box(1.4, 0.1, 0.12, x, Y + 0.15, Z + 0.08, flat('#4a3028')); this.lamp(x, Y - 0.4, Z + 1.2, '#8ab8ff', 5, 6); return; }
+    if (t.kind === 'pendulum' || t.kind === 'chain') {
+      const h = t.h!, Y = Math.max(0, this.map.height(this.map.w / 2, z)), g = new THREE.Group(), add = (m: THREE.Mesh, px: number, py: number) => { m.position.set(px, py, 0); m.castShadow = true; g.add(m); };
+      if (t.kind === 'pendulum') { add(new THREE.Mesh(new THREE.BoxGeometry(0.16, h, 0.16), flat('#8a5a38')), 0, -h / 2); add(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.4, 20).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e8b04a', emissive: '#6a3c10' })), 0, -h); add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.46, 16).rotateX(Math.PI / 2), flat('#a86c28')), 0, -h); }
+      else { for (let i = 0; i < h * 2; i++) add(new THREE.Mesh(new THREE.BoxGeometry(i % 2 ? 0.08 : 0.22, 0.42, i % 2 ? 0.22 : 0.08), flat('#6a7088')), 0, -i * 0.5); add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.4, 12), flat('#4a5068')), 0, -h - 1); add(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.3, 12), flat('#c89040')), 0, -h - 0.2); }
+      const top = Y + h + 0.6; g.position.set(x, top, z); this.into.add(g); let go = 0, was = 0;
+      // (Stopped, they've all stopped where they were: half way through it)
+      const at = () => { if (t.kind === 'pendulum') g.rotation.z = Math.sin(go * 1.7 + 0.9 + t.z) * 0.2; else g.position.y = top + Math.sin(go * 0.4 + t.x + t.z) * 1.6; };
+      at(); this.alive.push((n) => { if (!this.stopped) { go += Math.min(0.1, n - was); at(); } was = n; }); return;
+    }
+    if (t.kind === 'dial') {
+      const R = t.h!, [c, q] = canvas(192, 192), m = 96; q.fillStyle = '#5a3a24'; q.beginPath(); q.arc(m, m, 95, 0, 7); q.fill(); q.fillStyle = '#ffedc0'; q.beginPath(); q.arc(m, m, 87, 0, 7); q.fill(); q.fillStyle = '#f4d490'; q.beginPath(); q.arc(m, m, 52, 0, 7); q.fill(); q.fillStyle = '#ffedc0'; q.beginPath(); q.arc(m, m, 49, 0, 7); q.fill();
+      // From round the back: it's all the wrong way about
+      q.translate(m, m); q.scale(-1, 1); q.fillStyle = '#4a2c20'; q.font = 'bold 19px serif'; q.textAlign = 'center'; q.textBaseline = 'middle';
+      ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((s, i) => { q.save(); q.rotate((i / 12) * 6.2832); q.translate(0, -68); q.fillText(s, 0, 0); q.restore(); });
+      for (let i = 0; i < 60; i++) { q.save(); q.rotate((i / 60) * 6.2832); q.fillRect(-1, -85, i % 5 ? 1.5 : 3, i % 5 ? 4 : 7); q.restore(); }
+      const g = new THREE.Group(), face = new THREE.Mesh(new THREE.CircleGeometry(R, 48), new THREE.MeshBasicMaterial({ map: tex(c), fog: false })), hand = (len: number, wide: number, a: number) => { const o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(wide, len, 0.12), flat('#2c1a18')); b.position.y = len / 2 - 0.5; o.add(b); o.rotation.z = a; o.position.z = 0.3; g.add(o); return o; };
+      g.add(face); const long = hand(R * 0.86, 0.26, (4 / 60) * 6.2832), short = hand(R * 0.56, 0.4, (5.07 / 12) * 6.2832); let go = 0, was = 0;
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI, b = new THREE.Mesh(new THREE.BoxGeometry(R * 2, 0.14, 0.1), flat('#5a3a24')); b.rotation.z = a; b.position.z = 0.12; g.add(b); }
+      g.position.set(x, R * 0.74, t.z + 0.4); this.into.add(g); this.lamp(x, 3, t.z + 3.4, '#ffdc98', 26, 18);
+      this.alive.push((n) => { if (!this.stopped) { go += Math.min(0.1, n - was); long.rotation.z = (4 / 60) * 6.2832 + go * 0.1; short.rotation.z = (5.07 / 12) * 6.2832 + go * 0.1 / 12; } was = n; }); return;
+    }
     if (t.kind === 'sun') { const R = t.h!, { o, tick } = sun(R, this.map.id === 'arena_theend'); o.position.set(x, R * 0.72, z); this.into.add(o); this.alive.push(tick); return; }
     if (t.kind === 'rail') { for (const d of [0, 1]) this.box(t.h!, 0.12, 0.12, x + t.h! / 2, y + 0.14, z + d, flat('#a8b0c8')); for (let i = 0; i < t.h!; i += 0.9) this.box(0.3, 0.08, 1.8, x + i, y + 0.05, z + 0.5, flat('#4a3a44')); return; }
     if (t.kind === 'lamp') { sprite('lamp', 1.5); this.lamp(x, y + 2.6, z + 0.35, '#ffb050', 15, 8.5); }
@@ -582,6 +613,7 @@ export class World {
     this.sun.position.copy(this.sun.target.position).add(this.from);
     for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(this.t * 7 + f.s) * Math.sin(this.t * 3.1 + f.s * 2));
     if (!still || this.turning) for (const w of this.wheels) w.rotation.z -= dt * 0.5;
+    this.stopped = still;
     for (const f of this.alive) f(this.t);
     for (const f of this.fires) f.set(`fire${Math.floor(this.t * 8) % 3}`);
     this.motes.uniforms.at.value.copy(at); this.motes.uniforms.px.value = innerHeight / 500 * Math.min(2, devicePixelRatio);

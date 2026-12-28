@@ -97,6 +97,6 @@ Six things, asked for once it had been finished. Each goes out when it's done, a
 2. Fewer things to pick up, so shops matter (done: `src/game/scarce.ts`)
 3. Fights that look like where you were stood (done: every long way has its own `arena`, and a test keeps it that way)
 4. The train, and anything else that looks plain, drawn again (done: `src/render/train.ts`, and `src/render/skin.ts` paints every box)
-5. The end: more between GUY and THE FULL STOP, and somewhere of its own to fight it
-6. TICK and TOCK's tower, going up
+5. The end: more between GUY and THE FULL STOP, and somewhere of its own to fight it (done: `src/story/last.ts`, `src/game/lastpage.ts`, `src/render/sun.ts`)
+6. TICK and TOCK's tower, going up (done: `src/game/tower.ts`, `src/story/tower.ts`)
 7. More height, and more length, in other places

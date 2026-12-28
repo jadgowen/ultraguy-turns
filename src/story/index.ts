@@ -14,9 +14,10 @@ import { SEVEN } from './seven';
 import { SIX, grey } from './six';
 import { THREE } from './three';
 import { TRAILS } from './trails';
+import { TOWER } from './tower';
 import { TWO } from './two';
 
-export const CHAPTERS: readonly Chapter[] = [MORE, TRAILS, ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, LAST, NINE, ODD];
+export const CHAPTERS: readonly Chapter[] = [MORE, TRAILS, ONE, TWO, THREE, TOWER, FOUR, FIVE, SIX, SEVEN, EIGHT, LAST, NINE, ODD];
 export const TALK: Record<string, Scene> = Object.assign({}, ...CHAPTERS.map((c) => c.talk),
   // And then they've all had their turn, everywhere from HALFWAY to the JUNCTION
   ...[ONE, TWO, THREE].map((ch) => Object.fromEntries(Object.entries(ch.talk).map(([id, f]): [string, Scene] => [id, (c) => (c.is('six') && !c.is('again') ? grey(id)(c) : f(c))]))));

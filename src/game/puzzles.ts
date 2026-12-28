@@ -23,6 +23,8 @@ export interface Puzzle {
   look?: Record<string, string>;
   /** `gates`: where it's all for getting to. */
   to?: readonly [x: number, z: number];
+  /** `gates`: only something on the way up, not a proper puzzle. Once it's open, it can stop open. */
+  easy?: boolean;
   /** What it says when it's all gone back. */
   wrong?: string;
 }
@@ -36,6 +38,7 @@ export const PUZZLES: readonly Puzzle[] = [
   // THREE
   { id: 'weights', map: 'weights', how: 'pads', of: ['wt_a', 'wt_b', 'wt_c'] },
   { id: 'quarters', map: 'theirs', how: 'order', of: ['qt_past', 'qt_half', 'qt_to', 'qt_hour'], wrong: 'It strikes a sort of a DONK, and all the numbers come back up. That’s not how it goes round.' },
+  { id: 'shutters', map: 'tower', how: 'gates', of: ['tw_red', 'tw_blue'], to: [9, 24], easy: true },
   { id: 'points', map: 'sidings', how: 'gates', of: ['pt_red', 'pt_blue', 'pt_yellow'], to: [19, 8] },
   // FOUR
   { id: 'dots', map: 'dots', how: 'order', line: true, of: ['dot_1', 'dot_2', 'dot_3', 'dot_4', 'dot_5', 'dot_6'], wrong: 'The line goes all wobbly, and rubs itself out, back to the beginning.' },
