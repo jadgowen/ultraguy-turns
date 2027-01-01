@@ -379,7 +379,7 @@ const homeagain: Scene = async (c) => {
   const lot = ['pip', 'rivet', 'cull', 'tock', 'dash', 'stile', 'g9', 'n1', 'mayor', 'nan9', 'hob9', 'tup', 'lay']; c.all('cheer', ...lot); for (const id of lot) void c.hop(id, 3, 0.4); c.noise('clear');
   await c.wait(1300);
   await c.t.dark(2600);
-  await c.crawl(['ULTRAGUY', 'TAKING TURNS', '', 'WITH PIP, RIVET, CULL AND TOCK', 'AND DASH, WHO WAS LATE', 'AND STILE, WHO WENT THROUGH', 'HOB HAS FINISHED HIS SANDWICH', 'THE MILL’S STILL UP', 'MRS FENN WOULD LIKE ANOTHER BACON ROLL', 'NOUGHTS ARE WINNING, FOUR GAMES TO THREE', 'NUMBER FOUR HAS BEEN SEEN TO', 'THE SEAL IS A VERY GOOD BOY']);
+  await c.t.ending();
   await c.card('THANK YOU FOR WAITING', 'THE END,');
   // One more
   c.t.go('desk', 15.5, 24.6, 'n');

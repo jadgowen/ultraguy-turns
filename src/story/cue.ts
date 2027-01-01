@@ -20,6 +20,8 @@ export interface Theatre {
   /** A fight, and how it went. Losing one puts you back by the last fire, so whatever scene it's in stops there. */
   fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: readonly HeroId[]; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
   save(): void;
+  /** Where everybody got to. */
+  ending(): Promise<void>;
   /** From the top, once this is over. */
   again(): void;
   /** Off somewhere else, properly: whatever happens there on arriving, happens. */

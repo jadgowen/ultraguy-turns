@@ -33,6 +33,7 @@ import { SHOPS } from './story/shops';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
 import { AGAIN, opening } from './story/one';
 import { beginning } from './art/pictures';
+import { ending } from './art/endings';
 import { bringIn, copyOut } from './ui/backup';
 import { CUP, openMenu } from './ui/menu';
 import { pictures } from './ui/pictures';
@@ -199,7 +200,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
 // Scenes, talking to people, and opening things --------------------------------------------------------------------------------
 const theatre: Theatre = {
   travel: (map, x, z, way) => go(map, x, z, way),
-  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep, again: () => { afresh = true; },
+  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep, ending: () => ended(g), again: () => { afresh = true; },
   flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
   async fight(foes, where, o) {
     // Won it, and then went off before the end of the scene: nobody has to do that twice
@@ -393,6 +394,11 @@ async function start(): Promise<void> {
   await pictures(beginning(art), { on: (i) => { if (i === 1) noise('select', 0.6, 0.5); else if (i === 3) setTimeout(() => noise('powerUp', 1, 0.7), 3000); else if (i === 4) noise('whoosh', 0.7, 0.8); else if (i === 5) setTimeout(() => noise('bell', 0.5, 0.6), 900); } });
   hush(1);
 }
+/** How it ended, for whoever it was: it's not quite the same for everybody. */
+async function ended(of: Game): Promise<void> {
+  const all = jobs(of);
+  await pictures(ending(art, of.flags, (name) => !!all.find((j) => j.name === name)?.done), { on: (i) => { if (i) noise('select', 0.6, 0.4); } });
+}
 /** Nobody's been here before: so start at the start. (It wants a button pressing first, or there's no music) */
 async function first(): Promise<void> {
   if (Array.from({ length: SLOTS }, (_, k) => taken(k)).some(Boolean)) return title();
@@ -409,10 +415,11 @@ async function title(): Promise<void> {
   const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
   const pick = t.querySelector<HTMLElement>('.pick')!, some = all.filter(Boolean).length;
   for (;;) {
-    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: 'HOW IT STARTED' }, { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
+    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: 'HOW IT STARTED' }, ...(more ? [{ text: 'HOW IT ENDED' }] : []), { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
     pick.hidden = true;
     let i = at, old: Game | null = null, hard: Game['how'];
     if (what === 'HOW IT STARTED') { await dark(500); t.hidden = true; await start(); t.hidden = false; play('title'); void light(900); i = -1; }
+    else if (what === 'HOW IT ENDED') { await dark(500); t.hidden = true; play('ending'); await ended(all[at]?.flags.finished ? all[at]! : all.find((s) => s?.flags.finished)!); t.hidden = false; play('title'); void light(900); i = -1; }
     else if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
     else if (what === 'ANOTHER GO') {
       const done = all.flatMap((s, k) => (s?.flags.finished ? [k] : []));

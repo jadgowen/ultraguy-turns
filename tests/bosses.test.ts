@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOSSES } from './bosses';
-import { FOES, type FoeId } from './game/data';
+import { BOSSES } from '../src/bosses';
+import { FOES, type FoeId } from '../src/game/data';
 
 describe('bosses', () => {
   const big = (Object.keys(FOES) as FoeId[]).filter((id) => FOES[id].boss);

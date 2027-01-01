@@ -283,3 +283,4 @@ body:has(.pictures) #pads button { display: none; }
 .bossname small { display: block; margin-top: .3em; font-size: 1.15em; letter-spacing: .22em; color: #ffe8c0; animation: rise .5s .35s both; } .bossname::before, .bossname::after { content: ''; position: absolute; left: 0; right: 0; height: .12em; background: linear-gradient(90deg, #0000, #ffb84a 30%, #ffb84a 70%, #0000); } .bossname::before { top: 0; } .bossname::after { bottom: 0; }
 .bossname.off { opacity: 0; transform: translateX(6%); transition: .35s; animation: none; } .bossname.off small { animation: none; }
 @keyframes bossin { from { opacity: 0; transform: translateX(-14%) skewX(-12deg); } }
+@media (max-height: 480px) { .title { padding: 4vh 0 9vh; } .title h1 { font-size: min(4.6em, 15vw); } .title .foot { bottom: .3em; } .title .menu { line-height: 1.15; } }

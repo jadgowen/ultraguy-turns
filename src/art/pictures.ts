@@ -138,7 +138,7 @@ const sitter = (): HTMLCanvasElement => layer((p) => {
 const chair = (): HTMLCanvasElement => layer((p) => { p.part(box(116, 128, 184, 172, 8), ['#7a4a6a', '#5c3454', '#42243e', '#2a1629']).part(box(122, 134, 178, 166, 6), ['#8a5878', '#6a3e60', '#4e2c48', '#341c32']).part(box(146, 170, 154, 180, 0), BRASS); rim(p, box(116, 128, 184, 172, 8), '#d08850', 1, -1); });
 
 /** A pencil, with the sharp end at nought. */
-const pencil = (ramp: Ramp): HTMLCanvasElement => layer((p) => {
+export const pencil = (ramp: Ramp): HTMLCanvasElement => layer((p) => {
   p.part(cap(6, 88, 62, 20, 5), ramp).part(cap(62, 20, 67, 14, 5), ['#f4f4ff', '#b8bcd0', '#888ca8', '#5a5e78']).part(cap(68, 13, 72, 8, 5), ['#ffc8d0', '#f090a0', '#c86078', '#8a3c54']).part(poly([0.5, 95.5], [2, 83], [11.5, 91]), ['#ffe8c0', '#f0cc98', '#d0a470', '#a07c50']).part(poly([0, 96], [1.4, 91.6], [5, 94]), ['#6a6478', '#4c465c', '#3a3448', '#282434']);
   p.outline();
 }, 80, 97);

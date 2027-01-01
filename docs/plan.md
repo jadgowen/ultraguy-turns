@@ -100,3 +100,15 @@ Six things, asked for once it had been finished. Each goes out when it's done, a
 5. The end: more between GUY and THE FULL STOP, and somewhere of its own to fight it (done: `src/story/last.ts`, `src/game/lastpage.ts`, `src/render/sun.ts`)
 6. TICK and TOCK's tower, going up (done: `src/game/tower.ts`, `src/story/tower.ts`)
 7. More height, and more length, in other places (done: `src/game/climbs.ts`: up THE LIGHTHOUSE, THE TOP SHELVES, THE BACK STAIRS. Anywhere else that goes up is a `Storeys`, in `src/game/storeys.ts`)
+
+## And then the acting
+
+Seven more, all done.
+
+1. **Fights:** everybody's got a wind-up, a swing and a follow-through (`FIGHT` in `src/art/pix.ts`; `frame()` in `src/battleScene.ts` picks which).
+2. **Faces:** `src/art/moods.ts`. The third thing in a `Line` is a mood: `glad`, `worried`, `cross`, `shock`, `sad`. Mouths move by themselves.
+3. **Poses:** the fourth thing in a `Line`, or `c.act(id, 'sit')` in a scene: `point`, `hug`, `up`, `sit`, `slump`, `gasp`, `lift`, `cheer`, `laugh` (`ACTS`). `c.hug(a, b)` does both of them.
+4. **Big moments:** `c.wide()` for the deep black bars, `c.hop`, `c.blast` and `c.all` for a crowd.
+5. **How it started:** `beginning()` in `src/art/pictures.ts`, painted in code like everything else; `src/ui/pictures.ts` shows them.
+6. **Bosses:** `src/bosses.ts`: one line each, for how it turns up, how it goes down, and what it says under its name. A test wants one for every boss. You only sit through the whole arrival once; any button hurries it up.
+7. **How it ended:** `ending()` in `src/art/endings.ts`. What's in it goes by what you did: EDIE's cake, TARRY's fish, the gnomes, the clocks, the last six letters, what colour NEXT and GUY got to be. It's on the title, once you've finished.
