@@ -1,7 +1,7 @@
 // ULTRAGUY. There are four of him, all drawn by the same hand: LOOK says which one's in the game, till somebody picks another (OPTIONS, in the menu).
 // (To try one on while it's being made: ?ug=traveller)
-import { FIGHT, K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
-import { moodSheet, type Feeling } from './moods';
+import { ACTS, FIGHT, HANDS, K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
+import { moodSheet, type Feeling, type Mood } from './moods';
 import { BARRELS, OUTFITS, charm, room, type On } from './worn';
 const ORANGE: Ramp = ['#ffe4b0', '#ffae4c', '#ee8226', '#a84e1c'], DORANGE: Ramp = ['#ffb868', '#e07c28', '#b0561c', '#743612'], SUIT: Ramp = ['#8c84b4', '#564e7c', '#3a3358', '#241f3c'], STEEL: Ramp = ['#eef2fa', '#b8c0d0', '#8a8fa8', '#55607a'];
 const VISOR: Ramp = ['#e8fff8', '#8cf8dc', '#4ee0ba', '#2aa088'], CLOAK: Ramp = ['#9ad0e8', '#4a84b4', '#2f5a8c', '#1e3860'], ROLL: Ramp = ['#fff4d8', '#e4cc98', '#b8945c', '#7c5c38'], RED: Ramp = ['#ff9a8a', '#e84a44', '#b02c3a', '#701c30'];
@@ -13,6 +13,7 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
   for (const dir of ['s', 'n', 'e'] as const) for (let step = 0; step < 4; step++) f[`${dir}${step}`] = (p) => draw(p, dir, step);
   f.blink = (p) => draw(p, 's', 0, undefined, true);
   for (const pose of FIGHT) f[pose] = (p) => draw(p, 'e', 0, pose);
+  for (const [pose, a] of Object.entries(ACTS) as [string, { dir: 's' | 'e'; mood?: Mood; open?: boolean; lean?: readonly [number, number] }][]) f[pose] = (p) => { draw(p, a.dir, 0, pose, false, a.mood && { mood: a.mood, open: a.open }); if (a.lean) p.lean(...a.lean); };
   // Where a shot comes out, when he's pointing it
   return { ...sheet(o.w, o.h, f, pad), airy: pad.side - Math.ceil(long + Math.max(0, B?.wide ?? 0)), muzzle: [o.arm + 10.5 + long, o.leg + o.by - 3.4], close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2, moods: () => ({ ...moodSheet(o.w, o.h, (p, feel) => draw(p, 's', 0, undefined, false, feel), pad), close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2 }) };
   function draw(p: Pix, dir: 's' | 'n' | 'e', step: number, pose?: string, blink = false, feel?: Feeling): void {
@@ -24,7 +25,7 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
       p.part(box(8 + by, g - hy + 0.5, Math.min(o.w - 1, 8 + by + hx * 1.8), ground, hr), ORANGE).part(box(11 + by, g - hy * 0.55, 8 + by + hx * 1.5, g + hy * 0.7, 2), ['#3c8c80', '#2a7068', '#1e5450', '#143c3c']).outline();
       return;
     }
-    const wait = pose === 'wait' ? 3 : pose === 'wind' ? 2 : pose === 'after' ? 1 : 0, dip = pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0, aim = pose === 'attack' || pose === 'swing', lean = { wind: -1.5, swing: 0.5, attack: 1.5, after: -2, hurt: -2.5 }[pose ?? ''] ?? 0;
+    const wait = pose === 'sit' ? 5 : pose === 'wait' ? 3 : pose === 'wind' ? 2 : pose === 'after' ? 1 : 0, dip = pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0, aim = pose === 'attack' || pose === 'swing', lean = { wind: -1.5, swing: 0.5, attack: 1.5, after: -2, hurt: -2.5 }[pose ?? ''] ?? 0;
     const y = dip + wait, hip = ground - o.leg + y * 0.6, top = ground - o.leg - by + y, head = top - hy + 1.6, x = cx + lean, sw = step === 1 ? o.stride : step === 3 ? -o.stride : 0, F = o.foot;
     const limb = (ax: number, ay: number, bx2: number, by2: number, r: Ramp = SLEEVE, k = o.arm) => p.part(cap(ax, ay, bx2, by2, k), r);
     const glove = (gx: number, gy: number, r: Ramp = ORANGE) => p.part(ell(gx, gy, o.arm + (W.glove ? 1.2 : 0.7)), W.glove ?? r);
@@ -50,6 +51,7 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
       if (pose === 'win' || pose === 'win2') { const u = pose === 'win' ? 0 : 3; limb(x + 2, shoulder, x + 6, head - 2 + u); glove(x + 6.5, head - 3.5 + u, DORANGE); }
       else if (pose === 'cast' || pose === 'cast2') { const u = pose === 'cast' ? 0 : 2.4; limb(x + 2, shoulder + 1, x + 7, shoulder - 1 - u); glove(x + 8, shoulder - 2 - u, DORANGE); }
       else if (aim || pose === 'wait' || pose === 'wind' || pose === 'after') { limb(x + 2, shoulder + 1, x + 6, shoulder + 3); glove(x + 6.5, shoulder + 3, DORANGE); }
+      else if (pose === 'point' || pose === 'hug') { const v = pose === 'point' ? -1 : 1; limb(x + 2, shoulder + 1, x + 9, shoulder + v); glove(x + 10.5, shoulder + v - 0.4); }
       else { limb(x + 1, shoulder + 1, x + 2 + (pose ? 3 : sw * 0.8), top + reach); glove(x + 2.4 + (pose ? 3 : sw * 0.9), top + reach + 1, DORANGE); }
       limb(cx + 0.5, hip, cx + 0.5 + far, ground - 3 - upF, SUIT, 2); boot(cx + 0.5 + far, upF, W.boot ?? DORANGE);
       limb(cx - 0.5, hip, cx - 0.5 + near, ground - 3 - upN, SUIT, 2.2); boot(cx - 0.5 + near, upN, W.boot ?? ORANGE);
@@ -69,10 +71,12 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
       p.part(box(cx - bx + 1.2, top + by * 0.45, cx + bx - 1.2, hip + (W.long ? 3.6 : 1.6), 1.5), UNDER).part(box(cx - bx + 0.4, top, cx + bx - 0.4, W.chest ? hip + 0.8 : top + by * 0.72, 2.4), CHEST);
       W.mark?.(p, cx, top + 1.4, bx, hip - top - 0.6, dir);
       for (const s of [-1, 1]) {
-        const ax = cx + s * (bx + o.arm * 0.5), ay = shoulder - 0.4;
-        if (s === gs) gun(ax + s * 0.6, ay + 1.5 - swing(s) * 0.4, s * 0.8, 6 - swing(s) * 0.5); else { limb(ax, ay, ax + s * 1.2, top + reach - swing(s)); glove(ax + s * 1.4, top + reach + 1 - swing(s)); }
+        const ax = cx + s * (bx + o.arm * 0.5), ay = shoulder - 0.4, act = HANDS[pose ?? ''];
+        if (act) { const gx = ax + s * (act[0] + (act[1] < 0 ? 2.4 : 0)), gy = ay + act[1] * 0.85; if (s === gs) gun(ax + (gx - ax) * 0.4, ay + (gy - ay) * 0.4, gx - ax, gy - ay); else { limb(ax, ay, gx, gy); glove(gx, gy); } }
+        else if (s === gs) gun(ax + s * 0.6, ay + 1.5 - swing(s) * 0.4, s * 0.8, 6 - swing(s) * 0.5); else { limb(ax, ay, ax + s * 1.2, top + reach - swing(s)); glove(ax + s * 1.4, top + reach + 1 - swing(s)); }
         p.part(ell(ax - s * 0.4, ay, o.pads ? 3.3 : 2.4, o.pads ? 2.8 : 2.4), PAD);
       }
+      if (pose === 'sit') for (const s of [-1, 1]) p.part(box(cx + s * gap * 1.3 - F * 0.85, ground - F * 1.4, cx + s * gap * 1.3 + F * 0.85, ground, 2), W.boot ?? ORANGE);
       if (dir === 's') { if (!W.over) p.part(ell(cx, top + by * 0.4, 1.9, 1.9), V, { glow: true }); if (o.cloak) p.part(not(box(cx - bx - 0.6, top - 1, cx + bx + 0.6, top + 2.6, 1.4), ell(cx, top + by * 0.42, 2.4)), CLOAK); }
       else if (o.cloak) { const w = step === 1 ? 1 : step === 3 ? -1 : 0; p.part(poly([cx - bx, top], [cx + bx, top], [cx + bx + 3.4 + w, ground - 3.4 + dip], [cx - bx - 3.4 + w, ground - 3.4 + dip]), CLOAK).line(cx - 2, top + 5, cx - 3 + w, ground - 6, CLOAK[3]).line(cx + 2, top + 5, cx + 3 + w, ground - 6, CLOAK[3]).part(cap(cx - bx + 0.6, top + 1.6, cx + bx - 0.6, top + 1.6, 2), ROLL).px(cx - 3, top, ROLL[3], 1, 4).px(cx + 2, top, ROLL[3], 1, 4); }
       else p.part(box(cx - bx + 2, top + 1, cx + bx - 2, top + by * 0.8, 1.5), STEEL).px(cx - 2, top + 3, V[2], 4, 1, true);

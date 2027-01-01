@@ -38,7 +38,7 @@ const clock: Scene = async (c) => {
   await c.emote('tockin', '!', 700);
   await c.walk('tockin', 23.5, 20.6, 2);
   await c.say(
-    ['tock', 'Sorry. Sorry! Sorry I’m late. Have I missed it? I’ve missed it, haven’t I.', 'worried'],
+    ['tock', 'Sorry. Sorry! Sorry I’m late. Have I missed it? I’ve missed it, haven’t I.', 'worried', 'gasp'],
     ['rivet', 'Missed what?'],
     ['tock', 'Five. I do five past. Well. I do about six minutes past, if I’m honest. TICK comes out ON the hour, dead on, ever so smart, and then he goes in, and then I...', 'worried'],
     ['tock', '...Why’s everybody stood so still?', 'worried'],
@@ -49,7 +49,7 @@ const clock: Scene = async (c) => {
     ['tock', 'Did it? Oh, no. I expect I was meant to and all. I’ll have been late for it.', 'worried'],
     ['', '(He has a think. Nothing happens. He carries on not having stopped.)'],
     ['rivet', 'A little man in a hat. Red coat. Always in a hurry. Gives out tickets.'],
-    ['tock', 'That’s TICK! Is he all right? What’s he like?', 'shock'],
+    ['tock', 'That’s TICK! Is he all right? What’s he like?', 'shock', 'cheer'],
     ['rivet', 'You WORK with him.'],
     ['tock', 'We’ve never met. When he comes out, I go in. It’s all one bit of wood, you see, it swings. I’ve seen his elbow.'],
     ['tock', 'He leaves me a cup of tea. It’s always gone cold by the time I get there. It’s a lovely thought, though.', 'glad'],
@@ -62,9 +62,9 @@ const clock: Scene = async (c) => {
 };
 
 const stopped = (id: string, still: string, after: readonly Line[][]): Scene => (c) => (c.is('tick') ? chat(id, after) : c.say(['', still]));
-const hetty = stopped('hetty', 'HETTY’s got the whistle in her mouth, and her flag half up. You could hang a coat on her.', [[['hetty', 'The 5:04 to THE BACK! All aboard! It’s only drawn in PENCIL, so mind how you lean!', 'glad']], [['hetty', 'Thirty years I’ve had this whistle. That’s the first time I’ve got to the end of it.', 'glad']]]);
-const ollie = stopped('ollie', 'OLLIE’s been told he can see the train. He’s right on his tiptoes.', [[['ollie', 'It’s got NO WHEELS ON THE OTHER SIDE! I LOOKED! It’s only got ONE SIDE! It’s the BEST TRAIN!', 'glad']]]);
-const gus = stopped('gus', 'GUS is clearing the snow. There’s a shovelful in the air. It’s been in the air a while.', [[['gus', 'That snow landed right back where I got it from. I’m not even cross.', 'glad']]]);
+const hetty = stopped('hetty', 'HETTY’s got the whistle in her mouth, and her flag half up. You could hang a coat on her.', [[['hetty', 'The 5:04 to THE BACK! All aboard! It’s only drawn in PENCIL, so mind how you lean!', 'glad', 'cheer']], [['hetty', 'Thirty years I’ve had this whistle. That’s the first time I’ve got to the end of it.', 'glad']]]);
+const ollie = stopped('ollie', 'OLLIE’s been told he can see the train. He’s right on his tiptoes.', [[['ollie', 'It’s got NO WHEELS ON THE OTHER SIDE! I LOOKED! It’s only got ONE SIDE! It’s the BEST TRAIN!', 'glad', 'cheer']]]);
+const gus = stopped('gus', 'GUS is clearing the snow. There’s a shovelful in the air. It’s been in the air a while.', [[['gus', 'That snow landed right back where I got it from. I’m not even cross.', 'glad', 'laugh']]]);
 const stood = stopped('stood', 'He’s looking at his watch. You can’t see his face. There’s only being late, and a hat.', [[['', 'He looks at his watch. He looks at the train. He lets out a breath he’s been holding since Tuesday.']]]);
 const brew: Scene = async (c) => { if (c.is('tick')) await c.say(['brew', 'Tea, soup, or soup! It’s going like hot cakes. We haven’t got any hot cakes.', 'glad']); else if (!c.is('brew')) { c.set('brew'); await c.say(['brew', 'I was half way through nodding off. It must’ve thought I’d stopped already.', 'worried'], ['brew', 'Tea? It’s stayed hot. That’s the ONE thing I’ll say for it.', 'glad']); } else await c.say(['brew', 'What can I get you, my loves?', 'glad']); };
 
@@ -74,7 +74,7 @@ const worksIn: Scene = async (c) => {
   await c.wait(400);
   await c.out('n');
   await c.say(
-    ['rivet', 'Oh, now THAT’S a proper bit of work. Look at the teeth on that.', 'glad'],
+    ['rivet', 'Oh, now THAT’S a proper bit of work. Look at the teeth on that.', 'glad', 'up'],
     ['tock', 'It’s two hundred and twelve steps. I’ve been meaning to do something about the loose ones.', 'worried'],
     ['tock', 'Not the steps. The cogs. Some of them’ve got a bit... they bite.', 'worried'],
     ['cull', 'WHO LOOKS AFTER IT?'],
@@ -102,13 +102,14 @@ const ticktop: Scene = async (c) => {
     );
     await c.wait(500);
     await c.say(['tock', '...TICK?', 'shock'], ['', '(He says it a bit late. TICK’s already turned round.)'], ['tick', 'It’s nearly five. I can’t stop. I can’t STOP, I’ve got it all wound up.', 'worried']);
+    c.noise('bell', 0.5); c.t.flash(); await c.blast(17.5, 8, 1, 'ultraguy', 'rivet', 'cull', 'tock', 'pip');
   } else await c.say(['tick', 'You’re early AGAIN.', 'cross']);
   c.t.save();
-  await c.fight(['tick'], 'clock', { boss: true, tune: 'boss', lines: { half: [['tock', 'TICK! It’s me! It’s TOCK!', 'glad'], ['tick', 'You’re not due yet! You’re never due when I’m', 'cross'], ['tock', 'I know! I came early!', 'glad']] } });
+  await c.fight(['tick'], 'clock', { boss: true, tune: 'boss', lines: { half: [['tock', 'TICK! It’s me! It’s TOCK!', 'glad', 'cheer'], ['tick', 'You’re not due yet! You’re never due when I’m', 'cross'], ['tock', 'I know! I came early!', 'glad', 'cheer']] } });
   c.f.put('ultraguy', 17.5, 10.6);
   c.tune(null);
   await c.out('n');
-  await c.say(['tick', 'It’s run down. It’s all run down. I’ve nothing left to wind.', 'sad']);
+  await c.say(['tick', 'It’s run down. It’s all run down. I’ve nothing left to wind.', 'sad', 'slump']);
   await c.wait(500);
   c.tune('tender');
   await c.walk('tock', 17.5, 8.2, 1.6);
@@ -119,9 +120,11 @@ const ticktop: Scene = async (c) => {
   await c.say(['tick', 'You’re late.'], ['tock', 'You’re early.', 'glad']);
   await c.wait(900);
   await c.say(['tick', '...No. Do you know, I think we’re both on time.', 'glad']);
+  c.wide(); c.look(17.5, 7, 0.5);
+  await c.hug('tock', 'tick', 1800);
   await c.say(['', 'And the clock strikes five.']);
-  const said: readonly Line[] = [['tock', 'Thank you for the tea.', 'glad'], ['tick', 'Was it all right? I never knew if it was still hot.', 'worried'], ['tock', 'It was always hot. Every time.', 'glad'], ['tick', '...You’re a terrible liar.', 'glad'], ['tock', 'Same time tomorrow?', 'glad']];
-  for (const l of said) { c.noise('bell', 0.6, 0.9); c.shake(0.2); await c.wait(900); await c.say(l); }
+  const said: readonly Line[] = [['tock', 'Thank you for the tea.', 'glad'], ['tick', 'Was it all right? I never knew if it was still hot.', 'worried'], ['tock', 'It was always hot. Every time.', 'glad'], ['tick', '...You’re a terrible liar.', 'glad', 'laugh'], ['tock', 'Same time tomorrow?', 'glad']];
+  for (const l of said) { c.noise('bell', 0.6, 0.9); c.shake(0.35); await c.wait(900); await c.say(l); }
   await c.wait(600);
   await c.say(['', 'That’s five. It’s all one bit of wood. When the one’s out, the other’s in.'], ['tick', 'It’s at the BACK. NEXT is. Right at the back, past everything. You’ll want the 5:04, it’s the only one that goes there.'], ['tick', 'It isn’t wicked. I’d want you to know that. It’s only ever been told the one thing.', 'sad'], ['tick', 'And look after him. He’ll say he’s all right. He’ll be ever so slightly behind.', 'sad']);
   await c.f.fadeOut('tick', 2200);
@@ -130,9 +133,9 @@ const ticktop: Scene = async (c) => {
   await c.say(['tock', '...He’d got a button missing. On his coat. I’d have liked to sew that on.', 'sad']);
   await c.emote('cull', '...', 900);
   await c.say(['cull', 'I HAVE A PENCIL.'], ['tock', 'That’d be... yes. Next time. Thank you.', 'glad']);
-  c.t.flash(); c.f.wake(); c.noise('wind', 1, 0.7);
-  await c.wait(1200);
-  await c.say(['', 'It all starts to turn. Every wheel in the place. Outside, all at once, it’s snowing.'], ['', 'And a long way off, there’s a whistle.'], ['tock', 'That’s the 5:04! It’s... what time is it?', 'shock'], ['', 'It’s six minutes past.'], ['tock', 'It’s LATE! Oh, that’s wonderful. Come ON!', 'glad']);
+  c.wide(); c.t.flash(); c.f.wake(); c.noise('wind', 1, 0.7); c.shake(0.9); c.look(17.5, 9, 1.35); c.all('up', 'ultraguy', 'rivet', 'cull', 'tock', 'pip');
+  await c.wait(1900);
+  await c.say(['', 'It all starts to turn. Every wheel in the place. Outside, all at once, it’s snowing.'], ['', 'And a long way off, there’s a whistle.'], ['tock', 'That’s the 5:04! It’s... what time is it?', 'shock', 'gasp'], ['', 'It’s six minutes past.'], ['tock', 'It’s LATE! Oh, that’s wonderful. Come ON!', 'glad', 'cheer']);
   await c.in(); c.look();
   c.noise('clear');
   await c.got('The 5:04’s come in. It’s at the platform. (There’s a ladder down the outside of the clock: the little door, on the right. It’s a lot quicker than the stairs.)');
@@ -148,7 +151,7 @@ const cuckoo: Scene = async (c) => {
     c.set('cuckoomet');
     await c.say(['cuckoo', 'IS IT TIME! IS IT TIME!'], ['tock', 'Not yet.'], ['cuckoo', 'IS IT TIME NOW! IS IT TIME NOW!']);
     await c.emote('tock', '...', 900);
-    await c.say(['tock', 'It’s the CUCKOO. It only gets the one go an hour, and it’s got to be dead on. TICK told it, “You wait there till I say.”', 'glad'], ['tock', 'It’s ever so keen. It’s been five to five since Tuesday.', 'glad'], ['cuckoo', 'I’VE BEEN PRACTISING! I’VE BEEN PRACTISING! D’YOU WANT TO HEAR IT! D’YOU WANT TO HEAR IT!'], ['rivet', 'Go on, then, love. Quietly.'], ['', 'It’s not got a quietly.']);
+    await c.say(['tock', 'It’s the CUCKOO. It only gets the one go an hour, and it’s got to be dead on. TICK told it, “You wait there till I say.”', 'glad', 'point'], ['tock', 'It’s ever so keen. It’s been five to five since Tuesday.', 'glad'], ['cuckoo', 'I’VE BEEN PRACTISING! I’VE BEEN PRACTISING! D’YOU WANT TO HEAR IT! D’YOU WANT TO HEAR IT!'], ['rivet', 'Go on, then, love. Quietly.'], ['', 'It’s not got a quietly.']);
   } else await c.say(['cuckoo', 'IT’S YOU! IT’S YOU! I’VE GOT BETTER! I’VE GOT BETTER!']);
   c.t.save();
   await c.fight(['cuckoo'], 'works', { boss: true, tune: 'boss', lines: { half: [['cuckoo', 'WHAT IF I MISS IT! WHAT IF IT’S TIME AND I MISS IT!'], ['tock', 'I miss it every day. It’s... you’d be surprised. It sort of waits for you.', 'worried']] } });
@@ -158,6 +161,7 @@ const cuckoo: Scene = async (c) => {
   await c.wait(700);
   await c.say(['cull', 'YOU HAVE ONLY SAID EACH OF THOSE ONCE.'], ['cuckoo', 'Have I?'], ['cuckoo', '...Can I say it now? Just because? It’s only a little one.'], ['rivet', 'We’d love that.', 'glad']);
   c.look(13, 8.6, 0.7); await c.wait(900);
+  c.wide(); void c.hop('cuckoo', 1, 0.4);
   await c.say(['cuckoo', 'cuckoo.']);
   await c.wait(1400);
   await c.say(['pip', 'bwee.', 'glad'], ['tock', 'He says that’s the best one he’s ever heard. ...It says. Sorry. I’m a bit behind.', 'worried']);
@@ -196,7 +200,7 @@ const struck: Scene = async (c) => {
 /** She's had a cake on her knee since Tuesday. */
 const edie: Scene = async (c) => {
   if (!c.is('tick')) return c.say(['', 'She’s got a cake tin on her knee, and both hands on the lid. There’s a label: FOR WHEN HE GETS HERE.']);
-  if (c.is('caked')) return chat('edie', [[['edie', 'You gave it him? What did he say? What’s he LIKE?', 'glad'], ...(c.g.party.some((m) => m.id === 'rivet') ? [['rivet', 'He’s lovely. He’s a bit sketchy.', 'glad'], ['edie', 'That’ll be my side.']] as const : [['', '(He holds a hand out, about so high. It wobbles a bit.)'], ['edie', 'That’ll be my side.']] as const)], [['edie', 'I’ve started another one. He’ll be hungry, when he’s finished.', 'glad']]]);
+  if (c.is('caked')) return chat('edie', [[['edie', 'You gave it him? What did he say? What’s he LIKE?', 'glad'], ...(c.g.party.some((m) => m.id === 'rivet') ? [['rivet', 'He’s lovely. He’s a bit sketchy.', 'glad', 'laugh'], ['edie', 'That’ll be my side.']] as const : [['', '(He holds a hand out, about so high. It wobbles a bit.)'], ['edie', 'That’ll be my side.']] as const)], [['edie', 'I’ve started another one. He’ll be hungry, when he’s finished.', 'glad']]]);
   if (c.is('cake')) return chat('edie1', [[['edie', 'You’ll know him. He’ll be the one stood nicely.', 'glad']], [['edie', 'It’s a coffee and walnut. I don’t know if he likes coffee and walnut. I don’t know if he likes ANYTHING. Isn’t that exciting?', 'glad']]]);
   await c.say(['edie', 'It’s come in! The 5:04! It’s come in, and he’s not got off it.', 'worried'], ['rivet', 'Who’s that, love?'], ['edie', 'My grandson. I’ve never met him. He’s only ever been mentioned.', 'sad'], ['edie', '“EDIE, AT THE STATION. (HAS A GRANDSON.)” It’s all I’ve got to go on. I thought, well, there’s only one train.', 'worried']);
   await c.emote('cull', '...', 1000);
@@ -207,8 +211,8 @@ const edie: Scene = async (c) => {
 
 const train: Scene = async (c) => {
   if (!c.is('tick')) return c.say(['', 'PLATFORM 1. THE 5:04: DUE. (It’s been due for some time.)']);
-  if (!c.is('signal') && !c.is('back')) return c.say(['', 'THE 5:04. It’s in. It’s got its steam up. It’s not going anywhere.'], ['tock', 'The signal’s at red! Something’s on the line. It’ll be in THE SIDINGS, off the far end of the platform, on the left.', 'shock'], ['', '(It’s six minutes past, and getting later. TOCK’s delighted.)']);
-  if (!c.is('trained')) await c.say(['rivet', 'It’s only been pencilled in. Somebody’s had a go with the crayons, mind.'], ['cull', 'IT WILL HOLD. THE LINES ARE CONFIDENT.'], ['tock', 'Whoever drew it never said where it goes. It just says TO: THE BACK.'], ['pip', 'bwee...', 'worried']);
+  if (!c.is('signal') && !c.is('back')) return c.say(['', 'THE 5:04. It’s in. It’s got its steam up. It’s not going anywhere.'], ['tock', 'The signal’s at red! Something’s on the line. It’ll be in THE SIDINGS, off the far end of the platform, on the left.', 'shock', 'point'], ['', '(It’s six minutes past, and getting later. TOCK’s delighted.)']);
+  if (!c.is('trained')) await c.say(['rivet', 'It’s only been pencilled in. Somebody’s had a go with the crayons, mind.', undefined, 'point'], ['cull', 'IT WILL HOLD. THE LINES ARE CONFIDENT.'], ['tock', 'Whoever drew it never said where it goes. It just says TO: THE BACK.'], ['pip', 'bwee...', 'worried']);
   if ((await c.pick('The 5:04 to THE BACK?', 'ALL ABOARD', 'NOT YET')) !== 0) return;
   c.set('trained'); c.noise('wind', 0.7, 0.8);
   await c.t.travel('back', 18.5, 82, 'n');

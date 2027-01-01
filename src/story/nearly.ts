@@ -81,7 +81,7 @@ const hob: Scene = async (c) => {
 const down: Scene = async (c) => {
   await c.walk('ultraguy', 24, 16.5, 3); c.face('ultraguy', 'n');
   c.look(23.8, 15, 0.82);
-  await c.say(['hob', 'Hear that? That’s her. That’s my wheel. Stand clear.', 'glad']);
+  await c.say(['hob', 'Hear that? That’s her. That’s my wheel. Stand clear.', 'glad', 'point']);
   c.face('hob', 'w');
   c.noise('quake', 0.8, 0.6); c.shake(0.6);
   await c.wait(900);
@@ -91,7 +91,7 @@ const down: Scene = async (c) => {
   c.f.thaw('hob', true); c.f.thaw('pipn', false);
   c.look(23.8, 15, 0.82);
   await c.wait(900);
-  await c.say(['hob', 'There you go. Forty years, and she’s never once stuck.', 'glad']);
+  await c.say(['hob', 'There you go. Forty years, and she’s never once stuck.', 'glad', 'laugh']);
   c.tune('tender');
   c.look(29.6, 18.8, 0.94);
   c.face('hob', 'e');
@@ -140,13 +140,14 @@ const reunion: Scene = async (c) => {
   c.add('hob2', 'hob', 32.5, 22.75, 'e'); c.f.leave('hob'); c.face('nan', 'w');
   await c.wait(1000);
   await c.say(['nan', '...and I looked up, and there you were with flour in your eyebrows, same as ever. What are you blubbing for?', 'glad'], ['hob2', 'Nothing. Where d’you want to go on Sunday?', 'sad'], ['nan', 'I thought we might just stop here.', 'glad'], ['hob2', 'That’d be grand.', 'glad']);
+  c.wide(); c.look(33.4, 22.6, 0.6); await c.hug('hob2', 'nan', 2200); c.wide(false);
   await c.wait(600);
   c.look(14.8, 23, 0.82);
-  await c.say(['mo', 'YOU MOVED!', 'cross'], ['flo', 'EVERYBODY moved! That doesn’t COUNT!', 'cross']);
+  await c.say(['mo', 'YOU MOVED!', 'cross', 'cheer'], ['flo', 'EVERYBODY moved! That doesn’t COUNT!', 'cross']);
   c.look();
   await c.wait(300);
   await c.out('n');
-  await c.say(['rivet', 'Look at that. The whole place. It’s only small, but there’s a lot going on in it.', 'glad'], ['rivet', 'HOB’ll take us down in the cart, if you ask him. Have a look round first, if you want. Nobody’s in a hurry. That’s the BEAUTY of it.', 'glad']);
+  await c.say(['rivet', 'Look at that. The whole place. It’s only small, but there’s a lot going on in it.', 'glad', 'point'], ['rivet', 'HOB’ll take us down in the cart, if you ask him. Have a look round first, if you want. Nobody’s in a hurry. That’s the BEAUTY of it.', 'glad']);
   await c.in();
   c.gone('hob2');
   c.t.go('nearly', c.at.x, c.at.z, 's'); c.f.free = false;
@@ -280,7 +281,7 @@ export const NEAR = {
   talk: {
     hob, pipn: (c: Cue) => c.say(['', 'PIP’s stopped. It’s got one claw out, where the ticket was. It looks ever so pleased with itself.']),
     nan: async (c: Cue) => (!c.is('gate') ? c.say(['', 'She’s got white hair, and four needles, and half a sock. She’s just about to look up.']) : chat('nan', [[['nan', 'He says he waited for me. I said, you great pudding, where else were you going to go?', 'glad']], [['nan', 'Is that my jumper? It’s come up nice. I do them for anybody who looks as if they’ve not got one.', 'glad']], [['nan', 'He told me about the ticket. Took him two cups of tea. He thought I’d be cross. I said, HOB, I’d have been cross if you’d SAT there.', 'glad']]])),
-    mo: async (c: Cue) => (!c.is('gate') ? c.say(['', 'MO’s stopped on one leg. He’s got a jam sandwich in his pocket. He was winning.']) : chat('mo', [[['mo', 'We did a WEEK. That’s the record. That’s the record for ANYBODY.', 'glad']], [['mo', 'I’m going to be a GATE when I grow up.', 'glad']]])),
+    mo: async (c: Cue) => (!c.is('gate') ? c.say(['', 'MO’s stopped on one leg. He’s got a jam sandwich in his pocket. He was winning.']) : chat('mo', [[['mo', 'We did a WEEK. That’s the record. That’s the record for ANYBODY.', 'glad', 'cheer']], [['mo', 'I’m going to be a GATE when I grow up.', 'glad']]])),
     flo: async (c: Cue) => (!c.is('gate') ? c.say(['', 'FLO’s stopped on one leg. She’s got a wasp on her nose. The wasp’s stopped as well. She was winning.']) : chat('flo', [[['flo', 'I could see MO the whole time and he BLINKED.', 'cross']], [['flo', 'The shiny one waited with us. By the bridge. It was really good at it. It didn’t even cry.', 'glad']]])),
     grind,
   } as Record<string, Scene>,

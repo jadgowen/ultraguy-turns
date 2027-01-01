@@ -1,8 +1,8 @@
 // Everybody who's flat: the party, and the people of Halfway. (ULTRAGUY's in ug.ts: there are a few of him.)
-import { features, lights, moodSheet, type Feeling } from './moods';
+import { features, lights, moodSheet, type Feeling, type Mood } from './moods';
 import { hero, type Kind } from './ug';
 import { R as MADE, charm, cullBody, cullPen, dashBag, pipAerials, pipBits, pipHat, rivetTool, room, tockHammer, type On } from './worn';
-import { BLUR, FIGHT, K, Pix, and, arc, box, canvas, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
+import { ACTS, BLUR, FIGHT, HANDS, K, Pix, and, arc, box, canvas, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
 
 /** Frames everybody has: s0-s3, n0-n3, e0-e3 (walking; 0's standing), and for a fight, all facing right: FIGHT, in pix.ts. */
 export type Dir = 's' | 'n' | 'e';
@@ -12,6 +12,7 @@ function person(w: number, h: number, draw: Draw, more?: { top: number; side: nu
   for (const dir of ['s', 'n', 'e'] as const) for (let step = 0; step < 4; step++) f[`${dir}${step}`] = (p) => draw(p, { dir, step });
   f.blink = (p) => draw(p, { dir: 's', step: 0, blink: true });
   for (const pose of FIGHT) f[pose] = (p) => draw(p, { dir: 'e', step: 0, pose });
+  for (const [pose, a] of Object.entries(ACTS) as [string, { dir: 's' | 'e'; mood?: Mood; open?: boolean; lean?: readonly [number, number] }][]) f[pose] = (p) => { draw(p, { dir: a.dir, step: 0, pose, feel: a.mood && { mood: a.mood, open: a.open } }); if (a.lean) p.lean(...a.lean); };
   // (A bit of room either side, for swinging things about in)
   const was = more?.side ?? 0, side = Math.max(was, 5);
   return { ...sheet(w, h, f, { top: more?.top ?? 0, side }), airy: side - was, moods: () => moodSheet(w, h, (p, feel) => draw(p, { dir: 's', step: 0, feel }), more) };
@@ -61,14 +62,14 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
     p.part(box(2, 23, 20, 33, 5), SUIT).part(box(6, 24, 16, 33, 2), BIB).part(ell(25, 27, 6, 5.5), TEAL).part(box(20, 21, 25, 32, 2), RED).px(26, 25, K, 3, 1).px(26, 29, K, 3, 1).outline();
     return;
   }
-  const y = (pose === 'idle1' || up || pose === 'win2' || pose === 'swing' ? 1 : 0) + (pose === 'wait' || pose === 'after' ? 3 : pose === 'wind' ? 2 : 0), lean = { wind: -3, swing: 3, attack: 3, after: 4, hurt: -2 }[pose ?? ''] ?? 0, x = lean, [fa, fb] = ({ wind: [-2, 1], swing: [-2, 4], attack: [-2, 4], after: [-1, 4], hurt: [1, 1] } as Record<string, number[]>)[pose ?? ''] ?? [0, 0];
+  const y = (pose === 'idle1' || up || pose === 'win2' || pose === 'swing' ? 1 : 0) + (pose === 'wait' || pose === 'after' ? 3 : pose === 'wind' ? 2 : pose === 'sit' ? 5 : 0), lean = { wind: -3, swing: 3, attack: 3, after: 4, hurt: -2 }[pose ?? ''] ?? 0, x = lean, [fa, fb] = ({ wind: [-2, 1], swing: [-2, 4], attack: [-2, 4], after: [-1, 4], hurt: [1, 1] } as Record<string, number[]>)[pose ?? ''] ?? [0, 0];
   const arm = (ax: number, ay: number, bx: number, by: number, ramp = SUIT) => p.part(cap(ax + x, ay + y, bx + x, by + y, 2.2), ramp).part(ell(bx + x, by + y, 2.4), STEEL);
   // Feet
   p.part(box(8 + fa, 29 - l, 14.5 + fa, 33 - l, 1.5), BOOT).part(box(17 + fb, 29 - r, 23.5 + fb, 33 - r, 1.5), BOOT);
   if (side) {
     // The far arm
-    if (pose === 'win' || pose === 'win2') arm(22, 18, 26, pose === 'win' ? 8 : 11, FAR); else if (pose === 'cast' || pose === 'cast2') arm(21, 19, 28, pose === 'cast' ? 15 : 12, FAR); else if (pose === 'wind') arm(21, 19, 28, 17, FAR); else if (pose === 'swing' || pose === 'attack') arm(21, 20, 20, 25, FAR); else if (pose === 'wait') arm(21, 19, 26, 16, FAR); else arm(22, 19, 24 - l, 24, FAR);
-  } else {
+    if (pose === 'win' || pose === 'win2') arm(22, 18, 26, pose === 'win' ? 8 : 11, FAR); else if (pose === 'cast' || pose === 'cast2') arm(21, 19, 28, pose === 'cast' ? 15 : 12, FAR); else if (pose === 'wind') arm(21, 19, 28, 17, FAR); else if (pose === 'swing' || pose === 'attack') arm(21, 20, 20, 25, FAR); else if (pose === 'wait') arm(21, 19, 26, 16, FAR); else if (pose === 'hug') arm(21, 19, 29, 15, FAR); else arm(22, 19, 24 - l, 24, FAR);
+  } else if (!HANDS[pose ?? '']) {
     if (on.hands && dir === 's') rivetTool(p, on.hands, 5, 25 - r, 2.6, 17 - r);
     arm(7, 19, 5, 25 - r); arm(25, 19, 27, 25 - l); }
   p.part(box(7 + x, 15 + y, 25 + x, 31, 5), SUIT);
@@ -76,6 +77,8 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
   if (dir === 's') p.part(on.extra === 'apron' ? box(9, 17 + y, 23, 32, 1.5) : box(10.5, 19 + y, 21.5, 30, 1.5), BIB).px(15, 22 + y, '#8a6a20', 2, 2).px(10, 28, '#6a3a1a', 12, 1);
   else if (side) p.part(on.extra === 'apron' ? box(14 + x, 17 + y, 26 + x, 32, 1.5) : box(16 + x, 18 + y, 25 + x, 30, 1.5), BIB).px(20 + x, 21 + y, '#8a6a20', 2, 2).px(8 + x, 28, '#6a3a1a', 17, 1);
   else p.px(9, 28, '#6a3a1a', 14, 1).px(11, 18 + y, '#d8c8a0', 1, 9).px(20, 18 + y, '#d8c8a0', 1, 9).px(11, 22 + y, '#d8c8a0', 10, 1);
+  if (HANDS[pose ?? '']) { const [u, v] = HANDS[pose!]!; arm(7, 19, 7 - u, 19 + v); arm(25, 19, 25 + u, 19 + v); }
+  if (pose === 'sit') p.part(box(7, 28, 14, 33.4, 2), BOOT).part(box(18, 28, 25, 33.4, 2), BOOT);
   if (on.body === 'boiler') { if (dir === 's') p.px(15.4, 18 + y, '#ffd24a', 1, 10).px(18, 21 + y, '#7a8ac8', 3, 1).px(11, 21 + y, '#7a8ac8', 3, 1); else if (side) p.px(23 + x, 18 + y, '#ffd24a', 1, 10).px(18 + x, 21 + y, '#7a8ac8', 3, 1); }
   if (on.body === 'belt') { const a = side ? 7 + x : 8, b = side ? 26 + x : 24; p.part(box(a, 26, b, 29, 0.6), MADE.leather).px(side ? 22 + x : 15, 26, '#ffd24a', 3, 3).part(box(a + 1, 27.4, a + 5, 31.6, 0.8), MADE.leather).part(box(b - 5.4, 27.4, b - 1.4, 31.6, 0.8), MADE.leather).px(a + 2, 25, '#d0d8e8', 1, 3).px(b - 3, 24, '#f0505a', 1, 4); }
   // Head, cap, aerial
@@ -97,8 +100,8 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
   }
   if (feel) {
     const m = feel.mood, o = feel.open;
-    if (m === 'glad') { p.px(13, 14, K).px(18, 14, K).px(13, 15, K, 6, 1); if (o) p.px(14, 15, '#8a2030', 4, 2); }
-    else if (m === 'shock') p.px(15, 15, K, 2, o ? 3 : 2);
+    if (m === 'glad') { p.px(13, 14 + y, K).px(18, 14 + y, K).px(13, 15 + y, K, 6, 1); if (o) p.px(14, 15 + y, '#8a2030', 4, 2); }
+    else if (m === 'shock') p.px(15, 15 + y, K, 2, o ? 3 : 2);
     else if (m === 'cross') { p.px(14, 15, K, 4, o ? 2 : 1).px(13, 16, K).px(18, 16, K); if (o) p.px(14, 15, '#ffffff', 4, 1); }
     else if (m === 'sad' || m === 'worried') { if (o) p.px(15, 15, K, 2, 2); else p.px(13, 16, K).px(14, 15, K, 2, 1).px(16, m === 'sad' ? 15 : 16, K, 2, 1).px(18, m === 'sad' ? 16 : 15, K); if (m === 'sad') p.px(23, 14, '#ffe08a', 1, 2, true); }
     else p.px(14, 15, K, 4, o ? 2 : 1);
@@ -114,6 +117,9 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
     else if (pose === 'cast') { tool(23, 16, 27, 8); arm(12, 19, 21, 17); }
     else if (pose === 'cast2') { tool(23, 14, 24, 5); arm(12, 19, 21, 15); }
     else if (pose === 'wait') arm(12, 20, 22, 17);
+    else if (pose === 'point') arm(12, 19, 27, 16);
+    else if (pose === 'hug') arm(12, 19, 27, 20);
+    else if (pose === 'up') arm(12, 19, 11, 25);
     else if (pose) { tool(9, 25, 4, 19); arm(11, 19, 10, 25); }
     else arm(12, 19, 11 + l - r, 25);
   }
@@ -126,14 +132,14 @@ const MINT: Ramp = ['#d8fff0', '#8af0c8', '#4ab8a0', '#2a7a70'];
 /** It'd fit in a rucksack. Smaller than ULTRAGUY, always. */
 export const pip = (on: On = {}): Sheet => ({ ...pipDrawn(on), scale: 0.7 });
 const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink, feel }) => {
-  const flap = (step % 2 || pose === 'idle1' || pose === 'cast2' ? 2 : 0) + ({ win: -3, win2: 2, wind: 3, swing: -4, attack: -2, after: 1 }[pose ?? ''] ?? 0), cy = pose === 'down' ? 19 : 11 + ({ wind: 1.5, swing: -1, after: 1, win2: -1 }[pose ?? ''] ?? 0), cx = 13 + ({ wind: -3, swing: 4, attack: 2, after: -1, hurt: -2 }[pose ?? ''] ?? 0), thin = { wind: 0.9, swing: -0.8 }[pose ?? ''] ?? 0;
-  if (pose !== 'down') p.part(poly([cx - 2.5, 19], [cx + 2.5, 19], [cx + ({ wind: 2, swing: -6, attack: -3 }[pose ?? ''] ?? 0), 24 + (step % 2)]), ['#ffffff', '#d8f8ff', '#8ae0ff', '#5ab0f0'], { glow: true, line: false }).part(box(cx - 3, 17, cx + 3, 20, 1), DTEAL);
+  const flap = (step % 2 || pose === 'idle1' || pose === 'cast2' ? 2 : 0) + ({ win: -3, win2: 2, wind: 3, swing: -4, attack: -2, after: 1, cheer: -5, gasp: -4, slump: 4, sit: 3, laugh: -3, laugh2: 2, point: -1, hug: -2 }[pose ?? ''] ?? 0), cy = pose === 'down' ? 19 : pose === 'sit' ? 17 : 11 + ({ wind: 1.5, swing: -1, after: 1, win2: -1 }[pose ?? ''] ?? 0), cx = 13 + ({ wind: -3, swing: 4, attack: 2, after: -1, hurt: -2 }[pose ?? ''] ?? 0), thin = { wind: 0.9, swing: -0.8 }[pose ?? ''] ?? 0;
+  if (pose !== 'down' && pose !== 'sit') p.part(poly([cx - 2.5, 19], [cx + 2.5, 19], [cx + ({ wind: 2, swing: -6, attack: -3 }[pose ?? ''] ?? 0), 24 + (step % 2)]), ['#ffffff', '#d8f8ff', '#8ae0ff', '#5ab0f0'], { glow: true, line: false }).part(box(cx - 3, 17, cx + 3, 20, 1), DTEAL);
   const blow = { wind: 2, swing: -3, attack: -1 }[pose ?? ''] ?? 0;
   p.line(cx - 4, cy - 8, cx - 6 + blow, cy - 10.5, '#8a8fa8').px(cx - 7 + blow, cy - 11, '#ffe14a', 2, 2, true).line(cx + 2, cy - 8, cx + 4 + blow, cy - 10, '#8a8fa8').px(cx + 4 + blow, cy - 11, '#2a7a70', 2, 2);
   const fin = (s: number) => p.part(poly([cx + s * 6, cy - 1], [cx + s * 12.5, cy - 2 + flap], [cx + s * 12.5, cy + 1 + flap], [cx + s * 6, cy + 2]), DTEAL);
   pipAerials(p, on.hands, cx, cy);
   if (on.extra === 'fin') p.part(dir === 'e' ? poly([cx - 1, cy - 6], [cx - 7, cy - 13], [cx - 9, cy - 7], [cx - 6, cy - 3]) : poly([cx - 3, cy - 6], [cx, cy - 14 + flap * 0.5], [cx + 3, cy - 6]), DTEAL);
-  if (dir === 'e') { if (pose === 'swing') p.part(ell(cx - 5, cy, 8, 5.4), BLUR, { glow: true, line: false }); p.part(ell(cx, cy, 8 - thin, 7.8 + thin), MINT); fin(-1); } else { fin(-1); fin(1); p.part(ell(cx, cy, 8, 7.8), MINT); }
+  if (dir === 'e') { if (pose === 'swing') p.part(ell(cx - 5, cy, 8, 5.4), BLUR, { glow: true, line: false }); p.part(ell(cx, cy, 8 - thin, 7.8 + thin), MINT); fin(-1); if (pose === 'point' || pose === 'hug') fin(1); } else { fin(-1); fin(1); p.part(ell(cx, cy, 8, 7.8), MINT); }
   p.px(cx - 7, cy + 1, '#2a7a70', 14, 1);
   pipHat(p, on.body, cx, cy);
   if (dir !== 'n') {
@@ -154,13 +160,14 @@ const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink,
 // CULL: a big camera with one eye, and (these days) a pencil ----------------------------------------------------------------
 const SLATE: Ramp = ['#a8b4d0', '#6a7494', '#454c68', '#2a2e46'], DSLATE: Ramp = ['#6a7494', '#454c68', '#2a2e46', '#1e2036'], PALE: Ramp = ['#ffffff', '#f0ecff', '#cfc4f4', '#9a8ad0'], YEL: Ramp = ['#fff1a0', '#ffd24a', '#f0a830', '#b87820'];
 export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose, blink, feel }) => {
-  const float = [0, 1, 2, 1][step] + (pose === 'idle1' || pose === 'cast2' ? 1 : pose === 'wind' || pose === 'after' ? 2 : pose === 'win2' ? 1 : 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -2 }[pose ?? ''] ?? 0, y = pose === 'down' ? 9 : pose === 'wait' ? 3 : float, side = dir === 'e';
+  const float = [0, 1, 2, 1][step] + (pose === 'idle1' || pose === 'cast2' ? 1 : pose === 'wind' || pose === 'after' ? 2 : pose === 'win2' ? 1 : 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -2 }[pose ?? ''] ?? 0, y = pose === 'down' ? 9 : pose === 'sit' ? 6 : pose === 'wait' ? 3 : float, side = dir === 'e';
   // A long coat of segments, that doesn't touch the ground
   for (let i = 0; i < 3; i++) p.part(poly([13 + i * 1.5 + x * 0.6, 23 + y + i * 4], [27 - i * 1.5 + x * 0.6, 23 + y + i * 4], [25 - i * 2 + x * 0.3, 29 + y + i * 4], [15 + i * 2 + x * 0.3, 29 + y + i * 4]), i % 2 ? SLATE : DSLATE);
   const arm = (ax: number, ay: number, bx: number, by: number, r: Ramp) => p.part(cap(ax + x, ay + y, bx + x, by + y, 1.5), r).part(ell(bx + x, by + y, 2), PALE);
   const pencil = (hx: number, hy: number, tx: number, ty: number) => cullPen(p, on.hands, hx + x, hy + y, tx + x, ty + y) || p.part(cap(hx + x, hy + y, tx + x, ty + y, 1.3), YEL).px(tx + x, ty + y, '#2a2040', 2, 2).px(hx + x - 1, hy + y - 1, '#ff9ab0', 2, 2);
-  if (side) { const [u, v] = ({ win: [30, 17], win2: [31, 20], cast: [29, 22], cast2: [30, 20], wind: [31, 23], swing: [24, 31], attack: [25, 30], after: [26, 30] } as Record<string, number[]>)[pose ?? ''] ?? [29, 29]; arm(24, 25, u, v, DSLATE); } else { arm(13, 25, 9, 31, SLATE); arm(27, 25, 31, 31, SLATE); if (dir === 's') pencil(30, 33, 34, 26); }
+  if (side) { const [u, v] = ({ win: [30, 17], win2: [31, 20], cast: [29, 22], cast2: [30, 20], wind: [31, 23], swing: [24, 31], attack: [25, 30], after: [26, 30], hug: [34, 24] } as Record<string, number[]>)[pose ?? ''] ?? [29, 29]; arm(24, 25, u, v, DSLATE); } else if (!HANDS[pose ?? '']) { arm(13, 25, 9, 31, SLATE); arm(27, 25, 31, 31, SLATE); if (dir === 's') pencil(30, 33, 34, 26); }
   p.part(box(15 + x, 20 + y, 25 + x, 26 + y, 2), DSLATE);
+  if (HANDS[pose ?? '']) { const [u, v] = HANDS[pose!]!, w = pose === 'gasp' || pose === 'cheer' || pose === 'lift' ? 9 : 1; arm(13, 25, 13 - u - w, 25 + v * 0.9, SLATE); arm(27, 25, 27 + u + w, 25 + v * 0.9, SLATE); }
   // The two reels, the body, and the red light
   p.part(ell(14 + x, 5.5 + y, 4.8), SLATE).part(ell(23 + x, 5 + y, 5), SLATE).px(13 + x, 5 + y, K, 2, 2).px(22 + x, 4 + y, K, 2, 2);
   const eye = (cx: number, cy: number, r: number) => {
@@ -194,6 +201,8 @@ export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose
     else if (pose === 'cast2') { pencil(27, 22, 33, 14); arm(16, 25, 27, 23, SLATE); }
     else if (pose === 'win' || pose === 'win2') { const u = pose === 'win' ? 0 : 2; pencil(10, 13 + u, 7 - u, 6 + u); arm(15, 25, 10, 15 + u, SLATE); }
     else if (pose === 'wait') arm(16, 25, 26, 24, SLATE);
+    else if (pose === 'point') { pencil(28, 24, 36, 21); arm(16, 25, 27, 24, SLATE); }
+    else if (pose === 'hug') arm(16, 25, 32, 28, SLATE);
     else { pencil(16, 32, 23, 28); arm(15, 25, 15, 31, SLATE); }
   }
   charm(p, on.extra, { pin: dir === 's' ? [12.5, 19 + y] : side ? [17 + x, 17 + y] : undefined, hip: side ? [12 + x, 30 + y] : [25, 30 + y], crown: [18.5 + x, (on.body === 'sou' ? -2 : 2) + y], feet: [[17, 34 + y], [22, 34 + y]] });
@@ -205,21 +214,23 @@ const BRASS: Ramp = ['#fff4c0', '#f0c050', '#b88028', '#70481c'], ENAMEL: Ramp =
 const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (on: On = {}): Sheet => person(26, 32, (p, { dir, step, pose, blink, feel }) => {
   const side = dir === 'e', l = step === 1 ? 1.5 : 0, r = step === 3 ? 1.5 : 0;
   if (pose === 'down') { p.part(box(3, 22, 17, 31, 4), coat).part(ell(20, 26, 5.4), ENAMEL).part(box(21, 21, 25, 31, 1), dark).px(19, 24, K, 3, 1).px(19, 28, K, 3, 1).outline(); return; }
-  const y = (pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0) + (pose === 'wait' || pose === 'after' ? 2 : pose === 'wind' ? 1 : 0), x = { wind: -3, swing: 3, attack: 2, after: 3, hurt: -2 }[pose ?? ''] ?? 0, hop = pose === 'swing' ? 2 : 0;
+  const y = (pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0) + (pose === 'wait' || pose === 'after' ? 2 : pose === 'wind' ? 1 : pose === 'sit' ? 4 : 0), x = { wind: -3, swing: 3, attack: 2, after: 3, hurt: -2 }[pose ?? ''] ?? 0, hop = pose === 'swing' ? 2 : 0;
   // It goes round on a stand, so its feet are together
   p.part(box(7 - (x < 0 ? 1 : 0), 28 - l * 0.6, 12.4, 31 - l, 1), dark).part(box(13.4 + hop, 28 - r * 0.6, 19 + hop, 31 - r - hop * 0.5, 1), dark);
   if (side) p.part(box(3 + x, 17 + y, 7 + x, 18.6 + y, 0.4), BRASS).part(not(ell(2.6 + x, 17.8 + y, 2.6, 3), ell(2.6 + x, 17.8 + y, 1.1, 1.4)), BRASS);
   const arm = (ax: number, ay: number, bx: number, by: number) => p.part(cap(ax + x, ay + y, bx + x, by + y, 1.9), coat).part(ell(bx + x, by + y, 1.9), ENAMEL);
   if (on.hands && dir === 's') tockHammer(p, on.hands, 5, 22 - r, 2.6, 13 - r);
-  if (!side) { arm(6.5, 17, 5, 22 - r); arm(19.5, 17, 21, 22 - l); }
+  if (!side && !HANDS[pose ?? '']) { arm(6.5, 17, 5, 22 - r); arm(19.5, 17, 21, 22 - l); }
   // A long coat, belling out, with buttons
   p.part(poly([7.5 + x, 14 + y], [18.5 + x, 14 + y], [21 + x * 0.4, 29], [5 + x * 0.4, 29]), coat).px(5.6, 27, '#f0c050', 15, 1);
   if (dir === 's') for (let i = 0; i < 3; i++) p.px(12.4, 17 + i * 3 + y, '#fff0b0', 2, 1);
+  if (HANDS[pose ?? '']) { const [u, v] = HANDS[pose!]!; arm(6.5, 17, 6.5 - u, 17 + v * 0.8); arm(19.5, 17, 19.5 + u, 17 + v * 0.8); }
+  if (pose === 'sit') p.part(box(6, 27, 12, 31.4, 1.4), dark).part(box(14, 27, 20, 31.4, 1.4), dark);
   if (dir === 'n') p.part(not(ell(13, 19 + y, 4, 3), box(11.6, 18 + y, 14.4, 20 + y, 0)), BRASS);
   p.part(ell(13 + x, 9.4 + y, 6, 5.8), ENAMEL);
   if (dir !== 'n') {
     const [a, b] = side ? [14.4, 17.4] : [10.4, 14.6];
-    if (feel) features(p, 10, 15, 9, 2, 13, 13, feel); else if (blink || pose === 'hurt') p.px(a + x, 10 + y, K, 2, 1).px(b + x, 10 + y, K, 2, 1); else p.px(a + x, 8.4 + y, K, 1, 3).px(b + x, 8.4 + y, K, 1, 3);
+    if (feel) features(p, 10, 15, 9 + y, 2, 13, 13 + y, feel); else if (blink || pose === 'hurt') p.px(a + x, 10 + y, K, 2, 1).px(b + x, 10 + y, K, 2, 1); else p.px(a + x, 8.4 + y, K, 1, 3).px(b + x, 8.4 + y, K, 1, 3);
     p.px(a - 1 + x, 12 + y, '#f09a90', 2, 1).px(b + 1 + x, 12 + y, '#f09a90', side ? 1 : 2, 1);
     if (!feel) p.px((a + b) / 2 + x, 13 + y, '#8a3a40', tickish ? 2 : 1, 1);
   }
@@ -237,6 +248,9 @@ const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (on: On = {}): Shee
     else if (pose === 'cast2') { mallet(17, 11, 15, 2); arm(11, 17, 17, 12); }
     else if (pose === 'win' || pose === 'win2') { const u = pose === 'win' ? 0 : 2; mallet(8, 10 + u, 6 - u, 4 + u); arm(11, 17, 8, 11 + u); }
     else if (pose === 'wait') arm(11, 17, 17, 18);
+    else if (pose === 'point') arm(11, 17, 23, 15);
+    else if (pose === 'hug') { arm(15, 17, 24, 14); arm(11, 17, 22, 19); }
+    else if (pose === 'up') arm(11, 17, 11, 22);
     else if (pose) { mallet(12, 24, 17, 27); arm(11, 17, 12, 23); }
     else arm(11, 17, 11 + l - r, 22);
   }
@@ -252,13 +266,13 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
   const side = dir === 'e', l = step === 1 ? 3 : 0, r = step === 3 ? 3 : 0;
   if (pose === 'down') { p.part(box(2, 27, 18, 34, 3), POST).part(box(1, 28, 5, 34, 1), NAVY).part(ell(22, 28, 5.6), SKIN).part(box(23, 22, 28, 32, 2), NAVY).px(21, 27, K, 3, 1).px(21, 30, K, 3, 1).outline(); return; }
   const TOP = on.body === 'windowed' ? MADE.paper : POST, SHORTS = on.body === 'shorts';
-  const y = (pose === 'idle1' || step % 2 || pose === 'win2' ? 1 : 0) + (pose === 'wait' ? 3 : pose === 'wind' || pose === 'after' ? 2 : 0), x = { wind: -3, swing: 4, attack: 3, after: 4, hurt: -3 }[pose ?? ''] ?? (side ? 1 : 0), go = pose === 'swing' || pose === 'attack' || pose === 'after';
+  const y = (pose === 'idle1' || step % 2 || pose === 'win2' ? 1 : 0) + (pose === 'wait' ? 3 : pose === 'sit' ? 6 : pose === 'wind' || pose === 'after' ? 2 : 0), x = { wind: -3, swing: 4, attack: 3, after: 4, hurt: -3 }[pose ?? ''] ?? (side ? 1 : 0), go = pose === 'swing' || pose === 'attack' || pose === 'after';
   const arm = (ax: number, ay: number, bx: number, by: number) => p.part(cap(ax + x, ay + y, bx + x, by + y, 2), TOP).part(ell(bx + x, by + y, 1.9), SKIN);
   // Bare knees, whatever the weather, and big trainers
   const leg = (cx: number, up: number, on_: number) => { p.part(box(cx - 1.4 + on_, 25, cx + 1.6 + on_, 32 - up, 0.6), SKIN).part(box(cx - 2 + on_, 31 - up, cx + (side ? 4 : 2.4) + on_, 34.6 - up, 1.2), ['#ffffff', '#f4f0ff', '#c0bcd8', '#8480a0']);
     if (on.body === 'gaiters') p.part(box(cx - 2.2 + on_, 27.4 - up, cx + 2.4 + on_, 32 - up, 0.6), MADE.black).px(cx - 1 + on_, 28 - up, '#ffffff', 1, 3); };
   if (side) { const run = go ? 4 : pose === 'wind' ? 1.5 : step === 1 ? 3 : step === 3 ? -3 : 0; leg(11, l || pose === 'swing' ? 1.5 : 0, -run); leg(15, r || pose === 'wind' ? 1.5 : 0, run); } else { leg(11, l, 0); leg(18, r, 0); }
-  if (!side) { arm(8, 17, 6.4, 23 - r); arm(22, 17, 23.6, 23 - l); }
+  if (!side && !HANDS[pose ?? '']) { arm(8, 17, 6.4, 23 - r); arm(22, 17, 23.6, 23 - l); }
   p.part(box(8.4, 22 + y * 0.5, 21.4, SHORTS ? 30 : 28, 1), SHORTS ? MADE.khaki : NAVY).part(box(8 + x, 14 + y, 22 + x, 24 + y, 3), TOP);
   if (SHORTS) p.px(14.4, 27, K, 1, 3).px(9, 29, '#fff0b8', 5, 1).px(16, 29, '#fff0b8', 5, 1);
   if (on.body === 'windowed' && dir !== 'n') p.part(box((side ? 14 : 11) + x, 17 + y, 20 + x, 22 + y, 1), MADE.glass);
@@ -266,13 +280,15 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
   if (dir === 's') p.line(10, 14 + y, 21, 23 + y, '#fff0c8').line(10, 15 + y, 20, 23 + y, '#a08048'), dashBag(p, on.hands, 18, 20 + y, 26, 28 + y, CANVAS);
   else if (dir === 'n') p.line(20, 14 + y, 9, 23 + y, '#a08048'), dashBag(p, on.hands, 5, 19 + y, 15, 28 + y, CANVAS);
   else p.line(18 + x, 14 + y, 8 + x, 21 + y, '#fff0c8'), dashBag(p, on.hands, 2 + x, 19 + y, 11 + x, 28 + y, CANVAS);
+  if (HANDS[pose ?? '']) { const [u, v] = HANDS[pose!]!; arm(8, 17, 8 - u, 17 + v * 0.9); arm(22, 17, 22 + u, 17 + v * 0.9); }
+  if (pose === 'sit') { const w: Ramp = ['#ffffff', '#f4f0ff', '#c0bcd8', '#8480a0']; for (const q of [6, 17]) p.part(box(q + 1, 26, q + 5, 31, 1), SKIN).part(box(q, 30, q + 6, 35, 1.4), w); }
   // Her head, and a ponytail that's always just behind
   if (side) p.part(cap(9 + x, 8 + y, (go ? 0 : pose === 'wind' ? 5 : 3) + x, (step % 2 ? 7 : 10) + y, 2.6, 1.2), HAIR); else if (dir === 'n') p.part(cap(15, 9 + y, 15 + (step === 1 ? 2 : step === 3 ? -2 : 0), 18 + y, 2.6, 1.3), HAIR);
   p.part(ell(15 + x, 8.6 + y, 6.4, 6), dir === 'n' ? HAIR : SKIN);
   if (dir !== 'n') {
     p.part(and(ell(15 + x, 8 + y, 6.8, 6.2), (xx, yy) => yy < 5 + y || (side && xx < 11 + x)), HAIR);
     const [a, b] = side ? [16.4, 19.4] : [12, 17];
-    if (feel) features(p, 12, 18, 8, 2, 15, 12, feel); else if (blink || pose === 'hurt') p.px(a + x, 9 + y, K, 2, 1).px(b + x, 9 + y, K, 2, 1); else p.px(a + x, 7.6 + y, K, 1.6, 3).px(b + x, 7.6 + y, K, 1.6, 3);
+    if (feel) features(p, 12, 18, 8 + y, 2, 15, 12 + y, feel); else if (blink || pose === 'hurt') p.px(a + x, 9 + y, K, 2, 1).px(b + x, 9 + y, K, 2, 1); else p.px(a + x, 7.6 + y, K, 1.6, 3).px(b + x, 7.6 + y, K, 1.6, 3);
     p.px(a - 1 + x, 11 + y, '#f08a78', 2, 1).px(b + 1 + x, 11 + y, '#f08a78', 1, 1); if (!feel) p.px((a + b) / 2 + x, 12 + y, '#8a3a40', 2, 1);
   }
   // A cap, with a badge on. The peak goes first
@@ -288,6 +304,9 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
     else if (pose === 'cast2') { letter(20, 10); arm(13, 17, 19, 12); }
     else if (pose === 'win' || pose === 'win2') { const u = pose === 'win' ? 0 : 2; letter(18 + u, 1 + u); arm(13, 17, 18 + u, 5 + u); }
     else if (pose === 'wait') arm(13, 17, 19, 15);
+    else if (pose === 'point') arm(13, 17, 26, 14);
+    else if (pose === 'hug') { arm(17, 17, 27, 13); arm(13, 17, 25, 19); }
+    else if (pose === 'up') arm(13, 17, 13, 23);
     else if (pose) { letter(18, 22); arm(13, 17, 17, 22); }
     else arm(13, 17, 13 + (l - r) * 1.4, 22);
   }
@@ -299,18 +318,18 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
 const LIME: Ramp = ['#eaffb0', '#9ad84a', '#5ca038', '#2f6034'], CHROME: Ramp = ['#ffffff', '#c8d0e4', '#8a94b0', '#525a78'], FACE: Ramp = ['#2a3a40', '#1c2a30', '#142024', '#142024'];
 export const stile = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pose, blink, feel }) => {
   const ARMS = on.hands === 'goldarms' ? BRASS : on.hands === 'newarms' ? MADE.glass : CHROME, KNOB: Ramp = on.hands === 'goldarms' ? MADE.white : on.hands === 'newarms' ? MADE.blue : ['#ffd0c0', '#f0705a', '#c04038', '#7a2028'], thick = on.hands ? 1.9 : 1.5;
-  const side = dir === 'e', down = pose === 'down', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = down ? 7 : (pose === 'idle1' || step % 2 || pose === 'cast2' ? 1 : 0) + ({ wait: 3, win: -2, wind: 2, after: 1 }[pose ?? ''] ?? 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -3 }[pose ?? ''] ?? 0;
+  const side = dir === 'e', down = pose === 'down', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = down ? 7 : (pose === 'idle1' || step % 2 || pose === 'cast2' ? 1 : 0) + ({ wait: 3, win: -2, wind: 2, after: 1, sit: 6, cheer: -1 }[pose ?? ''] ?? 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -3 }[pose ?? ''] ?? 0;
   // Four bolts' worth of feet. It's still getting used to them
   for (const [fx, up] of side ? [[11 - l, l], [19 + r - l, r]] : [[11, l], [21, r]]) p.part(box(fx - 3, 29 - up, fx + 3, 33 - up, 1.2), CHROME);
   // The arms go round. There's always one of them pointing at you
-  const turn = step * 0.52 + ({ wind: -0.6, swing: 0.3, attack: 0.9, after: 1.5, cast: 1.6, cast2: 2.2, win: 2.4, win2: 2.9, idle1: 0.12 }[pose ?? ''] ?? 0), hx = side ? 24 + x : 27, hy = 20 + y, arm = (a: number) => p.part(cap(hx, hy, hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, thick), ARMS).part(ell(hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, thick + 0.5), KNOB);
+  const turn = step * 0.52 + ({ wind: -0.6, swing: 0.3, attack: 0.9, after: 1.5, cast: 1.6, cast2: 2.2, win: 2.4, win2: 2.9, idle1: 0.12, cheer: 1.6, laugh: 0.4, laugh2: 0.8, gasp: 2.6, slump: 0.5, point: 1.05 }[pose ?? ''] ?? 0), hx = side ? 24 + x : 27, hy = 20 + y, arm = (a: number) => p.part(cap(hx, hy, hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, thick), ARMS).part(ell(hx + Math.cos(a) * (side ? 7.5 : 4.5), hy + Math.sin(a) * 9, thick + 0.5), KNOB);
   if (dir === 'n') for (let i = 0; i < 3; i++) arm(turn + i * 2.094);
   p.part(box(6 + x, 11 + y, 24 + x, 30 + (down ? 2 : y * 0.4), 3), LIME).part(box(4.6 + x, 9 + y, 25.4 + x, 13 + y, 2), CHROME);
   if (dir !== 'n') {
     const fx = side ? 17 + x : 15;
     p.part(box(fx - 7, 14.6 + y, fx + 6, 23.4 + y, 2), FACE);
     const g = '#c8ff8a', shut = blink || pose === 'hurt' || down;
-    if (feel) lights(p, fx - 4, fx + 2, 16, fx, 21, feel, feel.mood === 'cross' ? '#ffb070' : g); else for (const e of [fx - 3.4, fx + 1.8]) if (shut) p.px(e, 19 + y, g, 2, 1, true); else p.px(e, 17 + y, g, 2, 3, true);
+    if (feel) lights(p, fx - 4, fx + 2, 16 + y, fx, 21 + y, feel, feel.mood === 'cross' ? '#ffb070' : g); else for (const e of [fx - 3.4, fx + 1.8]) if (shut) p.px(e, 19 + y, g, 2, 1, true); else p.px(e, 17 + y, g, 2, 3, true);
     if (!shut && !feel) p.px(fx - 2, 21.4 + y, g, 3, 1, true);
     p.px(9 + x, 26 + y * 0.6, '#eaffb0', 9, 1);
     // It's wearing the mat
@@ -330,13 +349,18 @@ const ramp = (hex: string): Ramp => {
   return [mix([255, 250, 225], 0.5), mix([255, 240, 200], 0.24), hex, mix([30, 16, 60], 0.42)];
 };
 interface Look { skin: string; coat: string; legs: string; hair?: string; hat?: { kind: 'flat' | 'top' | 'rain' | 'hard' | 'beret' | 'goggles' | 'bun' | 'hood'; colour: string }; beard?: string; apron?: string; glasses?: boolean }
-const folk = (k: Look) => (): Sheet => person(20, 30, (p, { dir, step, blink, feel }) => {
-  const l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = step % 2 ? 0 : 1, side = dir === 'e', skin = ramp(k.skin), coat = ramp(k.coat);
+const folk = (k: Look) => (): Sheet => person(20, 30, (p, { dir, step, pose, blink, feel }) => {
+  const l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = pose === 'sit' ? 6 : step % 2 ? 0 : 1, side = dir === 'e', skin = ramp(k.skin), coat = ramp(k.coat);
   p.part(box(5.5, 22 - l * 0.5, 9.5, 29 - l, 1), ramp(k.legs)).part(box(10.5, 22 - r * 0.5, 14.5, 29 - r, 1), ramp(k.legs));
-  if (!side) for (const [ax, d] of [[4.5, r], [15.5, l]]) p.part(cap(ax, 16 + y, ax, 21 + y - d, 1.8), coat).px(ax - 1, 22 + y - d, k.skin, 2, 2);
+  const act = HANDS[pose ?? ''], arm = (ax: number, bx: number, by: number) => p.part(cap(ax, 16 + y, bx, by + y, 1.8), coat).px(bx - 1, by + y + (by < 16 ? -2 : 1), k.skin, 2, 2);
+  if (!side && !act) for (const [ax, d] of [[4.5, r], [15.5, l]]) p.part(cap(ax, 16 + y, ax, 21 + y - d, 1.8), coat).px(ax - 1, 22 + y - d, k.skin, 2, 2);
   p.part(box(4.5, 13 + y, 15.5, 25, 2.5), coat);
   if (k.apron && dir !== 'n') p.part(box(side ? 9 : 6.5, 16 + y, side ? 15.5 : 13.5, 25, 1), ramp(k.apron));
-  if (side) p.part(cap(10, 16 + y, 10 + l - r, 21 + y, 1.9), coat).px(9 + l - r, 22 + y, k.skin, 2, 2);
+  if (act) { arm(4.5, 4.5 - act[0], 16 + act[1] * 0.8); arm(15.5, 15.5 + act[0], 16 + act[1] * 0.8); }
+  if (pose === 'sit') p.part(box(4.5, 24, 9.5, 29, 1.4), ramp(k.legs)).part(box(10.5, 24, 15.5, 29, 1.4), ramp(k.legs)).px(5, 28, K, 4, 1).px(11, 28, K, 4, 1);
+  if (pose === 'point') p.part(cap(10, 16 + y, 19, 14 + y, 1.9), coat).px(20, 13 + y, k.skin, 2, 2);
+  else if (pose === 'hug') p.part(cap(12, 15 + y, 19, 13 + y, 1.8), coat).px(20, 12 + y, k.skin, 2, 2).part(cap(10, 17 + y, 18, 18 + y, 1.9), coat).px(19, 17 + y, k.skin, 2, 2);
+  else if (side) p.part(cap(10, 16 + y, 10 + l - r, 21 + y, 1.9), coat).px(9 + l - r, 22 + y, k.skin, 2, 2);
   p.part(ell(10, 8.5 + y, 6, 6), skin);
   if (k.hair) p.part(dir === 'n' ? ell(10, 8 + y, 6.4, 6.2) : and(ell(10, 8 + y, 6.4, 6.4), (x, yy) => yy < 6 + y || (side && x < 7.5)), ramp(k.hair));
   if (dir !== 'n') {

@@ -26,7 +26,7 @@ export const rolled: Scene = async (c) => {
   // Everybody's still at it
   await c.say(['', 'It goes on for ages. Nobody’s in a hurry. There’s nobody to be in a hurry FOR.'], ['agnes', 'You’ll have a bit of this bacon roll. Go on. I’ve been looking forward to not finishing it.', 'glad']);
   await Promise.all([c.walk('p2', 11, 14, 1.4), c.walk('p3', 12, 13.4, 1.4)]);
-  await c.say(['dash', 'I’ve sat DOWN— look— I’m sat down— nobody’s waiting for ANYTHING—', 'glad'], ['stile', 'I’ve been through that door FOUR TIMES! Nobody even wanted me to!', 'glad']);
+  await c.say(['dash', 'I’ve sat DOWN— look— I’m sat down— nobody’s waiting for ANYTHING—', 'glad', 'sit'], ['stile', 'I’ve been through that door FOUR TIMES! Nobody even wanted me to!', 'glad', 'cheer']);
   await c.emote('ultraguy', '♪', 1100);
   c.look(15.8, 7.6, 0.85);
   await c.say(['board', 'FORTY THOUSAND, ONE HUNDRED AND FIFTEEN! ANYTHING YOU LIKE!'], ['board', 'FORTY THOUSAND, ONE HUNDRED AND SIXTEEN! HOW LOVELY!'], ['board', 'FORTY THOUSAND, ONE HUNDRED AND']);
@@ -53,8 +53,9 @@ export const rolled: Scene = async (c) => {
   c.look(17, 8.6, 0.86);
   await c.say(['', 'It’s gone quiet. It isn’t a bad sort of quiet. It’s the sort you get at the bottom of a page.']);
   await c.serving('.', 2600);
-  await c.say(['guy', 'Oh, no.', 'worried'], ['guy', 'Oh, I AM sorry. I’d forgotten. I ordered it ages ago. It was only second class.', 'worried'], ['dash', 'You ordered WHAT—', 'shock'], ['guy', 'Well, it’s for when everybody’s been. So it’s finished off properly.', 'worried']);
+  await c.say(['guy', 'Oh, no.', 'worried'], ['guy', 'Oh, I AM sorry. I’d forgotten. I ordered it ages ago. It was only second class.', 'worried'], ['dash', 'You ordered WHAT—', 'shock', 'gasp'], ['guy', 'Well, it’s for when everybody’s been. So it’s finished off properly.', 'worried']);
   // It's not very big, to start with
+  c.all(null, 'dash', 'stile');
   for (const id of [...US, 'g9', 'n9', 'ultraguy', 'pip']) c.face(id, 'e');
   c.add('fs', 'fullstop', 27, 8, 's'); c.f.who('fs')?.size(0.1);
   c.noise('move', 0.5);
@@ -67,19 +68,19 @@ export const rolled: Scene = async (c) => {
   void c.f.world.roll_(21.8, 7.4, 6, 1700);
   for (const id of ['p1', 'des9']) { await c.walk(id, 21.6, 7.6, 7); c.gone(id); c.noise('whoosh', 0.6); }
   c.f.who('fs')?.size(0.4);
-  await c.say(['rivet', 'It’s had MRS FENN. It’s rolled right UP her.', 'shock'], ['fullstop', 'THAT’S THAT, THEN.']);
+  await c.say(['rivet', 'It’s had MRS FENN. It’s rolled right UP her.', 'shock', 'point'], ['fullstop', 'THAT’S THAT, THEN.']);
   c.look(17, 11, 0.7); c.shake(0.9); c.noise('quake', 0.6);
   void c.f.world.roll_(21.8, 7.4, 13, 2300);
   await Promise.all(['p4', 'p5', 'p6'].map(async (id, i) => { await c.wait(i * 160); await c.walk(id, 21.6, 7.8, 9); c.gone(id); }));
   c.f.who('fs')?.size(0.58); c.noise('whoosh', 0.45);
-  await c.say(['dash', 'The CHAIRS— it’s got the ROPES— it’s taking the whole HALL—', 'shock'], ['fullstop', 'IT’S A NICE PLACE TO STOP. THERE’S NOT MANY GET ONE AS NICE AS THIS.']);
+  await c.say(['dash', 'The CHAIRS— it’s got the ROPES— it’s taking the whole HALL—', 'shock', 'point'], ['fullstop', 'IT’S A NICE PLACE TO STOP. THERE’S NOT MANY GET ONE AS NICE AS THIS.']);
   c.shake(1.3); c.noise('quake', 0.45);
   void c.f.world.roll_(21.8, 7.4, 60, 2000);
   await Promise.all(['p2', 'p3', 'p7', 'p8', 'tup', 'board'].map(async (id, i) => { await c.wait(i * 110); await c.walk(id, 21.6, 7.8, 12); c.gone(id); }));
   c.f.who('fs')?.size(0.76); c.shake(1.5); c.noise('explode', 0.5);
   await c.say(['', 'It’s right, is the trouble. It’s a lovely place to stop.']);
   await c.emote('ultraguy', '...', 1700);
-  await c.say(['', 'ULTRAGUY has a look at PIP. He looks at the gap next to NEXT, about as wide as somebody in capitals.'], ['', 'He shakes his head.'], ['rivet', 'He says not yet.']);
+  await c.say(['', 'ULTRAGUY has a look at PIP. He looks at the gap next to NEXT, about as wide as somebody in capitals.'], ['', 'He shakes his head.'], ['rivet', 'He says not yet.', undefined, 'point']);
   await c.wait(400);
   await c.say(['fullstop', 'I DON’T GO ROUND THINGS. I’M A FULL STOP.']);
   c.t.flash(); c.noise('explode', 0.4); c.shake(2);
@@ -102,7 +103,7 @@ export const rolled: Scene = async (c) => {
   for (const [x, z] of [[20, 24], [19, 40], [19, 54], [20, 70], [18, 84]] as const) { c.look(x, z, 1.1); await c.wait(1150); }
   c.look(18.4, 100.6, 0.9);
   await c.wait(1300);
-  await c.say(['dash', 'That’s HALFWAY— that’s the harbour— that’s MY TRAIN— it’s all just been SCREWED UP—', 'shock'], ['rivet', 'It’s not lost, love. It’s only been put in a heap. I’ve had sheds like this.']);
+  await c.say(['dash', 'That’s HALFWAY— that’s the harbour— that’s MY TRAIN— it’s all just been SCREWED UP—', 'shock', 'point'], ['rivet', 'It’s not lost, love. It’s only been put in a heap. I’ve had sheds like this.']);
   await c.say(['guy', 'I only wanted it to be neat.', 'sad'], ['next', 'it’s all right. i can do it again. i’ve got the pencil. i only need about as long as it takes to walk up there.', 'glad'], ['next', 'and somewhere to lean.']);
   await c.wait(500);
   await c.say(['guy', 'I’ll hold the paper for you. ...You go on. We’ll catch you up.', 'glad'], ['stile', 'After YOU, ULTRAGUY!', 'glad']);
@@ -116,7 +117,7 @@ export const rolled: Scene = async (c) => {
 const word = (flag: string, near: number, run: (c: Cue) => Promise<void>): Scene => async (c) => { c.set(flag); c.look(c.at.x, c.at.z - 3, near); await c.out('n'); await run(c); await c.in(); c.look(); };
 const one = word('lp1', 0.95, async (c) => {
   c.shake(0.5); c.noise('crumble', 0.5);
-  await c.say(['fullstop', 'THERE’S NO NEED TO COME UP. I’LL BE DOWN.'], ['rivet', 'That’s NEARLY’s lamp. That’s my lamp. I put that bulb in.', 'sad'], ['', 'She gives it a wipe with her sleeve. It comes up lovely.']);
+  await c.say(['fullstop', 'THERE’S NO NEED TO COME UP. I’LL BE DOWN.'], ['rivet', 'That’s NEARLY’s lamp. That’s my lamp. I put that bulb in.', 'sad', 'point'], ['', 'She gives it a wipe with her sleeve. It comes up lovely.']);
 });
 const two = word('lp2', 0.95, async (c) => {
   await c.say(['fullstop', 'YOU’VE DONE VERY WELL. YOU DON’T HAVE TO KEEP DOING IT.'], ['dash', 'That’s what it— that’s ALL I ever wanted somebody to say to me—', 'sad'], ['dash', '...I don’t like it as much as I thought.', 'worried']);
@@ -126,7 +127,7 @@ const three = word('lp3', 0.95, async (c) => {
   await c.say(['fullstop', 'WHAT HAPPENS NEXT, THEN? IF YOU’RE SO CLEVER.'], ['', 'ULTRAGUY thinks about it. He hasn’t the faintest idea.'], ['', 'He’s got a big grin on.']);
 });
 const four = word('lp4', 0.95, async (c) => {
-  await c.say(['', 'You can see all of it from up here. The mill, and the boat, and the train, and the ropes with nobody in. It didn’t look like much, a bit at a time.'], ['pip', 'bwee.', 'sad'], ['rivet', 'It is. It’s a long way for somebody with legs that size. You’ve done ever so well.', 'glad'], ['stile', 'We went through ALL of that! We went THROUGH it!', 'glad']);
+  await c.say(['', 'You can see all of it from up here. The mill, and the boat, and the train, and the ropes with nobody in. It didn’t look like much, a bit at a time.'], ['pip', 'bwee.', 'sad'], ['rivet', 'It is. It’s a long way for somebody with legs that size. You’ve done ever so well.', 'glad'], ['stile', 'We went through ALL of that! We went THROUGH it!', 'glad', 'cheer']);
 });
 
 /** What they'll have on, when they get here. */
@@ -156,7 +157,7 @@ const top: Scene = async (c) => {
   c.t.save();
   await c.fight(['fullstop'], 'lastpage', { boss: true, tune: 'finalboss', rescue: ['cull', 'tock'], lines: { join: [
     ['next', 'i’ve DONE him! i did him from memory! i’ve DONE him!', 'glad'], ['cull', 'I AM LOPSIDED.'], ['next', 'i couldn’t remember if you had two buttons or three.', 'worried'], ['cull', '...IT CAN STAY.', 'glad'],
-    ['tock', 'Sorry. Sorry, I’m... it all started again, and I ran, and I... is it over? Have I missed it?', 'worried'], ['tock', 'Oh. Oh, it’s NOT over. I’m EARLY!', 'glad'],
+    ['tock', 'Sorry. Sorry, I’m... it all started again, and I ran, and I... is it over? Have I missed it?', 'worried'], ['tock', 'Oh. Oh, it’s NOT over. I’m EARLY!', 'glad', 'cheer'],
   ], sealed: [
     ['fullstop', 'THERE. ALL FINISHED. THAT’S HOW YOU WANT TO LEAVE A PERSON.'], ['next', 'they weren’t FINISHED! they were in the MIDDLE of something!', 'cross'],
     ['fullstop', 'I’LL DO THE REST OF YOU. I CAN’T SEEM TO GET THE ORANGE ONE. HE NEVER HAD A TURN TO COME TO THE END OF.'],
@@ -185,7 +186,7 @@ const turned: Scene = async (c) => {
   await c.t.light(700);
   if (!c.is('endmet')) {
     c.set('endmet');
-    await c.say(['', 'It’s stopped.'], ['stile', 'We did it! We stopped the FULL STOP!', 'glad']);
+    await c.say(['', 'It’s stopped.'], ['stile', 'We did it! We stopped the FULL STOP!', 'glad', 'cheer']);
     await c.wait(900);
     await c.emote('tock', '...', 1200);
     await c.say(['tock', 'Only... that’s what it’s FOR, isn’t it. Stopping.', 'worried'], ['tock', 'So if it’s been stopped...', 'worried']);
@@ -201,7 +202,7 @@ const turned: Scene = async (c) => {
     await c.wait(1500);
     await c.say(['ending', 'IT’S VERY LATE.'], ['ending', 'EVERYBODY WANTS TO GO HOME. WHY WON’T YOU BE FINISHED?']);
     await c.wait(700);
-    await c.say(['next', 'ultraguy! i’ve been doing them! i’ve been doing EVERYBODY! i got them all off the way up!', 'glad'], ['guy', 'I held the paper.', 'glad'], ['next', 'they all said the same thing. every single one.', 'glad']);
+    await c.say(['next', 'ultraguy! i’ve been doing them! i’ve been doing EVERYBODY! i got them all off the way up!', 'glad'], ['guy', 'I held the paper.', 'glad', 'point'], ['next', 'they all said the same thing. every single one.', 'glad']);
     await c.wait(600);
     await c.say(['', '(They said: IS IT MY GO?)']);
     await c.emote('ultraguy', '!', 1100);
@@ -225,7 +226,7 @@ export const comma: Scene = async (c) => {
   await c.wait(1300);
   await c.say(['', 'Nobody’s got an answer to that. They’ve all been where it is.']);
   await c.emote('g9', '...', 1600);
-  await c.say(['guy', 'Can I have a go?', 'worried'], ['cull', 'HE WANTS THE PENCIL.'], ['next', 'it’s yours. you said i could only hold it.'], ['cull', 'YOU HELD IT VERY WELL.', 'glad'], ['cull', 'GIVE IT TO HIM.', 'glad']);
+  await c.say(['guy', 'Can I have a go?', 'worried'], ['cull', 'HE WANTS THE PENCIL.'], ['next', 'it’s yours. you said i could only hold it.'], ['cull', 'YOU HELD IT VERY WELL.', 'glad'], ['cull', 'GIVE IT TO HIM.', 'glad', 'point']);
   await c.wait(500);
   await c.say(['guy', 'I’ve only ever BEEN drawn. I’ve never been at this end of it.', 'worried']);
   await c.walk('g9', 16.2, 5.6, 1.6);
@@ -240,6 +241,7 @@ export const comma: Scene = async (c) => {
   await c.wait(700);
   await c.say(['next', 'it’s a COMMA! he’s made it a COMMA!', 'glad'], ['comma', 'And? And THEN what?'], ['guy', 'I don’t know. ...Isn’t it good?', 'glad']);
   // And it all starts up again, from the top down
+  c.wide(); c.all('cheer', 'ultraguy', 'pip', 'rivet', 'dash', 'stile', 'cull', 'tock', 'g9', 'n9'); for (const id of ['rivet', 'dash', 'stile', 'tock', 'n9']) void c.hop(id, 3, 0.45); await c.wait(1300);
   c.f.wake(); c.noise('checkpoint'); c.shake(0.5); c.tune('ending');
   for (const [x, z] of [[17, 24], [18, 38], [18, 53], [19, 68], [18, 82]] as const) { c.look(x, z, 1.05); c.noise('bell', 1 + (100 - z) / 90, 0.7); await c.wait(1050); }
   await c.say(['', 'All the way down, they’re getting up. Somebody finishes a sentence. Somebody else starts one.'], ['hob', '...only a BUN, Nan, I said, it’s not the END OF THE WORLD.']);

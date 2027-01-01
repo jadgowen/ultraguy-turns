@@ -1,5 +1,6 @@
 // The lie of the land. A map's painted a brushful at a time (blobs, roads, water, stairs) on squares with a height each.
 // Pure: src/render/world.ts builds what's here.
+import type { Act } from '../art/pix';
 import { FEWER, PLAIN } from './scarce';
 import { noise, seeded } from '../art/pix';
 import type { FolkId } from '../art/cast';
@@ -25,7 +26,7 @@ export const middle = (t: Thing): [number, number] => [t.x + span(t) / 2, t.z + 
 export interface Thing { /** A `block` that goes on going till something stops it, or it drops in a hole. (Only on tiles) */ rolls?: 'marble' | 'egg'; kind: 'lamp' | 'barrel' | 'crate' | 'sign' | 'chest' | 'fire' | 'shroom' | 'pillar' | 'arch' | 'hauler' | 'stall' | 'well' | 'phone' | 'bench' | 'post' | 'boat' | 'clock' | 'train' | 'rail' | 'pencil' | 'papers' | 'ghost' | Indoors | 'door' | 'gate' | 'ropes' | 'drawbridge' | 'deck' | 'windlass' | 'wheel' | 'horn' | 'marrow' | 'canes' | 'scarecrow' | 'honesty' | 'switch' | 'bars' | 'plate' | 'block' | 'postbox' | 'rack' | 'roller' | 'drawer' | 'brollies' | 'stile' | 'statue' | 'booth' | 'takeone' | 'nought' | 'cross' | 'oxo' | 'cup' | 'sun' | 'cog' | 'pane' | 'pendulum' | 'chain' | 'dial' | 'townclock'; /** A `block` that's one of those. (Or an `oxo`: it's drawn on the ground, there) */ mark?: 'nought' | 'cross'; /** Who a `statue` is. (Or a `block`, if it's somebody) */ whose?: FolkId | 'pip'; /** `stile`: the only way through it. With a `turns`, it's the other way round while that's on. */ way?: 'n' | 's' | 'e' | 'w'; turns?: string; /** Whatever has one. */ colour?: string; /** `bars`: in the way until this. */ until?: string; x: number; z: number; id?: string; h?: number; when?(f: Record<string, boolean>): boolean }
 export type Flags = Record<string, boolean>;
 /** `when`: whether they're here yet, or still. `awake`: goes on moving when the place has stopped. */
-export interface Npc { who: FolkId | 'cull' | 'tock' | 'stile' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | `guy_${'red' | 'blue' | 'green' | 'yellow'}` | 'board5' | 'board0' | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
+export interface Npc { who: FolkId | 'cull' | 'tock' | 'stile' | 'tick' | 'pip' | 'rivet' | `next_${'orange' | 'blue' | 'green' | 'pink'}` | `guy_${'red' | 'blue' | 'green' | 'yellow'}` | 'board5' | 'board0' | FoeId; x: number; z: number; face?: 's' | 'n' | 'e' | 'w'; id: string; wander?: boolean; /** Sat down, say. They stay like that, even to talk to. */ act?: Act; /** Not very big. */ size?: number; /** Behind a counter: this much further off. */ over?: number; when?(f: Flags): boolean; awake?: boolean | ((f: Flags) => boolean); up?: number }
 export type Mood = 'dusk' | 'wood' | 'ruin' | 'sea' | 'storm' | 'snow' | 'works' | 'blank' | 'desk' | 'home' | 'paper' | 'end';
 export interface Exit { /** Not till then. */ when?(f: Flags): boolean; /** Only if you're going this way: doors, so you don't fall in walking past. */ need?: 'n'; x0: number; z0: number; x1: number; z1: number; to: string; x: number; z: number; face: 's' | 'n' }
 export interface GameMap {
@@ -216,7 +217,7 @@ const ROOMS: Record<string, () => Room> = {
     things: [
       { kind: 'hearth', x: 12, z: 6, id: 'wa_fire' }, { kind: 'bench', x: 8, z: 9, id: 'wa_bench' }, { kind: 'bench', x: 16, z: 9 }, { kind: 'bench', x: 8, z: 11 }, { kind: 'cupboard', x: 18, z: 6, id: 'wa_cupboard' }, { kind: 'clockcase', x: 9, z: 6, id: 'wa_clock' }, { kind: 'sack', x: 19, z: 12, id: 'wa_post' }, { kind: 'plant', x: 6, z: 6, id: 'wa_plant' },
     ],
-    npcs: [{ who: 'edie', x: 15.2, z: 8, id: 'edie', face: 's' }, { who: 'grandson', x: 12.6, z: 9.4, id: 'grandhome', face: 'e', when: (f) => !!f.finished && !!f.caked }, { who: 'commuter', x: 17, z: 11, id: 'stood3', face: 'w' }] }),
+    npcs: [{ who: 'edie', x: 15.2, z: 8, id: 'edie', face: 's', act: 'sit' }, { who: 'grandson', x: 12.6, z: 9.4, id: 'grandhome', face: 'e', when: (f) => !!f.finished && !!f.caked }, { who: 'commuter', x: 17, z: 11, id: 'stood3', face: 'w' }] }),
   // One room, and a chalk line down the middle of it. Neither of them's ever seen the other half
   theirs: () => ({ w: 16, d: 10, paper: '#8a6a5a', windows: [], rug: [11, 9, 5, 5], out: ['works', 14.5, 38.4], ch: 3, still: THREE_, music: 'works',
     things: [
@@ -335,7 +336,7 @@ function wood(): GameMap {
       { kind: 'post', x: 9, z: 55, id: 'chalk1' }, { kind: 'post', x: 23, z: 38, id: 'chalk2' }, { kind: 'post', x: 15, z: 17, id: 'chalk3' }, { kind: 'sign', x: 19, z: 3, id: 'sign_nearly' },
     ],
     npcs: [
-      { who: 'reed', x: 26.2, z: 25.2, id: 'reed', face: 'w', awake: true },
+      { who: 'reed', x: 26.2, z: 25.2, id: 'reed', face: 'w', act: 'sit', awake: true },
       // Three of them, one behind the other, with their hands out
       { who: 'agnes', x: 19.6, z: 47.4, id: 'agnes', face: 'e', when: inLine }, { who: 'pike', x: 18.3, z: 47.6, id: 'pike', face: 'e', when: inLine }, { who: 'twin', x: 17, z: 47.8, id: 'june', face: 'e', when: inLine },
       { who: 'tout', x: 21.6, z: 47.2, id: 'touter', when: (f) => !f.queue, awake: true },
@@ -367,8 +368,8 @@ function nearly(): GameMap {
       { kind: 'sack', x: 15, z: 17, id: 'y_sack' }, { kind: 'barrel', x: 7, z: 17, id: 'y_barrel' }, { kind: 'pot', x: 33, z: 19, id: 'y_pot' }, { kind: 'bench', x: 32, z: 21 }, { kind: 'chest', x: 35, z: 20, id: 'c_nearly' }, { kind: 'crate', x: 27, z: 19 }, { kind: 'fire', x: 26, z: 27, id: 'fire' }, { kind: 'bench', x: 28, z: 28 },
     ],
     npcs: [
-      { who: 'hob', x: 25, z: 15.2, id: 'hob', face: 'w', awake: (f) => !!f.lent && !f.bridge2, when: (f) => !f.gate }, { who: 'hob', x: 32.5, z: 22.75, id: 'hob', face: 'e', when: (f) => !!f.gate }, { who: 'nan', x: 33.5, z: 22.75, id: 'nan', face: 's' },
-      { who: 'pip', x: 26, z: 15.8, id: 'pipn', face: 'w', up: 0.9, when: (f) => !!f.lent && !f.bridge2 }, { who: 'rivet', x: 15.4, z: 18.3, id: 'rivet6', face: 'n', awake: true, when: (f) => !!f.rivetstays && !f.rivetback },
+      { who: 'hob', x: 25, z: 15.2, id: 'hob', face: 'w', awake: (f) => !!f.lent && !f.bridge2, when: (f) => !f.gate }, { who: 'hob', x: 32.5, z: 22.75, id: 'hob', face: 'e', when: (f) => !!f.gate }, { who: 'nan', x: 33.5, z: 22.75, id: 'nan', face: 's', act: 'sit' },
+      { who: 'pip', x: 26, z: 15.8, id: 'pipn', face: 'w', up: 0.9, when: (f) => !!f.lent && !f.bridge2 }, { who: 'rivet', x: 15.4, z: 18.3, id: 'rivet6', face: 'n', act: 'lift', awake: true, when: (f) => !!f.rivetstays && !f.rivetback },
       { who: 'mo', x: 13.6, z: 23.6, id: 'mo', face: 'e', size: 0.74 }, { who: 'flo', x: 15.8, z: 22.8, id: 'flo', face: 'w', size: 0.7 },
     ],
     exits: [{ x0: 15, z0: 35.6, x1: 25, z1: 37, to: 'wood', x: 17, z: 2.4, face: 's' }, { x0: 16, z0: 0, x1: 26, z1: 1.2, to: 'deep', x: 16, z: 57.4, face: 'n' }],

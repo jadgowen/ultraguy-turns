@@ -15,7 +15,7 @@ const overflowIn: Scene = async (c) => {
   await c.walk('ultraguy', 8, 20.6, 3);
   await c.out('n');
   c.add('n8', nextIs(c), 5.3, 21.7, 'n');
-  await c.say(['', 'It’s a street. There’s a bakery. There’s a street lamp somebody’s hung a basket on. And there’s a rope all the way down the middle of it.'], ['dash', 'A hundred and forty floors— I could have RUN it— what is this—', 'shock']);
+  await c.say(['', 'It’s a street. There’s a bakery. There’s a street lamp somebody’s hung a basket on. And there’s a rope all the way down the middle of it.'], ['dash', 'A hundred and forty floors— I could have RUN it— what is this—', 'shock', 'up']);
   c.add('tup', 'tuppence', 19, 21.6, 'w');
   await c.walk('tup', 11, 20.8, 4.4);
   await c.say(
@@ -25,10 +25,10 @@ const overflowIn: Scene = async (c) => {
   await c.wait(500);
   await c.say(
     ['tuppence', 'I’m TUPPENCE. I was born in it. I’ve never been anywhere that ISN’T it. What’s it like, not being in a queue? Is it draughty?', 'glad'],
-    ['pip', 'bwee!', 'glad'], ['tuppence', 'I KNEW it’d be draughty.', 'glad'],
+    ['pip', 'bwee!', 'glad'], ['tuppence', 'I KNEW it’d be draughty.', 'glad', 'cheer'],
   );
   await c.say(
-    ['tuppence', 'If you want the HALL, it’s stuck. The doors stick, if nobody’s done ROLL CALL. You ring all the bells, in the order we’re stood. In the order we WERE stood. People have gone a bit… sideways.', 'worried'],
+    ['tuppence', 'If you want the HALL, it’s stuck. The doors stick, if nobody’s done ROLL CALL. You ring all the bells, in the order we’re stood. In the order we WERE stood. People have gone a bit… sideways.', 'worried', 'point'],
     ['next', 'who’s first?'], ['tuppence', 'I don’t KNOW, do I? I only know who’s in front of ME.', 'cross'],
   );
   await c.walk('tup', 19, 21.6, 4.4);
@@ -38,7 +38,7 @@ const overflowIn: Scene = async (c) => {
 const rollcall: Scene = async (c) => {
   c.noise('clear');
   c.look(22, 7, 0.95);
-  await c.say(['', 'Five bells, one after the other. All down the street people put down their knitting, and their tea, and shuffle up. One place.'], ['ogden', 'HERE!', 'glad'], ['ida', 'Here, dear.', 'glad'], ['tuppence', 'HERE! HERE HERE HERE!', 'glad'], ['maude', 'Here.'], ['bert', 'Here. Same as ever. Behind her.', 'glad']);
+  await c.say(['', 'Five bells, one after the other. All down the street people put down their knitting, and their tea, and shuffle up. One place.'], ['ogden', 'HERE!', 'glad'], ['ida', 'Here, dear.', 'glad'], ['tuppence', 'HERE! HERE HERE HERE!', 'glad', 'cheer'], ['maude', 'Here.'], ['bert', 'Here. Same as ever. Behind her.', 'glad']);
   await c.say(['', 'And the doors open. They’ve got a mat, and everything.']);
   c.look();
 };
@@ -79,10 +79,10 @@ const take: Scene = async (c) => {
   await c.say(['', 'TAKE ONE. ONE TICKET PER PARTY. DO NOT LET GO OF IT. DO NOT LEAVE THE LINE.'], ['dash', 'So whoever takes it’s got to STAND here— so we want to think about who— somebody patient— somebody who—', 'worried']);
   await c.walk('pip', 17.5, 24.2, 6);
   c.face('pip', 'n');
-  c.noise('select', 1.6); await c.wait(260); c.noise('bell', 1.4);
-  await c.say(['', '*Click.*'], ['pip', 'bwee!', 'glad']);
+  await c.hop('pip', 1, 0.7); c.noise('select', 1.6); await c.wait(260); c.noise('bell', 1.4);
+  await c.say(['', '*Click.*'], ['pip', 'bwee!', 'glad', 'cheer']);
   await c.wait(700);
-  await c.say(['dash', '...PIP’s pressed it.', 'shock'], ['', 'PIP’s ever so pleased. PIP’s got a ticket. It’s got a 5 on.']);
+  await c.say(['dash', '...PIP’s pressed it.', 'shock', 'point'], ['', 'PIP’s ever so pleased. PIP’s got a ticket. It’s got a 5 on.']);
   await c.emote('n8', '!', 900);
   await c.say(['next', 'five! and it’s on four! pip, you’re NEXT!', 'shock'], ['dash', 'We’ve not even been here five MINUTES— that’s the best luck anybody’s ever—', 'glad']);
   await c.say(['board', 'NUMBER FIVE IS FREE. IT HAS ONLY JUST COME UP.'], ['next', '...why has it?', 'worried']);
@@ -110,7 +110,7 @@ const take: Scene = async (c) => {
 
 /** It's never been through itself. */
 const stile: Scene = async (c) => {
-  if (!c.is('took')) return c.say(['stile', 'Good morning! Tickets, please! Oh, you haven’t got one! That’s all right! It’s that machine, there! After you!', 'glad'], ['stile', 'I’ll be here! I’m bolted down!', 'glad']);
+  if (!c.is('took')) return c.say(['stile', 'Good morning! Tickets, please! Oh, you haven’t got one! That’s all right! It’s that machine, there! After you!', 'glad', 'cheer'], ['stile', 'I’ll be here! I’m bolted down!', 'glad']);
   c.look(26, 23.4, 0.9);
   await c.out('e');
   await c.say(
@@ -122,7 +122,7 @@ const stile: Scene = async (c) => {
   await c.emote('stile', '...', 1200);
   await c.say(
     ['stile', 'Can I ask you something? You’ve got ever such an outdoors sort of face. Is there one of us at a place called the OLD GATE? Big fella? Stone? He’s my uncle.', 'glad'],
-    ['', 'ULTRAGUY nods. He does an impression. It’s mostly standing still.'], ['stile', 'That’s HIM! Is he well? Is he still SHUT?', 'glad'],
+    ['', 'ULTRAGUY nods. He does an impression. It’s mostly standing still.'], ['stile', 'That’s HIM! Is he well? Is he still SHUT?', 'glad', 'cheer'],
     ['', 'ULTRAGUY shakes his head. He opens his arms, as wide as they’ll go.'],
   );
   await c.emote('stile', '!', 1100);
@@ -130,7 +130,7 @@ const stile: Scene = async (c) => {
   await c.wait(900);
   await c.say(['stile', 'I’ve let eleven thousand people through. I count them in. That’s one! That’s two! I’ve seen the backs of all their heads. And I’ve never once been through, myself. I don’t know what’s ON the other side.', 'glad']);
   c.noise('crumble', 1.7, 0.6); c.shake(0.3);
-  await c.say(['', 'There’s a noise like four bolts coming undone.'], ['stile', 'Oh! They weren’t even done up! They were just RESTING there!', 'shock']);
+  await c.say(['', 'There’s a noise like four bolts coming undone.'], ['stile', 'Oh! They weren’t even done up! They were just RESTING there!', 'shock', 'cheer']);
   await c.walk('stile', 25.6, 24.6, 2);
   await c.say(['stile', 'After you. No, honestly. After you. Then ME!', 'glad']);
   c.set('stile'); join(c.g, 'stile'); c.gone('stile'); c.f.gather();
@@ -144,9 +144,9 @@ const windowsIn: Scene = async (c) => {
   c.set('windows');
   await c.wait(400); await c.out('n');
   await c.say(
-    ['stile', 'Oh, LOOK. It’s all my cousins!', 'shock'], ['dash', 'It’s a maze— it’s a maze made of TURNSTILES—', 'worried'],
+    ['stile', 'Oh, LOOK. It’s all my cousins!', 'shock', 'cheer'], ['dash', 'It’s a maze— it’s a maze made of TURNSTILES—', 'worried'],
     ['stile', 'They each go one way. There’s an arrow on the floor. You can’t go back through one, it’s no good asking, they’d be mortified. But if it’s painted, there’s a handle somewhere to match, and that turns them round!', 'glad'],
-    ['stile', 'Nobody’s ever got stuck! Some people have been a while.', 'glad'], ['', '(WINDOW NINE’s at the very top, in the middle.)'],
+    ['stile', 'Nobody’s ever got stuck! Some people have been a while.', 'glad', 'point'], ['', '(WINDOW NINE’s at the very top, in the middle.)'],
   );
   await c.in();
 };
@@ -168,7 +168,7 @@ const nine: Scene = async (c) => {
   await c.out('n');
   await c.say(['jobsworth', '...I raised my voice.'], ['jobsworth', 'I’ve not raised my voice in this building in thirty-one years. It was rather nice.'], ['stile', 'It was LOVELY! It went right down the corridor!', 'glad']);
   await c.say(['', 'He opens a drawer. It’s full of slips. He doesn’t have to look. He’s only ever had the one enquiry he couldn’t answer.']);
-  await c.say(['', 'NUMBER 4. CALLED. DID NOT COME FORWARD. TICKET FOUND ON FLOOR. *HANDED IN.*'], ['dash', 'Handed in— handed in WHERE— oh— OH— I know where that is—', 'shock'], ['dash', 'There’s a postbox in the hall— come ON—', 'glad']);
+  await c.say(['', 'NUMBER 4. CALLED. DID NOT COME FORWARD. TICKET FOUND ON FLOOR. *HANDED IN.*'], ['dash', 'Handed in— handed in WHERE— oh— OH— I know where that is—', 'shock'], ['dash', 'There’s a postbox in the hall— come ON—', 'glad', 'point']);
   c.set('slip');
   await c.got('Got A SLIP. It’s been stamped so many times it’s gone soft.');
   await c.say(['', 'As they go, he turns his sign round. He’s got to blow the dust off first. It says OPEN.'], ['jobsworth', '...Next?']);
@@ -195,7 +195,7 @@ const outgoing: Scene = async (c) => {
   await c.say(['misslay', 'Then he looked round, at all this. And he said it seemed a shame to keep everybody waiting.'], ['misslay', 'He had a scarf. Like yours. It hadn’t been coloured in.', 'sad']);
   c.set('four'); c.noise('clear');
   await c.got('Got TICKET NUMBER 4. It’s the first thing that’s ever gone OUT.');
-  await c.say(['dash', 'Then that’s IT— we give it to the board— four’s been— and it’s PIP— come on come on come on—', 'glad'], ['stile', 'Thank you ever so much! Goodbye! After YOU!', 'glad']);
+  await c.say(['dash', 'Then that’s IT— we give it to the board— four’s been— and it’s PIP— come on come on come on—', 'glad'], ['stile', 'Thank you ever so much! Goodbye! After YOU!', 'glad', 'cheer']);
   await c.in();
 };
 
@@ -206,7 +206,7 @@ async function late(c: Cue): Promise<void> {
   c.f.gather();
   await c.walk('ultraguy', 15.8, 22.4, 6);
   await c.out('n');
-  await c.say(['dash', 'Got it— we’ve got it— PIP— we’ve GOT it— told you I was—', 'glad']);
+  await c.say(['dash', 'Got it— we’ve got it— PIP— we’ve GOT it— told you I was—', 'glad', 'cheer']);
   c.look(13.4, 20.8, 0.78);
   c.tune(null);
   await c.wait(2200);
@@ -217,12 +217,14 @@ async function late(c: Cue): Promise<void> {
   await c.say(['', 'PIP’s stone. PIP’s looking up at the board, with the ticket held out ready. It’s even got the light right.']);
   await c.wait(800);
   c.tune('tender');
-  await c.say(['dash', 'I’m late.', 'shock'], ['dash', 'I’ve never been late. I’ve been early for EVERYTHING. I didn’t know it was like this.', 'sad']);
+  c.wide(); c.act('ultraguy', 'slump');
+  await c.say(['dash', 'I’m late.', 'shock', 'slump'], ['dash', 'I’ve never been late. I’ve been early for EVERYTHING. I didn’t know it was like this.', 'sad']);
   await c.wait(700);
-  await c.say(['dash', 'Is it always like this?', 'sad'], ['', 'ULTRAGUY nods. He knew a fella who could have told her all about it.'], ['stile', '...I counted it in. I said, that’s one.', 'sad']);
+  c.act('dash', 'sit');
+  await c.say(['dash', 'Is it always like this?', 'sad', 'sit'], ['', 'ULTRAGUY nods. He knew a fella who could have told her all about it.'], ['stile', '...I counted it in. I said, that’s one.', 'sad']);
   await c.wait(900);
   c.look(15.6, 7, 0.86);
-  await c.say(['board', 'NUMBER FOUR. THIS IS THE LAST CALL FOR NUMBER FOUR.'], ['dash', 'HERE— it’s here— we’ve got it— number four—', 'shock']);
+  await c.say(['board', 'NUMBER FOUR. THIS IS THE LAST CALL FOR NUMBER FOUR.'], ['dash', 'HERE— it’s here— we’ve got it— number four—', 'shock', 'cheer']);
   await c.wait(500);
   await c.say(['board', 'THAT IS A TICKET.'], ['board', 'THAT IS NOT A NUMBER FOUR. A NUMBER FOUR HAS SOMEBODY ON THE END OF IT.'], ['dash', 'He’s not— he didn’t—', 'sad'], ['board', 'THEN HE DID NOT COME FORWARD.']);
   await c.wait(1000);
@@ -254,8 +256,11 @@ const came: Scene = async (c) => {
   await c.wait(1100);
   await c.say(['board', 'THAT WAS NOT NUMBER FIVE.'], ['next', 'it’s what it would have said.', 'sad'], ['board', 'NUMBER FIVE DID NOT ANSWER. NUMBER FIVE IS STRUCK—']);
   c.shake(0.8); c.noise('deflect', 0.5);
+  c.wide(); c.act('ultraguy', 'hug'); c.look(16, 7.6, 0.62);
   await c.say(['', 'ULTRAGUY’s put his hand in the shutter.'], ['board', 'TAKE YOUR HAND OUT OF THE SHUTTER.'], ['stile', 'He’s ever so sorry! He isn’t going to!', 'worried']);
   await c.say(['board', 'THEN I SHALL CALL ALL OF THEM. I SHALL CALL EVERY NUMBER THERE IS. AND THEN THERE WILL BE NOBODY LEFT WAITING, AND I CAN STOP.']);
+  for (const n of ['6', '7', '8', '40', '900', '4,000']) { c.shake(0.5); await c.serving(n, 210); }
+  await c.blast(15.6, 6.4, 1.3, 'ultraguy', 'dash', 'stile');
   await board(c);
 };
 const board: Scene = async (c) => {

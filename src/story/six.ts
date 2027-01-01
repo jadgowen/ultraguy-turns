@@ -43,7 +43,7 @@ export const thirteen: Scene = async (c) => {
   c.look(18.6, 15.6, 0.9);
   await c.say(
     ['', 'Everybody’s out in the square. They’ve all got a letter. They’ve all got the same nice, polite smile on.'],
-    ['rivet', 'Morning! Did you hear that clock? I only put twelve in it, I’ve not got the', 'glad'],
+    ['rivet', 'Morning! Did you hear that clock? I only put twelve in it, I’ve not got the', 'glad', 'cheer'],
     ['rivet', '...MAYOR?', 'worried'],
     ['', 'He’s gone grey. He’s grey all the way through, like a drawing with the colour let out. It isn’t like last time. Last time he was in the middle of something.'],
     ['', 'He looks as if he’s finished.'],
@@ -62,7 +62,7 @@ export const thirteen: Scene = async (c) => {
   await c.f.leap('six_tick', GRIP.tick.x, 7.25, GRIP.tick.up, 720, 1.5);
   c.noise('move', 0.5, 1); c.shake(0.4); c.clock?.strike(0.5); c.clock?.turn(STUCK.hour, STUCK.minute, 500);
   await c.wait(800);
-  await c.say(['', 'TICK’s got hold of the minute hand. He’s got both feet against the clock.'], ['tick', 'It went to THIRTEEN! There ISN’T a thirteen! And every time it gets a minute past, there’s another lot gone! I’ve got it at half a minute. I can’t feel my elbows.', 'shock']);
+  await c.say(['', 'TICK’s got hold of the minute hand. He’s got both feet against the clock.'], ['tick', 'It went to THIRTEEN! There ISN’T a thirteen! And every time it gets a minute past, there’s another lot gone! I’ve got it at half a minute. I can’t feel my elbows.', 'shock', 'slump']);
   c.clock?.turn(STUCK.hour + 0.5, STUCK.minute, 700); c.noise('crumble', 1.4, 0.5); c.shake(0.4);
   await c.say(['tick', 'The OTHER one’s going! TOCK! TOCK, get UP here, I can’t hold both of them!', 'shock']);
   c.look(20.5, 13, 0.95);
@@ -86,12 +86,12 @@ export const thirteen: Scene = async (c) => {
   c.noise('whoosh', 1.2);
   c.add('six_dash', 'dash', 33, 16.6, 'w');
   await c.walk('six_dash', 22.4, 17.6, 13);
-  await c.say(['dash', 'Morning— post— can’t stop— that’s you done— lovely clock—', 'glad'], ['rivet', 'OI!', 'cross'], ['dash', 'Got NEARLY by ten and it’s five to— mind your backs—']);
+  await c.say(['dash', 'Morning— post— can’t stop— that’s you done— lovely clock—', 'glad'], ['rivet', 'OI!', 'cross', 'point'], ['dash', 'Got NEARLY by ten and it’s five to— mind your backs—', undefined, 'point']);
   c.noise('whoosh', 1.4);
   await c.walk('six_dash', 19, 1.6, 15);
   c.gone('six_dash');
   await c.wait(500);
-  await c.say(['', 'There’s a bit of a breeze. There’s a rubber band, going round and round on the ground.'], ['rivet', 'Did you see that? That was a POSTIE. Up the LONG WAY ROUND. And if NEARLY’s next... oh, no. HOB. And NAN. And the KIDS.', 'shock'], ['cull', 'THE PAPER IS ODD. IT IS NOT PROPER PAPER. IT IS THE BACK OF AN ENVELOPE.']);
+  await c.say(['', 'There’s a bit of a breeze. There’s a rubber band, going round and round on the ground.'], ['rivet', 'Did you see that? That was a POSTIE. Up the LONG WAY ROUND. And if NEARLY’s next... oh, no. HOB. And NAN. And the KIDS.', 'shock', 'point'], ['cull', 'THE PAPER IS ODD. IT IS NOT PROPER PAPER. IT IS THE BACK OF AN ENVELOPE.']);
   await c.emote('ultraguy', '...', 1300);
   await c.say(['rivet', 'We’ll walk it. The HAULER’s got one on her windscreen.', 'sad']);
   await c.in(); c.look();
@@ -110,18 +110,21 @@ const mill: Scene = async (c) => {
   await c.say(
     ['', 'HOB’s got a letter. NAN’s got a letter. MO and FLO have got one between them, to share.'],
     ['', 'HOB had just been going to oil the wheel. It’s going round on its own, faster than it ought to, with nobody minding it. The whole front of the mill’s started to lean.'],
-    ['rivet', 'That’s coming down. That’s coming DOWN, and they’re all stood UNDER it!', 'shock'],
+    ['rivet', 'That’s coming down. That’s coming DOWN, and they’re all stood UNDER it!', 'shock', 'point'],
   );
-  await c.walk('rivet', 15.4, 18.3, 7);
-  c.noise('punch', 0.7); c.shake(0.7);
-  c.face('rivet', 'n');
-  await c.wait(600);
+  c.wide(); c.noise('quake', 0.7); c.shake(0.8); c.all('gasp', 'cull', 'pip', 'ultraguy');
+  await c.walk('rivet', 15.4, 18.3, 9);
+  c.noise('punch', 0.6); c.noise('explode', 0.5, 0.7); c.shake(1.5); c.t.flash(); c.act('rivet', 'lift'); c.look(15.4, 17.6, 0.6);
+  await c.wait(1300); c.all(null, 'cull', 'pip', 'ultraguy');
   await c.say(['', 'She gets her shoulder in under the beam. It stops. It all stops. There’s a bit of dust.'], ['rivet', '...Right. That’s... yes. That’s got it.', 'worried'], ['rivet', 'Nobody make me laugh.', 'cross']);
   c.tune('tender');
   await c.emote('pip', '!', 800);
   await c.say(
-    ['cull', 'I WILL HOLD THE OTHER SIDE.'], ['rivet', 'You’ve not got shoulders, love. You’ve got a lens cap.', 'glad'],
+    ['cull', 'I WILL HOLD THE OTHER SIDE.'], ['rivet', 'You’ve not got shoulders, love. You’ve got a lens cap.', 'glad', 'laugh'],
     ['rivet', 'I can prop it. I can put it RIGHT, give me a week, and the wood out of that bridge. But I can’t let go of it to come and help you. If I let go of it, that’s them.', 'worried'],
+  );
+  await c.walk('ultraguy', 16.6, 18.5, 6); c.act('ultraguy', 'lift'); c.noise('move', 0.5); c.shake(0.3);
+  await c.say(
     ['', 'ULTRAGUY’s already got his hands under the beam.'],
     ['rivet', 'No. Give over. You’re wanted up the road.', 'cross'],
   );
@@ -132,9 +135,10 @@ const mill: Scene = async (c) => {
     ['rivet', 'It’s my go. All right? You’ll get another one.', 'glad'],
   );
   await c.emote('ultraguy', '...', 1500);
+  c.act('ultraguy', null); await c.walk('pip', 14.5, 18.6, 3);
   await c.say(['rivet', 'PIP. You look after him.'], ['pip', '...bwee.', 'sad'], ['rivet', 'I know. I know, love. It’s only a week.', 'sad'], ['rivet', 'And take this. It’s the GOOD one. You’re not to lend it to anybody.', 'glad']);
   c.set('rivetstays'); c.g.party = c.g.party.filter((m) => m.id !== 'rivet');
-  c.gone('rivet'); c.f.add('rivet6', 'rivet', 15.4, 18.3, 'n');
+  c.gone('rivet'); c.f.add('rivet6', 'rivet', 15.4, 18.3, 'n'); c.act('rivet6', 'lift');
   await c.got('Got RIVET’S GOOD SPANNER. It’s heavier than it looks. She’s stopped behind, at NEARLY, holding up a mill.');
   // And the postie, coming out of somebody's gate
   c.look(29, 22, 0.9);
@@ -169,7 +173,7 @@ export const postbox: Scene = async (c) => {
   }
   if (!c.is('posted')) {
     if ((await c.pick('It’s a very small hole.', 'POST YOURSELVES', 'NOT JUST YET')) !== 0) return;
-    await c.say(['', 'CULL puts the stamp on. It goes on ULTRAGUY, in the middle of the forehead.'], ['cull', 'FIRST CLASS.', 'glad']);
+    await c.say(['', 'CULL puts the stamp on. It goes on ULTRAGUY, in the middle of the forehead.'], ['cull', 'FIRST CLASS.', 'glad', 'cheer']);
     c.noise('door', 1.8); c.noise('whoosh', 0.7);
     await c.t.travel('chutes', ...LANDS, 'n');
     return;
@@ -209,7 +213,7 @@ const franker: Scene = async (c) => {
   if (!c.is('frankmet')) {
     c.set('frankmet');
     c.add('d6', 'dash', 21.6, 6.6, 'w');
-    await c.say(['dash', 'You POSTED yourselves— that’s against— well there isn’t a rule— that’s brilliant—', 'glad'], ['cull', 'EVERYBODY YOU HAVE DELIVERED TO HAS GONE GREY.'], ['dash', 'They’re just pleased— people are quiet when they’re pleased—', 'glad'], ['cull', 'HAVE YOU EVER LOOKED BACK?']);
+    await c.say(['dash', 'You POSTED yourselves— that’s against— well there isn’t a rule— that’s brilliant—', 'glad', 'cheer'], ['cull', 'EVERYBODY YOU HAVE DELIVERED TO HAS GONE GREY.'], ['dash', 'They’re just pleased— people are quiet when they’re pleased—', 'glad'], ['cull', 'HAVE YOU EVER LOOKED BACK?']);
     await c.emote('d6', '...', 900);
     await c.say(['dash', '...I don’t— there’s always the next one— if you look back you’re late—', 'worried']);
     c.noise('crumble', 0.7); c.shake(0.4);
@@ -223,7 +227,7 @@ const franker: Scene = async (c) => {
         ['franker', 'ITEM. FOUR HUNDRED AND ONE. TO: DASH.'], ['dash', 'That’s— there’s one for ME—', 'shock'],
         ['dash', '“THANK YOU. YOU’VE HAD YOUR—”'], ['dash', 'No— no I’ve not— I’ve not even had my LUNCH—', 'worried'],
         ['cull', 'DO NOT READ THE REST OF IT.', 'worried'], ['dash', 'Four hundred of these— I took FOUR HUNDRED of these round— I put them in people’s HANDS—', 'sad'],
-        ['dash', 'Right— shove up— I know where it jams—', 'cross'],
+        ['dash', 'Right— shove up— I know where it jams—', 'cross', 'point'],
       ],
     },
   });
@@ -254,7 +258,7 @@ const franker: Scene = async (c) => {
   bestow(c.g, 'satchel');
   c.noise('clear');
   await c.got('DASH has joined the queue. She was early for it. NEXT’s come too.');
-  await c.say(['dash', 'Any postbox— anywhere I’ve been— I can get us there before we’ve set off—', 'glad'], ['dash', 'LOST PROPERTY’s through the hatch— up the back there— mind the step— there’s no step— mind it anyway—']);
+  await c.say(['dash', 'Any postbox— anywhere I’ve been— I can get us there before we’ve set off—', 'glad', 'point'], ['dash', 'LOST PROPERTY’s through the hatch— up the back there— mind the step— there’s no step— mind it anyway—', undefined, 'point']);
   c.gone('n6');
   await c.in(); c.look();
   c.tune('post');
@@ -284,7 +288,7 @@ export const SIX: Chapter = {
   talk: {
     franker: (c) => (c.is('franked') ? chat('franker', [[['franker', 'NOTHING. TO DO. IT IS. VERY QUIET.'], ['franker', 'I. LIKE IT.']], [['franker', 'I HAVE. FRANKED. MY OWN FOOT. TO SEE.'], ['', 'It says THANK YOU.']]]) : franker(c)),
     rivet6: (c) => c.is('culled') && !c.is('toldrivet') ? told(c) : chat('rivet6', [
-      [['rivet', 'I’m FINE. I’ve got a flask. I can very nearly reach it.', 'glad'], ['', '(He passes it to her.)'], ['rivet', '...Ta, love.', 'glad']],
+      [['rivet', 'I’m FINE. I’ve got a flask. I can very nearly reach it.', 'glad', 'laugh'], ['', '(He passes it to her.)'], ['rivet', '...Ta, love.', 'glad']],
       [['rivet', 'I’ve got two props in. It’s only on one shoulder, now. I can scratch my nose.', 'glad']],
       [['rivet', 'I talk to them, you know. HOB and NAN, and the kids. I tell them how it’s going. MO’d want to know about the beams.', 'glad'], ['rivet', 'It’s not that they don’t answer. It’s that they look so HAPPY about it.', 'sad']],
     ]),

@@ -1,5 +1,5 @@
 // Windows: talking, choosing, and telling you things. Everything that asks you something hands back a promise.
-import type { Sheet } from '../art/pix';
+import type { Act, Sheet } from '../art/pix';
 import type { Mood } from '../art/moods';
 import { listen } from '../input';
 import { rich } from './keys';
@@ -23,10 +23,12 @@ export function face(s: Sheet, frame: string, whole = false): HTMLCanvasElement 
 }
 
 export interface Voice { name: string; pitch: number; art?: (mood?: Mood, open?: boolean) => HTMLCanvasElement; cls?: string }
-export type Line = readonly [who: string, text: string, /** How they feel about it. */ mood?: Mood];
+export type Line = readonly [who: string, text: string, /** How they feel about it. */ mood?: Mood, /** What they do while they say it (pix.ts). */ act?: Act];
 /** (`note`: something written down. Whoever wrote it isn't here, so there's no face, and nobody's reading it out) */
 export const VOICES: Record<string, Voice> = { note: { name: '', pitch: 0, cls: 'written' } };
 
+/** Told who's started saying something, and how they feel about it: they might like to jump. */
+export const stagehand: { speaks?: (who: string, mood?: Mood, act?: Act) => void } = {};
 /** The one window everybody talks in. It stays up till nobody's got anything else to say, so it only opens the once. */
 let talk: HTMLElement | null = null, shutting = 0;
 /** How long a letter takes (ms). Nought's all of it, straight away. */
@@ -36,13 +38,13 @@ export const speedName = (): string => SPEEDS[speed][0];
 export function nextSpeed(): void { speed = (speed + 1) % SPEEDS.length; localStorage.setItem('ug-turns-text', speedName()); }
 
 export async function say(lines: readonly Line[]): Promise<void> {
-  for (const [who, text, mood] of lines) {
+  for (const [who, text, mood, act] of lines) {
     clearTimeout(shutting);
     const v = VOICES[who], w = talk?.isConnected ? talk : (talk = el(''));
     w.className = `win talk ${v?.cls ?? ''}`;
     w.replaceChildren();
     const f = v?.art ? el('face', '', w) : null, mouth = (open: boolean) => f?.replaceChildren(v!.art!(mood, open));
-    mouth(false);
+    mouth(false); if (v?.name || who === 'nextv') stagehand.speaks?.(who, mood, act);
     // All of it's there from the start, so the window's the right size, and it only has to be seen
     const d = document.createElement('div'), p = document.createElement('p'), seen = document.createElement('span'), rest = document.createElement('span');
     rest.className = 'yet'; rest.innerHTML = rich(text);

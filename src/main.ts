@@ -35,7 +35,7 @@ import { AGAIN, CRAWL, opening } from './story/one';
 import { bringIn, copyOut } from './ui/backup';
 import { CUP, openMenu } from './ui/menu';
 import { openShop } from './ui/shop';
-import { VOICES, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
+import { VOICES, stagehand, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
 hand();
 wear(kept());
 
@@ -65,6 +65,7 @@ const VOICE: Record<string, [name: string, pitch: number, cls?: string, pic?: st
   fingerpost: ['THE FINGERPOST', 310], fret: ['THE SEA FRET', 540], leaves: ['LEAVES ON THE LINE', 430], writersblock: ['WRITER’S BLOCK', 105, 'cull'], spiderplant: ['THE SPIDER PLANT', 240], chainletter: ['THE CHAIN LETTER', 88, 'cull'], temper: ['LOST TEMPER', 460], vending: ['THE VENDING MACHINE', 120, 'cull'], bagforlife: ['BAG FOR LIFE', 135, 'cull'], bigmarrow: ['THE MARROW', 140], gotaway: ['THE ONE THAT GOT AWAY', 200], revolving: ['THE REVOLVING DOOR', 510], hoover: ['THE HOOVER', 78, 'cull'], gnome: ['A GNOME', 340],
   stile: ['STILE', 600], ogden: ['OGDEN', 165], ida: ['IDA', 370], tuppence: ['TUPPENCE', 720], maude: ['MAUDE', 340], bert: ['BERT', 200], des: ['DES', 250], fern: ['FERN', 410], board: ['THE BOARD', 95, 'cull'], jobsworth: ['WINDOW NINE', 150, 'cull'], misslay: ['MISS LAY', 330], bill: ['BILL', 700], audit: ['THE AUDIT', 85, 'cull'], dash: ['DASH', 560], franker: ['THE FRANKER', 75, 'cull'], headtout: ['HEAD TOUT', 260], turnstile: ['TURNSTILE', 80, 'cull'], voice: ['A VOICE', 480, 'phone', 'none'], operator: ['THE OPERATOR', 480, 'phone'], nextv: ['', 700, 'small', 'none'], next: ['NEXT', 700, 'small'], idea: ['SOMEBODY WAITING', 600], backlog: ['THE BACKLOG', 200], joy: ['JOY', 480], major: ['THE MAJOR', 330], norm: ['NORM', 180], vi: ['VI', 460], salt: ['SALT', 150], bea: ['BEA', 380], april: ['APRIL', 430, '', 'twin'], tarry: ['CAPTAIN TARRY', 155], edie: ['EDIE', 400], redpen: ['THE RED PEN', 170], stapler: ['THE STAPLER', 120, 'cull'], drafta: ['GO NUMBER TWO', 300], draftb: ['GO NUMBER FIVE', 220], draftc: ['GO NUMBER SEVEN', 340], grandson: ['SOMEBODY’S GRANDSON', 520], cuckoo: ['THE CUCKOO', 640], answerphone: ['THE ANSWERPHONE', 140, 'cull'], tape: ['ON THE TAPE', 300, 'phone', 'none'], hetty: ['HETTY', 340], ollie: ['OLLIE', 620], brew: ['BREW', 300], gus: ['GUS', 170],
 };
+stagehand.speaks = (who, mood, act) => { if (!fight) field?.speaks(who, mood, act); };
 /** Them talking. (Drawn when they first do) */
 const feelings = new WeakMap<Sheet, Sheet>();
 for (const [id, [name, pitch, cls, pic]] of Object.entries(VOICE)) { const key = pic ?? (id === 'pipstill' ? 'pip' : id); VOICES[id] = { name, pitch, cls: cls ?? '', art: key === 'none' ? undefined : (mood, open) => { const s = art(id === 'next' ? ['orange', 'blue', 'green', 'pink'].map((k) => `next_${k}`).find((k) => g.flags[k]) ?? key : id === 'guy' ? ['red', 'blue', 'green', 'yellow'].filter((k) => g.flags[`scarf_${k}`]).map((k) => `guy_${k}`)[0] ?? key : key), foe = !('s0' in s.names); if (s.moods) { if (!feelings.has(s)) feelings.set(s, s.moods()); return face(feelings.get(s)!, `${mood ?? 'calm'}${+!!open}`, key === 'pip' || foe); } return face(s, foe ? 'idle0' : 's0', foe || key === 'pip'); } }; }
@@ -339,7 +340,7 @@ async function round(): Promise<void> {
   const x = saying(g), who = x?.who.find((w) => w !== 'ultraguy');
   if (!x || !who) return;
   if ((await ask(x.who.length > 3 ? 'Nobody’s in a hurry to get up.' : `${HEROES[who].name}’s got something to say.`, [{ text: 'STAY A BIT' }, { text: 'GET GOING' }])) !== 0) return;
-  await scene(async (c) => { await c.out('s'); await c.wait(250); await c.say(...x.say); g.flags[`fire:${x.id}`] = true; await c.in(); });
+  await scene(async (c) => { await c.out('s'); await c.wait(250); const all = ['ultraguy', 'pip', ...g.party.map((m) => m.id)]; c.all('sit', ...all); await c.wait(350); await c.say(...x.say.map(([w, t, mood, act]) => [w, t, mood, act ?? 'sit'] as const)); c.all(null, ...all); g.flags[`fire:${x.id}`] = true; await c.in(); });
 }
 async function drive(): Promise<void> {
   const to = ROUTES.filter(([f, m]) => (!f || g.flags[f]) && hasMap(m) && getMap(m).stop);
@@ -489,5 +490,5 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   enter(map, +x, +z, 'n'); stage.fade = 0;
   if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', bump: q.has('bump'), rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
 } else void title();
-if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick } });
+if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick, scene } });
 requestAnimationFrame(frame);

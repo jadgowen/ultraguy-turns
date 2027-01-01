@@ -16,7 +16,7 @@ const lostIn: Scene = async (c) => {
   c.look(13.6, 9.6, 0.95);
   await c.say(
     ['misslay', 'Good morning. LOST PROPERTY. I’m MISS LAY. What have you lost?', 'glad'],
-    ['cull', 'A MAYOR. A SHOPKEEPER. A MILLER, AND HIS WIFE. A CLOCK, IN PART. A GREAT MANY PEOPLE, AND A TUESDAY.', 'sad'],
+    ['cull', 'A MAYOR. A SHOPKEEPER. A MILLER, AND HIS WIFE. A CLOCK, IN PART. A GREAT MANY PEOPLE, AND A TUESDAY.', 'sad', 'point'],
     ['misslay', 'And when did you last see them?'],
     ['dash', 'This morning— I gave them all a letter— it was me— I did it—', 'sad'],
     ['misslay', 'Mm. Colour?'],
@@ -42,12 +42,12 @@ const lostIn: Scene = async (c) => {
 const socks: Scene = async (c) => {
   c.noise('clear');
   c.look(13, 8.4, 0.92);
-  await c.say(['', 'Four pairs. She comes round the counter. She lays them all out in a row, and puts her glasses up, and has a look at them.'], ['misslay', 'Well, look at that. Look at you. You found each other.', 'glad']);
+  await c.say(['', 'Four pairs. She comes round the counter. She lays them all out in a row, and puts her glasses up, and has a look at them.'], ['misslay', 'Well, look at that. Look at you. You found each other.', 'glad', 'cheer']);
   await c.emote('misslay', '!', 900);
   await c.say(['misslay', 'I haven’t had a thing go OUT of here in forty years. It’s only ever in. People put things down, and they mean to come back.', 'sad'], ['misslay', 'You take a pair. No, go on. Not a MATCHING pair, I’ve only just got them straight. There’s two more here that never had anybody. They can have each other.', 'glad']);
   bestow(c.g, 'oddsocks');
   await c.got('Got A PAIR OF ODD SOCKS. One’s got whales on. The other’s just got a look about it.');
-  await c.say(['misslay', 'It’s through there. THE STACKS. The shelves roll, so mind your fingers. Whoever sends all the letters, his paperwork’s right up at the top, in with THE AUDIT.'], ['misslay', '...I wouldn’t bother THE AUDIT. It’s counting.', 'worried']);
+  await c.say(['misslay', 'It’s through there. THE STACKS. The shelves roll, so mind your fingers. Whoever sends all the letters, his paperwork’s right up at the top, in with THE AUDIT.', undefined, 'point'], ['misslay', '...I wouldn’t bother THE AUDIT. It’s counting.', 'worried']);
   c.look();
 };
 
@@ -57,7 +57,7 @@ const stacksIn: Scene = async (c) => {
   await c.wait(400); await c.out('n');
   await c.say(
     ['cull', 'ALPHABETICAL. THEN BY SIZE. THEN BY HOW SORRY YOU WERE.'], ['cull', 'I AM VERY COMFORTABLE HERE.', 'glad'],
-    ['dash', 'It’s all SHELVES— where’s the way up—', 'worried'], ['cull', 'THE SHELVES ARE THE WAY UP. EACH HANDLE MOVES THE ONES THAT ARE PAINTED TO MATCH. IT OPENS SOME, AND IT SHUTS SOME. IT IS CALLED BEING ORGANISED.'],
+    ['dash', 'It’s all SHELVES— where’s the way up—', 'worried', 'up'], ['cull', 'THE SHELVES ARE THE WAY UP. EACH HANDLE MOVES THE ONES THAT ARE PAINTED TO MATCH. IT OPENS SOME, AND IT SHUTS SOME. IT IS CALLED BEING ORGANISED.', undefined, 'point'],
     ['', '(There’s a yellow handle, over on the right.)'],
   );
   await c.in();
@@ -124,7 +124,7 @@ const audit: Scene = async (c) => {
   await c.out('n');
   c.add('n7', nextIs(c), 15, 11.8, 'n');
   await c.say(
-    ['audit', 'ALL RIGHT. ALL RIGHT. I AM SITTING DOWN.'], ['dash', 'So that’s that— good fight— is there a lift—', 'glad'],
+    ['audit', 'ALL RIGHT. ALL RIGHT. I AM SITTING DOWN.'], ['dash', 'So that’s that— good fight— is there a lift—', 'glad', 'point'],
     ['audit', 'YOU DO NOT UNDERSTAND. I HAVE ALREADY DRAWN THE LINE. I DREW IT BEFORE YOU HIT ME. I CANNOT RUB OUT. I AM IN PEN.'],
   );
   c.noise('powerDown', 1.3);
@@ -141,8 +141,9 @@ const audit: Scene = async (c) => {
   await c.walk('ultraguy', 16.8, 8.9, 6);
   void rule(c, 7.6, 8.3, 2200);
   await c.say(['', 'ULTRAGUY’s stood in front of it. It goes round him. He’s in the book. He’s on the first page.'], ['', 'PIP flies straight at it, and out the other side. PIP’s in the book as well. Under SPARES.']);
+  c.wide(); void c.walk('n7', 13.3, 12, 2).then(() => c.face('n7', 'e'));
   await c.walk('cull', 15, 10.2, 1.8);
-  c.face('cull', 'n');
+  c.face('cull', 'n'); c.look(15, 9.8, 0.72);
   await c.say(['cull', 'EXCUSE ME.'], ['cull', 'I KNOW HOW THIS WORKS. I USED TO DO IT.']);
   await c.wait(500);
   await c.say(
@@ -158,11 +159,14 @@ const audit: Scene = async (c) => {
   await c.say(['cull', 'I SHOULD LIKE IT WRITTEN DOWN THAT I AM NOT AFRAID.', 'worried'], ['audit', 'THERE IS NO COLUMN FOR THAT.'], ['cull', 'THEN PUT IT IN THE MARGIN.']);
   await rule(c, 8.3, 10.3, 2400);
   c.noise('deflect', 0.5);
+  c.shake(0.9); c.t.flash(); c.all('gasp', 'dash', 'pip', 'ultraguy');
   await c.say(['cull', 'OH.', 'shock'], ['cull', 'IT IS NOT LIKE ANYTHING. IT IS ONLY A BIT DRAUGHTY.']);
+  void c.walk('ultraguy', 15.9, 10.1, 5).then(() => c.act('ultraguy', 'hug')); void c.walk('pip', 14.2, 10.1, 4);
   const go = c.f.fadeOut('cull', 5200);
   await c.wait(1500);
   await c.say(['cull', 'SOMEBODY WILL HAVE TO FEED THE DUCK.', 'sad']);
   await go;
+  c.face('ultraguy', 'w'); c.all('slump', 'ultraguy', 'pip'); c.act('dash', 'sit');
   ruled++; c.f.world.join([]);
   c.g.party = c.g.party.filter((m) => m.id !== 'cull'); c.set('culled');
   await c.wait(2200);
@@ -187,11 +191,12 @@ const audit: Scene = async (c) => {
   c.add('b7', 'bill', 10, 18.6, 'n');
   await c.walk('b7', 5.6, 10.9, 2.6);
   c.face('b7', 's');
+  void c.hop('b7', 1, 0.25);
   await c.say(['bill', 'quack.'], ['', 'He sits down underneath it.']);
   await c.wait(1300);
   c.look(14, 10.8, 0.96);
   await c.walk('lay', 12.2, 11.6, 2.6);
-  await c.say(['misslay', 'You want the lift, in the corner. It goes up to NOW SERVING. All that paperwork of his comes down from there. I’ve never been. You have to take a ticket.'], ['next', 'i don’t think i like tickets.', 'worried'], ['misslay', 'No, dear. Nobody does.', 'sad']);
+  await c.say(['misslay', 'You want the lift, in the corner. It goes up to NOW SERVING. All that paperwork of his comes down from there. I’ve never been. You have to take a ticket.', undefined, 'point'], ['next', 'i don’t think i like tickets.', 'worried'], ['misslay', 'No, dear. Nobody does.', 'sad']);
   c.set('eight');
   await c.got('CULL’s gone. NEXT’s got his pencil. It’s holding it with both hands.');
   c.gone('n7'); c.gone('lay'); c.gone('b7');

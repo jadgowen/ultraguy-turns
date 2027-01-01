@@ -2,6 +2,7 @@
 import { GEAR, GEAR_IDS } from '../game/data';
 import { lately } from '../game/party';
 import { FACE } from '../game/grip';
+import type { Act } from '../art/pix';
 import type { Field, Way } from '../field';
 import type { TownClock } from '../render/townclock';
 import type { FoeId, HeroId } from '../game/data';
@@ -65,6 +66,25 @@ export class Cue {
   }
   walk(id: string, x: number, z: number, speed = 3): Promise<void> { return this.f.walk(id, x, z, speed); }
   face(id: string, way: Way): void { this.f.turnTo(id, way); }
+  /** Acting: sitting, pointing, laughing and so on, till they move or you say `null` (or for so long). */
+  act(id: string, what: Act | null, ms?: number): void { this.f.act(id, what, ms); }
+  /** Two of them, and however far apart they are. The first one goes to the other, and holds on. */
+  async hug(a: string, b: string, ms = 1300): Promise<void> {
+    const [x, z] = this.f.spot(a), [u, v] = this.f.spot(b), s = x < u ? -1 : 1;
+    if (Math.abs(Math.hypot(x - u, z - v) - 0.95) > 0.12) await this.f.walk(a, u + s * 0.95, v + 0.03, 4.5);
+    this.f.turnTo(a, s < 0 ? 'e' : 'w'); this.f.turnTo(b, s < 0 ? 'w' : 'e'); this.f.act(a, 'hug'); this.f.act(b, 'hug'); noise('pickup', 0.7, 0.5);
+    await sleep(ms);
+  }
+  /** A little jump, so many times. */
+  async hop(id: string, n = 1, up = 0.6): Promise<void> { for (let i = 0; i < n; i++) await this.f.hop(id, up); }
+  /** Everybody gets knocked back from there. */
+  async blast(x: number, z: number, far: number, ...ids: string[]): Promise<void> { this.shake(1.3); noise('explode', 0.6, 0.8); await Promise.all(ids.map((id) => { const [u, v] = this.f.spot(id), d = Math.hypot(u - x, v - z) || 1; return this.f.fling(id, ((u - x) / d) * far, ((v - z) / d) * far); })); }
+  /** Black along the top and the bottom: this is a big one. (It goes by itself at the end) */
+  wide(on = true): void { this.f.wide(on); }
+  /** Just next to them: that far off, to the right. */
+  beside(id: string, dx: number): [number, number] { const [x, z] = this.f.spot(id); return [x + dx, z + 0.08]; }
+  /** Everybody here, at once. */
+  all(what: Act | null, ...ids: string[]): void { for (const id of ids) this.f.act(id, what); }
   add(id: string, who: string, x: number, z: number, way: Way = 's'): void { this.f.add(id, who, x, z, way); }
   gone(id: string): void { this.f.leave(id); }
   emote(id: string, what: string, ms = 900): Promise<void> { noise('select', what === '!' ? 1.25 : 0.9, 0.8); return this.f.emote(id, what, ms); }

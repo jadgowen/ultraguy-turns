@@ -33,6 +33,8 @@ const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, d
 export class Sprite {
   readonly root = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
+  /** What the mesh stands in, for jumping about and being squashed without anybody else having to know. */
+  readonly hold = new THREE.Group();
   readonly blob = new THREE.Mesh(blobGeo, blobMat);
   readonly fx = { uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uGone: { value: 0 }, uRim: { value: new THREE.Color('#ffc890') }, uPx: { value: new THREE.Vector2() }, uFlip: { value: 1 } };
   private readonly map: THREE.Texture;
@@ -66,7 +68,7 @@ export class Sprite {
     this.blob.scale.set((sheet.w - (sheet.spare ?? 0) * 2) * PX * 0.72 * z, 1, 0.55 * z);
     this.blob.position.y = 0.02;
     this.blob.renderOrder = 1;
-    this.root.add(this.mesh, this.blob);
+    this.hold.add(this.mesh); this.root.add(this.hold, this.blob);
     this.set(Object.keys(sheet.names)[0]);
   }
   /** Bigger than it's drawn. */

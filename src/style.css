@@ -263,3 +263,6 @@ body.large .equip-page .figure { height: 4em; } body.large .equip-page .figure c
 @media (max-width: 640px) { body.large .cmd .menu:has(> :nth-child(6)) { max-height: 6.1em; overflow-y: auto; scrollbar-width: none; } }
 @media (min-width: 641px) { body.large .trying { font-size: .76em; } }
 @media (min-width: 641px) { body.large .trying { gap: .15em; } }
+
+/* A big moment */
+.bars i { position: absolute; left: 0; right: 0; height: 8.5vh; background: #05040c; transition: transform .6s ease; } .bars i:first-child { top: 0; transform: translateY(-101%); } .bars i:last-child { bottom: 0; transform: translateY(101%); } .bars.on i { transform: none; }

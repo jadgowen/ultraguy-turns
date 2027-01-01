@@ -42,7 +42,7 @@ const gnomeAt = (i: number): Scene => async (c) => {
   await c.got(n === 9 ? 'That’s all nine! BERYL’ll want to know.' : c.is('gnomes') ? `Off he goes home, the long way. That’s ${n} of nine.` : `Off he goes, the long way. He’ll be one of BERYL’s, from THE ALLOTMENTS. (That’s ${n}.)`);
 };
 const askGnomes: Scene = async (c) => {
-  await c.say(['beryl', 'They’ve GONE. My gnomes. All nine.', 'worried'], ['', 'There’s nine little dents in the grass, round where there isn’t a pond.'], ['beryl', 'They sat there a hundred years and never moved. And then you come through, with your “anybody can have a go”, and the next morning they’ve all got their hats on.', 'worried'], ['beryl', 'I’m not cross. I’d just like to know they’re all right. If you see one, on your travels...', 'worried']);
+  await c.say(['beryl', 'They’ve GONE. My gnomes. All nine.', 'worried', 'point'], ['', 'There’s nine little dents in the grass, round where there isn’t a pond.'], ['beryl', 'They sat there a hundred years and never moved. And then you come through, with your “anybody can have a go”, and the next morning they’ve all got their hats on.', 'worried'], ['beryl', 'I’m not cross. I’d just like to know they’re all right. If you see one, on your travels...', 'worried']);
   c.set('gnomes');
   await c.got('ODD JOB: BERYL’S GNOMES. There’s one in every chapter, up a corner somewhere. (It’s all in the menu, under ODD JOBS, if you forget.)');
 };
@@ -50,7 +50,7 @@ const three: Scene = async (c) => { c.set('gn3'); await c.say(['beryl', 'Three o
 const six: Scene = async (c) => { c.set('gn6'); await c.say(['beryl', 'That’s six! They sit there of an evening and tell each other about it. I’ve had to get a second bench.', 'glad'], ['beryl', 'One of them says he’s been POSTED.', 'worried']); await give(c, { bag: { flask: 4, battery: 3 }, bolts: 600 }); };
 const nine: Scene = async (c) => {
   c.set('gn9');
-  await c.say(['beryl', 'All nine. All NINE of them. Look at them.', 'glad'], ['', 'They’re in a row, round the dents. They’ve all got their rods out. There’s a hole in the middle, a big one, and she’s got her sleeves rolled up.'], ['beryl', 'I’m digging them a POND. I don’t know why I never. I kept thinking, they’ll not want it moving about, they’re happy as they are.', 'glad'], ['beryl', 'I never ASKED, did I?', 'sad']);
+  await c.say(['beryl', 'All nine. All NINE of them. Look at them.', 'glad', 'cheer'], ['', 'They’re in a row, round the dents. They’ve all got their rods out. There’s a hole in the middle, a big one, and she’s got her sleeves rolled up.'], ['beryl', 'I’m digging them a POND. I don’t know why I never. I kept thinking, they’ll not want it moving about, they’re happy as they are.', 'glad'], ['beryl', 'I never ASKED, did I?', 'sad']);
   await c.say(['gnome', 'We’ve had a meeting. About the little round one.'], ['gnome', 'It’s the right height. It’s very patient. It doesn’t say much, and what it says is sensible.'], ['gnome', 'We’d like it to have this.']);
   if (c.g.party.some((m) => m.id === 'pip')) { await c.emote('pip', '!', 800); await c.say(['pip', 'bwee.', 'glad'], ['', '(They all say it back. Very quietly. So as not to frighten the fish.)']); }
   await give(c, { gear: 'pointyhat' });
@@ -80,7 +80,7 @@ const marrowed: Scene = async (c) => { await marrow(c); c.f.leave('beryl2'); if 
 const tarry: Scene = async (c) => {
   if (!c.is('fishing')) {
     c.set('fishing');
-    await c.say(['tarry', 'I went OUT. I did. I got right out past the end of the pier.', 'glad'], ['tarry', 'And there it was. The one that got away. Forty years I’ve been telling people about that fish. It’s been THIS big. It’s been THIS big. Down the inn, Christmas before last, it was as big as a bus.', 'worried'], ['tarry', 'Well. It’s heard. It’s as big as a bus.', 'shock'], ['tarry', 'I’ve come back in for a bit. To let it go first.', 'worried']);
+    await c.say(['tarry', 'I went OUT. I did. I got right out past the end of the pier.', 'glad', 'cheer'], ['tarry', 'And there it was. The one that got away. Forty years I’ve been telling people about that fish. It’s been THIS big. It’s been THIS big. Down the inn, Christmas before last, it was as big as a bus.', 'worried'], ['tarry', 'Well. It’s heard. It’s as big as a bus.', 'shock'], ['tarry', 'I’ve come back in for a bit. To let it go first.', 'worried']);
   }
   if ((await c.pick('TARRY’s boat’s bobbing about. There’s room for you, if you all breathe in.', 'GO AND HAVE A LOOK', 'NOT JUST YET')) !== 0) return;
   await c.t.dark(600); c.noise('splash', 0.8, 0.6); await c.wait(700); await c.t.light(500);
@@ -132,15 +132,15 @@ const POST: Record<string, { name: string; where: string; lines: readonly Line[]
   des: { name: 'DES', where: 'THE OVERFLOW', lines: [['dash', 'DES— van— overflow— that’s the whole address—'], ['des', '“DEAR DES. WHEN YOU’VE DROPPED THAT ROLL OFF, GO HOME. YOU’RE ON HOLIDAY. YOU’VE BEEN ON HOLIDAY THE WHOLE TIME.”'], ['des', 'I THOUGHT it was quiet.', 'shock']] },
   tuppence: { name: 'TUPPENCE', where: 'THE OVERFLOW', lines: [['dash', 'Is there a TUPPENCE— it’s got a biscuit in it— I can FEEL it—', 'glad'], ['tuppence', '“WHEN YOU GET TO THE FRONT, GET ONE FOR ME AS WELL. LOVE, GRANDAD.”', 'glad'], ['tuppence', 'I’ve been holding his place. He went to see what it was for.', 'worried'], ['', 'She breaks the biscuit in half. She puts one half back in the envelope, and folds it down.']] },
   edie: { name: 'EDIE', where: 'THE WAITING ROOM', lines: [['dash', 'EDIE— it says MRS— it says THE KITCHEN—'], ['edie', 'Oh! I sent off for this! It’s how to do it if you’ve got no sugar!', 'glad'], ['edie', '“DEAR MADAM. USE LESS.”'], ['edie', '...Forty years I’ve been using MORE.', 'shock']] },
-  tarry2: { name: 'CAPTAIN TARRY', where: 'the harbour', lines: [['dash', 'It’s OFFICIAL— it’s got an anchor on— it’s ever so old—', 'glad'], ['tarry', '“PERMISSION TO SAIL. AT YOUR EARLIEST CONVENIENCE.” It’s from the harbour master. It’s from the harbour master BEFORE last.'], ['tarry', 'So I could’ve just GONE?', 'shock'], ['dash', 'You could’ve just gone—'], ['tarry', 'Well, I’ll be blowed.', 'shock'], ['tarry', '...I’m glad I’d the letter to wait for, mind. I’d only have had to think of something else.', 'glad']] },
-  mo: { name: 'MO', where: 'NEARLY', lines: [['dash', 'MO— the house with the broken gate— the UNIVERSE— are you MO—'], ['mo', 'It’s from ME!', 'glad'], ['mo', '“DEAR MO. HOW ARE YOU. I AM FINE. I AM JUST SEEING IF THIS WORKS.”'], ['mo', 'It WORKS!', 'glad'], ['', 'He’s gone to write back.']] },
+  tarry2: { name: 'CAPTAIN TARRY', where: 'the harbour', lines: [['dash', 'It’s OFFICIAL— it’s got an anchor on— it’s ever so old—', 'glad'], ['tarry', '“PERMISSION TO SAIL. AT YOUR EARLIEST CONVENIENCE.” It’s from the harbour master. It’s from the harbour master BEFORE last.'], ['tarry', 'So I could’ve just GONE?', 'shock'], ['dash', 'You could’ve just gone—', undefined, 'laugh'], ['tarry', 'Well, I’ll be blowed.', 'shock'], ['tarry', '...I’m glad I’d the letter to wait for, mind. I’d only have had to think of something else.', 'glad']] },
+  mo: { name: 'MO', where: 'NEARLY', lines: [['dash', 'MO— the house with the broken gate— the UNIVERSE— are you MO—'], ['mo', 'It’s from ME!', 'glad', 'cheer'], ['mo', '“DEAR MO. HOW ARE YOU. I AM FINE. I AM JUST SEEING IF THIS WORKS.”'], ['mo', 'It WORKS!', 'glad', 'cheer'], ['', 'He’s gone to write back.']] },
 };
 const SIX = Object.keys(POST);
 const bag: Scene = async (c) => {
   if (!c.is('chain') || c.is('sixpost') || !c.g.party.some((m) => m.id === 'dash')) return;
   c.set('sixpost');
   await c.wait(400); await c.out('n');
-  await c.say(['dash', 'Hang on— hang ON—', 'shock'], ['', 'She’s got her whole arm in the bag. She’s got her head in it.'], ['dash', 'There’s SIX— right down in the bottom— they’ve been under the BISCUITS—', 'shock'], ['dash', 'They’ve got NAMES on— proper names— they’re not for the machine, they’re for PEOPLE—', 'worried']);
+  await c.say(['dash', 'Hang on— hang ON—', 'shock'], ['', 'She’s got her whole arm in the bag. She’s got her head in it.'], ['dash', 'There’s SIX— right down in the bottom— they’ve been under the BISCUITS—', 'shock', 'point'], ['dash', 'They’ve got NAMES on— proper names— they’re not for the machine, they’re for PEOPLE—', 'worried']);
   await c.in();
   await c.got(`ODD JOB: THE LAST SIX LETTERS. For ${SIX.map((k) => POST[k].name).join(', ').replace(/, ([^,]*)$/, ', and $1')}. (Just talk to them. There’s no rush on any of it. It’s only second class.)`);
 };
@@ -214,7 +214,7 @@ const and: Scene = async (c) => {
   await c.say(['comma', 'And?']);
   if (!c.is('anded')) {
     c.set('anded');
-    await c.say(['comma', 'And THEN what?'], ['', '(He’s told it all of it. It’s sat through the whole thing. It’s leaning forward.)'], ['comma', 'Only I’ve been thinking. I’m not the end of anything now, am I? I’m just the bit where you breathe in.'], ['comma', 'You could go again. From the top. If you’d LIKE.', 'glad']);
+    await c.say(['comma', 'And THEN what?'], ['', '(He’s told it all of it. It’s sat through the whole thing. It’s leaning forward.)'], ['comma', 'Only I’ve been thinking. I’m not the end of anything now, am I? I’m just the bit where you breathe in.'], ['comma', 'You could go again. From the top. If you’d LIKE.', 'glad', 'cheer']);
     await c.got('ANOTHER GO: it all happens again. You keep your level, your BOLTS, your bag, and everything you’ve got on. But everybody you meet’s been practising. And whatever you find, or buy, is a bit better than it was last time: look for the +.');
   }
   if ((await c.pick(`Go round ${TIMES[r] ?? 'yet ANOTHER'} time? You won’t be able to come back to this one.`, 'NOT JUST YET', 'ANOTHER GO')) !== 1) return void (await c.say(['comma', 'No rush.'], ['comma', '...And?']));

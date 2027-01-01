@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { shaky } from './prefs';
 import { rumble } from './rumble';
-import type { Sheet } from './art/pix';
+import { ACTS, type Act, type Sheet } from './art/pix';
+import type { Mood } from './art/moods';
 import type { PackId } from './game/data';
 import { BIG, HAD, HOLD_AT, inStile, nearest, type GameMap, type Near, type Npc } from './game/maps';
 import { FACE } from './game/grip';
@@ -78,7 +79,7 @@ export class Field {
   private make(n: Npc): Someone {
     const s = new Sprite(this.art(n.who), this.world.stand);
     s.fx.uRim.value.set(this.world.rim);
-    s.set(this.stood(s, n.face ?? 's'), n.face === 'w');
+    s.set(n.act ?? this.stood(s, n.face ?? 's'), n.face === 'w');
     s.pos.set(n.x, this.map.height(n.x, n.z), n.z);
     s.mesh.position.y = n.up ?? 0; if ((n.up ?? 0) > 2) this.hang(s, n.x);
     if (n.size) s.size(n.size);
@@ -90,6 +91,47 @@ export class Field {
   private up(n: Npc): boolean { if (HAD(this.g.flags) && !n.id.endsWith('6') && this.map.npcs.includes(n)) return false; return typeof n.awake === 'function' ? n.awake(this.g.flags) : !!n.awake; }
   /** (Foes only face one way) */
   private stood(s: Sprite, w: Way): string { return 's0' in s.sheet.names ? `${w === 'w' ? 'e' : w}0` : 'idle0'; }
+
+  // Acting -------------------------------------------------------------------------------------------------------------------
+  /** What they're in the middle of: see ACTS in pix.ts. It lasts till they walk off, turn round, or the scene's over. */
+  private readonly acts = new Map<string, { what: Act; flip: boolean; t0: number; ms: number; was: string; wasFlip: boolean }>();
+  act(id: string, what: Act | null, ms = Infinity): void {
+    const s = this.who(id), now = this.acts.get(id);
+    if (now) { this.acts.delete(id); if (s && !what) s.set(now.was, now.wasFlip); }
+    if (s && what && what in s.sheet.names) this.acts.set(id, { what, flip: ACTS[what].dir === 'e' && (what === 'point' && this.shot && Math.abs(this.shot.x - s.pos.x) > 1 ? this.shot.x < s.pos.x : this.faces(id, s)), t0: performance.now(), ms, was: now?.was ?? s.frame, wasFlip: now?.wasFlip ?? s.flip });
+  }
+  /** Whether that's to the left. */
+  private faces(id: string, s: Sprite): boolean { return id === 'ultraguy' ? this.face === 'w' : id === 'pip' && this.party[1] ? this.pipFace === 'w' : s.flip; }
+  /** A little jump, or a shiver, when they say something. */
+  private readonly jolts = new Map<Sprite, { mood?: Mood; t0: number }>();
+  speaks(who: string, mood?: Mood, act?: Act): void {
+    const id = who === 'pipstill' ? 'pip' : who, s = this.who(id) ?? [...this.extras.values(), ...this.npcs.values()].find((p) => (p.n.who === id || p.n.who.startsWith(`${id}_`)) && (!this.still || this.up(p.n)))?.s;
+    if (!s || !s.blob.visible) return;
+    this.jolts.set(s, { mood, t0: performance.now() });
+    // (Nobody talks to the back of the stage: they turn side on, so you can see their face)
+    if (this.who(id) === s && !this.free && /^n\d$/.test(s.frame) && !this.acts.has(id)) { const mid = this.shot && Math.abs(this.shot.x - s.pos.x) > 0.3 ? this.shot.x : id === 'ultraguy' ? s.pos.x + 1 : this.pos.x + 0.01; this.turnTo(id, mid > s.pos.x ? 'e' : 'w'); }
+    const key = this.who(id) === s ? id : null, at = key && this.acts.get(key);
+    if (key && at && at.ms < Infinity) this.act(key, null);
+    if (key && act) { this.act(key, act, 60000); return; }
+    // (If they're stood there doing nothing, and you can see their face)
+    if (key && !this.acts.has(key) && /^([se]|idle)\d$/.test(s.frame) && !this.free) { if (mood === 'shock') this.act(key, 'gasp', 650); else if (mood === 'sad') this.act(key, 'slump', 1500); }
+  }
+  /** Black along the top and the bottom, when it matters. */
+  private bars: HTMLElement | null = null;
+  wide(on: boolean): void { if (on === !!this.bars) return; if (on) { const b = (this.bars = el('bars', '<i></i><i></i>')); void b.offsetHeight; b.classList.add('on'); } else { const b = this.bars!; this.bars = null; b.classList.remove('on'); setTimeout(() => b.remove(), 700); } }
+  private acting(): void {
+    const now = performance.now();
+    if (this.free && this.bars) { const b = this.bars; this.bars = null; b.classList.remove('on'); setTimeout(() => b.remove(), 700); }
+    if (this.free && this.acts.size) for (const id of [...this.acts.keys()]) this.act(id, null);
+    for (const [id, a] of this.acts) { const s = this.who(id), t = now - a.t0; if (!s) this.acts.delete(id); else if (t > a.ms) this.act(id, null); else s.set(a.what === 'laugh' && Math.floor(t / 150) % 2 ? 'laugh2' : a.what, a.flip); }
+    for (const [s, j] of this.jolts) {
+      const t = (now - j.t0) / 1000, hop = (at: number, long: number, up: number) => (t > at && t < at + long ? Math.sin(((t - at) / long) * Math.PI) * up : 0), m = j.mood, h = s.hold;
+      h.position.y = m === 'shock' ? hop(0, 0.26, 0.34) : m === 'glad' ? hop(0, 0.18, 0.15) + hop(0.2, 0.18, 0.1) : m === 'cross' ? hop(0, 0.14, 0.09) : m === 'sad' ? 0 : hop(0, 0.16, 0.07);
+      h.position.x = (m === 'cross' && t < 0.35 ? Math.sin(t * 70) * 0.04 : m === 'worried' && t < 0.5 ? Math.sin(t * 55) * 0.018 : 0) * shaky();
+      h.scale.y = m === 'sad' ? 1 - 0.06 * Math.min(1, t * 3) * Math.max(0, Math.min(1, (2.2 - t) * 2)) : m === 'shock' ? 1 + hop(0, 0.2, 0.1) : 1;
+      if (t > 2.3) { h.position.set(0, 0, 0); h.scale.y = 1; this.jolts.delete(s); }
+    }
+  }
 
   // For scenes ----------------------------------------------------------------------------------------------------------------
   who(id: string): Sprite | null { return id === 'ultraguy' ? this.party[0] : id === 'pip' && this.party[1] ? this.party[1] : (this.extras.get(id) ?? this.npcs.get(id))?.s ?? null; }
@@ -104,6 +146,19 @@ export class Field {
     for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); this.put(id, x0 + (x - x0) * k, z0 + (z - z0) * k); s.mesh.position.y = y0 + (up - y0) * k + Math.sin(k * Math.PI) * over; if (k >= 1) break; await sleep(12); }
     if (up > 2) this.hang(s, x);
   }
+  /** Up in the air, and down where they were. */
+  async hop(id: string, up = 0.6, ms = 380): Promise<void> {
+    const s = this.who(id), t0 = performance.now();
+    if (!s) return;
+    for (;;) { const k = Math.min(1, (performance.now() - t0) / ms); s.hold.position.y = Math.sin(k * Math.PI) * up; if (k >= 1) break; await sleep(12); }
+  }
+  /** Knocked back, still looking at whatever did it. */
+  async fling(id: string, dx: number, dz: number, ms = 460, over = 0.9): Promise<void> {
+    const s = this.who(id), [x0, z0] = this.where(id), [x1, z1] = this.near_(x0 + dx, z0 + dz), t0 = performance.now();
+    if (!s) return;
+    this.act(id, 'gasp', ms + 500);
+    for (;;) { const k = Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - k) ** 2; this.put(id, x0 + (x1 - x0) * e, z0 + (z1 - z0) * e); s.hold.position.y = Math.sin(k * Math.PI) * over; if (k >= 1) break; await sleep(12); }
+  }
   /** Whoever a scene's brought on, they live here now: you can go and talk to them. */
   stay(id: string): void { const n = this.map.npcs.find((o) => o.id === id); this.leave(id); if (n) this.npcs.set(id, this.make(n)); }
   put(id: string, x: number, z: number): void {
@@ -112,8 +167,11 @@ export class Field {
     const p = this.extras.get(id) ?? this.npcs.get(id);
     if (p) { p.x = p.tx = x; p.z = p.tz = z; p.s.pos.set(x, this.map.height(x, z), z); }
   }
+  /** Where somebody is. */
+  spot(id: string): [number, number] { return this.where(id); }
   private where(id: string): [number, number] { if (id === 'ultraguy') return [this.pos.x, this.pos.z]; if (id === 'pip' && this.party[1]) return [this.pip.x, this.pip.z]; const p = this.extras.get(id) ?? this.npcs.get(id); return p ? [p.x, p.z] : [this.pos.x, this.pos.z]; }
   turnTo(id: string, w: Way): void {
+    this.acts.delete(id);
     if (id === 'ultraguy') { this.face = w; return; }
     if (id === 'pip' && this.party[1]) { this.pipFace = w; return; }
     const s = this.who(id);
@@ -224,6 +282,7 @@ export class Field {
     this.pos.y = this.map.height(this.pos.x, this.pos.z);
     this.line(going);
     this.people(dt);
+    this.acting();
     this.find();
     // The camera, keeping off the edges of the world
     const m = this.map, o = this.shot ?? this.pos, tx = Math.max(10.5, Math.min(m.w - 10.5, o.x)), tz = Math.max(4, Math.min(m.h - 5.8, o.z)), k = 1 - Math.exp(-dt * (this.shot ? 2.6 : 6));
@@ -276,7 +335,7 @@ export class Field {
   /** Turns to look at you. */
   turn(id: string): void {
     const p = this.npcs.get(id);
-    if (!p || (p.n.up ?? 0) > 2 || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
+    if (!p || p.n.act || (p.n.up ?? 0) > 2 || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
     const dx = this.pos.x - p.x, dz = this.pos.z - p.z, side = Math.abs(dx) > Math.abs(dz);
     p.s.set(`${side ? 'e' : dz > 0 ? 's' : 'n'}0`, side && dx < 0);
   }
@@ -296,5 +355,5 @@ export class Field {
   hide(): void { this.prompt.style.display = 'none'; }
   leave(id: string): void { for (const m of [this.extras, this.npcs]) { m.get(id)?.s.dispose(); m.delete(id); } }
   keep(): void { this.g.map = this.map.id; this.g.x = this.pos.x; this.g.z = this.pos.z; }
-  dispose(): void { this.prompt.remove(); for (const b of this.bubbles) b.e.remove(); for (const p of this.extras.values()) p.s.dispose(); for (const s of this.party) s.dispose(); for (const n of this.npcs.values()) n.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
+  dispose(): void { this.bars?.remove(); this.prompt.remove(); for (const b of this.bubbles) b.e.remove(); for (const p of this.extras.values()) p.s.dispose(); for (const s of this.party) s.dispose(); for (const n of this.npcs.values()) n.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
 }

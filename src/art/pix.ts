@@ -127,6 +127,14 @@ export function sheet(w0: number, h0: number, frames: Record<string, (p: Pix) =>
 
 /** Having a go, a frame at a time: draw back, let go, hold it, and where it ends up. (`swing`'s only there for a blink: it's the one with the blur) */
 export const FIGHT = ['idle0', 'idle1', 'wind', 'swing', 'attack', 'after', 'cast', 'cast2', 'hurt', 'wait', 'win', 'win2', 'down'] as const;
+/** Acting, for scenes: which way they're facing for it, how they feel, and how far over (and how squashed). */
+export const ACTS = {
+  point: { dir: 'e' }, hug: { dir: 'e', lean: [3, 0] }, up: { dir: 'e', lean: [-4, 0] }, sit: { dir: 's' }, slump: { dir: 's', mood: 'sad', lean: [0, 3] }, gasp: { dir: 's', mood: 'shock' },
+  lift: { dir: 's', mood: 'worried' }, cheer: { dir: 's', mood: 'glad', open: true }, laugh: { dir: 's', mood: 'glad', open: true }, laugh2: { dir: 's', mood: 'glad', lean: [0, 2] },
+} as const satisfies Record<string, { dir: 's' | 'e'; mood?: 'glad' | 'shock' | 'sad' | 'worried'; open?: boolean; lean?: readonly [number, number] }>;
+export type Act = Exclude<keyof typeof ACTS, 'laugh2'>;
+/** Where a hand goes for it, from the shoulder: how far out, and how far down. */
+export const HANDS: Partial<Record<string, readonly [number, number]>> = { sit: [-0.5, 7], slump: [-0.5, 8], gasp: [-1.6, -3.4], lift: [1.2, -10], cheer: [2.6, -9], laugh: [-3.6, 6], laugh2: [-3.6, 5] };
 /** A bit of blur: a slice of a ring, from one angle round to another, thin at the end it came from. */
 export const arc = (cx: number, cy: number, r: number, from: number, to: number, thick = 4): Inside => (x, y) => {
   let a = Math.atan2(y - cy, x - cx); while (a < from) a += Math.PI * 2;

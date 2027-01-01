@@ -81,11 +81,14 @@ const nextArt = (fill?: Ramp): (() => Sheet) => () => {
 };
 
 /** NEXT, once it's been finished. (It'd been on tiptoe) */
-export const nextDone = (fill: Ramp): (() => Sheet) => () => ({ moods: () => nextFace(fill), ...sheet(30, 34, Object.fromEntries(['idle0', 'idle1'].map((pose, y) => [pose, (p: Pix) => {
+export const nextDone = (fill: Ramp): (() => Sheet) => () => ({ moods: () => nextFace(fill), ...sheet(30, 34, Object.fromEntries(['idle0', 'idle1', 'sit', 'slump', 'gasp', 'cheer', 'laugh', 'laugh2', 'hug'].map((pose, i) => [pose, (p: Pix) => {
+  const y = pose === 'idle1' || pose === 'laugh2' ? 1 : pose === 'sit' ? 5 : 0, feel = ({ slump: 'sad', gasp: 'shock', cheer: 'glad', laugh: 'glad', laugh2: 'glad' } as const)[pose], up = pose === 'cheer' ? -11 : pose === 'gasp' ? -6 : 0;
   p.part(poly([11, 18 + y], [19, 18 + y], [22, 32], [8, 32]), fill).part(ell(15, 11 + y, 8.6, 8.2), fill);
-  for (const x of [4.5, 25.5]) p.part(ell(x, 24 + y, 2.6, 2.4), fill);
-  p.px(12, 9 + y, K, 2, 4).px(18, 9 + y, K, 2, 4).px(12, 9 + y, '#ffffff', 1, 1, true).px(18, 9 + y, '#ffffff', 1, 1, true).px(13, 15 + y, K).px(14, 16 + y, K, 4, 1).px(18, 15 + y, K);
+  for (const x of pose === 'hug' ? [24, 28] : [4.5, 25.5]) p.part(ell(x, 24 + y + up, 2.6, 2.4), fill);
+  if (feel) features(p, 12, 18, 8 + y, 3, 15, 16 + y, { mood: feel, open: pose !== 'slump' });
+  else p.px(12, 9 + y, K, 2, 4).px(18, 9 + y, K, 2, 4).px(12, 9 + y, '#ffffff', 1, 1, true).px(18, 9 + y, '#ffffff', 1, 1, true).px(13, 15 + y, K).px(14, 16 + y, K, 4, 1).px(18, 15 + y, K);
   p.outline();
+  if (pose === 'slump') p.lean(0, 3);
 }]))) });
 
 const BLOT: Ramp = ['#8a90d0', '#34386a', '#1e2040', '#10122a'], WAX: Ramp = ['#ffc0b0', '#e04850', '#a82440', '#64142c'], RIB: Ramp = ['#d8c8ff', '#8c70e0', '#5c44a8', '#382870'];

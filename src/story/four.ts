@@ -19,7 +19,7 @@ const arrive: Scene = async (c) => {
     ['', 'There isn’t any more colour. It stopped a mile or so back. After that it was only lines.'],
     ['tock', 'This is the end of the line. I don’t mean the railway.', 'worried'],
     ['cull', 'THIS IS PAPER.', 'worried'],
-    ['rivet', 'And there they all are. Look. Right the way up.', 'shock'],
+    ['rivet', 'And there they all are. Look. Right the way up.', 'shock', 'up'],
     ['', 'There’s a queue. It isn’t pushing. It’s been here since the first day.'],
   );
   await c.in();
@@ -48,7 +48,7 @@ const list: Scene = async (c) => {
     ['rivet', 'What list?'],
     ['cull', 'THE LIST. ALL OF IT. I WAS NOT ALLOWED TO SEE IT.', 'worried'],
     ['cull', '“GROUND. SKY. A HILL. ANOTHER HILL, FOR BALANCE. A RIVER. SOMEWHERE FOR IT TO GO. THE MAYOR. THE MAYOR’S HAT.”'],
-    ['tock', 'Are we on it? ...“A STATION CLOCK, WITH TWO LITTLE” oh. Oh, that’s us. There’s a drawing. We’re holding HANDS.', 'glad'],
+    ['tock', 'Are we on it? ...“A STATION CLOCK, WITH TWO LITTLE” oh. Oh, that’s us. There’s a drawing. We’re holding HANDS.', 'glad', 'point'],
     ['cull', 'THEY ARE ALL CROSSED OFF. ONE THING, AND THEN THE NEXT THING. ALL THE WAY DOWN TO HERE.'],
   );
   await c.wait(600);
@@ -96,12 +96,12 @@ const dotsIn: Scene = async (c) => {
   if (c.is('dotsin') || c.is('dots')) return;
   c.set('dotsin');
   await c.wait(300); await c.out('n');
-  await c.say(['tock', 'It’s dots.'], ['cull', 'IT IS A PUZZLE BOOK. FOR THE TRAIN. I AM NOT ALLOWED TO DELETE THESE. THEY LIKED THESE.'], ['rivet', 'They’ve forgot the numbers.'], ['tock', 'It’s all right if you’re late to a dot. It doesn’t go anywhere.', 'glad']);
+  await c.say(['tock', 'It’s dots.', undefined, 'up'], ['cull', 'IT IS A PUZZLE BOOK. FOR THE TRAIN. I AM NOT ALLOWED TO DELETE THESE. THEY LIKED THESE.'], ['rivet', 'They’ve forgot the numbers.'], ['tock', 'It’s all right if you’re late to a dot. It doesn’t go anywhere.', 'glad']);
   await c.in();
 };
 const joined: Scene = async (c) => {
   c.look(12, 9, 1.2);
-  await c.say(['', 'The line goes all the way round, over the top and down the other side.'], ['tock', 'It’s a bridge!', 'glad'], ['cull', 'IT IS A HILL.', 'cross'], ['rivet', 'It’s a loaf.'], ['pip', 'bwee!', 'glad'], ['rivet', '...PIP says it’s a big PIP. It is, as well. Look at it.', 'glad']);
+  await c.say(['', 'The line goes all the way round, over the top and down the other side.'], ['tock', 'It’s a bridge!', 'glad', 'point'], ['cull', 'IT IS A HILL.', 'cross', 'point'], ['rivet', 'It’s a loaf.', undefined, 'point'], ['pip', 'bwee!', 'glad', 'cheer'], ['rivet', '...PIP says it’s a big PIP. It is, as well. Look at it.', 'glad', 'laugh']);
   c.look();
 };
 /** It does the marking. It was never told what for. */
@@ -127,7 +127,7 @@ const redpen: Scene = async (c) => {
   await c.say(['idea', 'Is that ME? Is that for ME?'], ['redpen', '...It’s a good colour for it, red. I’d never noticed.']);
   await c.wait(600);
   await c.say(['redpen', 'CULL. Hold still.'], ['', 'It’s got a sheet of gold stars. It’s a full sheet. It’s never used one. It sticks one on CULL’s frame, up in the corner.']);
-  bestow(c.g, 'star');
+  bestow(c.g, 'star'); c.noise('pickup', 1.3); c.look(12.5, 8.4, 0.66);
   await c.emote('cull', '...', 1300);
   await c.say(['cull', 'THERE IS SOMETHING IN MY EYE.', 'sad'], ['rivet', 'It’s all eye, love, you.', 'glad'], ['cull', 'YES. SO THERE IS A LOT OF IT.', 'sad']);
   await c.got('Got a GOLD STAR. It’s CULL’s. It earned it.');
@@ -137,14 +137,14 @@ const redpen: Scene = async (c) => {
 };
 /** An idea, stood nicely. */
 const grandson: Scene = async (c) => {
-  if (c.is('caked')) return chat('grand2', [[['grandson', 'I’ve got HANDS! I’ve got JAM on them! It’s a coffee and walnut, there isn’t any jam in it, I don’t know HOW!', 'glad']], [['grandson', 'She’s called EDIE. I’ve got a nan called EDIE. I’m going to say it when I get off the train.', 'glad']]]);
+  if (c.is('caked')) return chat('grand2', [[['grandson', 'I’ve got HANDS! I’ve got JAM on them! It’s a coffee and walnut, there isn’t any jam in it, I don’t know HOW!', 'glad', 'cheer']], [['grandson', 'She’s called EDIE. I’ve got a nan called EDIE. I’m going to say it when I get off the train.', 'glad']]]);
   if (!c.is('cake')) return chat('grand1', [[['idea', 'I’m SOMEBODY’S GRANDSON. I’ve only been mentioned.'], ['idea', 'I don’t know whose. It got to the brackets, and stopped.']], [['idea', 'I’m stood up straight in case she comes.']]]);
   if (c.g.party.length < 2) return c.say(['idea', 'Is that for me? ...Hadn’t you better go and find your friends, first? I can wait. I’m good at it.']);
   await c.say(['idea', 'I’m SOMEBODY’S GRANDSON. I’ve only been'], ['rivet', 'You’re EDIE’s. She’s sent you a cake.', 'glad']);
   await c.emote('grand1', '!', 1000);
   await c.say(['idea', 'I’m EDIE’S.'], ['', 'He says it a few more times, to see what it’s like. Every time he does, there’s a bit more of him.'], ['idea', 'What am I like? Did she say?'], ['tock', 'She said you’d be stood nicely.', 'glad'], ['idea', 'I AM! I AM STOOD NICELY!']);
   c.noise('powerUp'); c.t.flash(); c.set('caked');
-  c.gone('grand1'); c.f.add('grand2', 'grandson', 21.6, 52.4, 's');
+  c.gone('grand1'); c.f.add('grand2', 'grandson', 21.6, 52.4, 's'); c.act('grand2', 'cheer'); void c.hop('grand2', 3); c.all('cheer', 'rivet', 'tock', 'pip');
   await c.wait(900);
   await c.say(['cull', 'I DID NOT DO THAT. I HAVE NOT GOT MY PENCIL OUT.', 'shock'], ['rivet', 'No. That was just the cake.', 'glad'], ['', 'He gives them all a slice. There’s a good bit left over, wrapped in a napkin.']);
   c.g.bag.urn += 2; c.g.bag.bun += 2;
@@ -182,7 +182,9 @@ const backlog: Scene = async (c) => {
   c.look(18, 12.6, 1.1);
   await c.wait(500);
   if (first) {
-    c.set('logmet');
+    c.set('logmet'); c.wide();
+    for (const k of [0.4, 0.7, 1.1]) { c.shake(k); c.noise('crumble', 1.3 - k * 0.5, 0.7); await c.wait(430); }
+    await c.f.fling('ultraguy', 0, 1);
     await c.say(
       ['', 'It’s a pile of paper. It’s everything there was still to do. It’s got up.'],
       ['backlog', 'Oh, what NOW? Can’t you see I’m? I’ve got the TIDES to do, I’ve got all of FEBRUARY, nobody’s even STARTED on'],
@@ -196,10 +198,10 @@ const backlog: Scene = async (c) => {
     lines: {
       start: [['', 'There’s only him. It’s how it started. It seemed bigger, then, with only him in it.']],
       join: [
-        ['rivet', 'You left your TICKET!', 'cross'], ['pip', 'BWEE!', 'cross'],
+        ['rivet', 'You left your TICKET!', 'cross', 'point'], ['pip', 'BWEE!', 'cross', 'point'],
         ['rivet', '“ADMIT ONE.” You know what I thought, when I found that? I thought: one WHAT?'],
         ['cull', 'WE DISCUSSED IT. IT DOES NOT SAY ONE PERSON.'], ['tock', 'It could be one LOT. We’re one lot. Sorry we’re late, that was me.', 'worried'],
-        ['rivet', 'So that’s us admitted. All one of us. Now BUDGE UP.', 'glad'],
+        ['rivet', 'So that’s us admitted. All one of us. Now BUDGE UP.', 'glad', 'laugh'],
       ],
     },
   });
@@ -214,13 +216,17 @@ const backlog: Scene = async (c) => {
     ['backlog', '...HELPING?'],
   );
   await c.wait(700);
-  await c.say(['rivet', 'Right. Give us February.', 'glad'], ['tock', 'I’ll have the tides. They’re only a bit late.'], ['cull', 'I WILL TAKE “KNOTS”.'], ['pip', 'bwee!', 'glad'], ['', '(PIP’s taken the biggest one it could lift. It says MISC.)']);
+  await c.say(['rivet', 'Right. Give us February.', 'glad'], ['tock', 'I’ll have the tides. They’re only a bit late.'], ['cull', 'I WILL TAKE “KNOTS”.'], ['pip', 'bwee!', 'glad', 'cheer'], ['', '(PIP’s taken the biggest one it could lift. It says MISC.)']);
   await c.emote('backlog', '!', 700);
   await c.f.fadeOut('backlog', 1800);
   c.set('backlog');
   await c.say(['', 'There’s a way through, behind where it was. There’s a light on.']);
   await c.emote('ultraguy', '...', 900);
-  await c.say(['rivet', 'And you. If you EVER do that again, I’ll weld you to the seat.', 'cross'], ['rivet', 'You think it’s your fault you got a go? Everybody that’s here got somebody else’s go. You don’t give it BACK.', 'cross'], ['tock', 'You could share it, though. I’d think.', 'worried'], ['', 'They look at the light. It’s small, and it’s yellow, and it’s been left on.']);
+  c.look(18, 15, 0.7);
+  await c.say(['rivet', 'And you. If you EVER do that again, I’ll weld you to the seat.', 'cross'], ['rivet', 'You think it’s your fault you got a go? Everybody that’s here got somebody else’s go. You don’t give it BACK.', 'cross'], ['tock', 'You could share it, though. I’d think.', 'worried']);
+  c.wide(); await c.hug('rivet', 'ultraguy', 1000); await c.walk('tock', ...c.beside('ultraguy', -0.95), 3); c.act('tock', 'hug'); await c.walk('pip', ...c.beside('pip', 0), 5); c.act('pip', 'laugh'); await c.wait(1700);
+  for (const id of ['ultraguy', 'rivet', 'tock', 'cull', 'pip']) c.face(id, 'n');
+  await c.say(['', 'They look at the light. It’s small, and it’s yellow, and it’s been left on.']);
   await c.in(); c.look();
   c.noise('clear');
   await c.got('Everybody’s back. The way’s open, to the north.');
@@ -238,7 +244,7 @@ export const FOUR: Chapter = {
     marked1: (c) => (c.is('redpen') ? chat('marked1', [[['idea', 'I got a TICK! I’m a LIGHTHOUSE, BUT FOR CATS! And I got a TICK!']], [['idea', 'It’s so they can see where the land is, and not go there.']]]) : c.say(['', 'It’s got a big red cross on it. It’s trying to stand so you can’t see.'])),
     marked2: (c) => (c.is('redpen') ? chat('marked2', [[['idea', 'I’m SOUP, BUT YOU WEAR IT. I got three out of ten.'], ['idea', 'It said that’s three more than I’d have got YESTERDAY.']]]) : c.say(['idea', 'Don’t look at it in the eye. Don’t slouch. And don’t say “sort of”.'])),
     halfidea: (c) => chat('halfidea', [[['idea', 'I’m AN IDEA FOR A HOUSE. Mind the stairs. There aren’t any.'], ['idea', 'They did the front. It’s a lovely front. They said they’d see to the rest when they knew who lived in it.']], [['idea', 'You couldn’t... live in it a bit, could you? Just for a minute? Just stand there, like you’ve lost your keys?'], ['', '(He pats his pockets.)'], ['idea', 'Oh, that’s LOVELY.']]]),
-    drafta: (c) => chat('drafta', [[['drafta', 'You’re him! You’re the one that came OUT! What’s it like?', 'shock'], ['', '(He thinks. He holds his arms out, about that wide.)'], ['drafta', '...All that? Really?', 'shock']], [['drafta', 'I’m the green one. It clashed with the hills. You couldn’t see me. I kept getting left behind in FIELDS.', 'sad']]]),
+    drafta: (c) => chat('drafta', [[['drafta', 'You’re him! You’re the one that came OUT! What’s it like?', 'shock', 'cheer'], ['', '(He thinks. He holds his arms out, about that wide.)'], ['drafta', '...All that? Really?', 'shock']], [['drafta', 'I’m the green one. It clashed with the hills. You couldn’t see me. I kept getting left behind in FIELDS.', 'sad']]]),
     draftb: (c) => chat('draftb', [[['draftb', 'It was the moustache that did for me. They said it made me look like I’d got opinions.', 'worried']], [['draftb', 'No hard feelings, son. Somebody had to be him. You’ve got the legs for it.', 'glad']]]),
     draftc: (c) => chat('draftc', [[['draftc', 'I talked. I was the one that TALKED. They gave me a great long speech, about hope, and I did it, and they looked at it for ages.', 'sad'], ['draftc', 'And then they said: “No. He’d just help, wouldn’t he.”', 'sad']], [['draftc', 'There was one before us. Before any of us. On an ENVELOPE. We don’t see him. He used to sit up there and look at the door.', 'sad']]]),
     z_rivet: (c) => c.say(['', 'She’s asleep. She’s got one hand on a spanner.']), z_cull: (c) => c.say(['', 'It’s closed its eye, to be polite. It’s snoring, to be politer.']), z_tock: (c) => c.say(['', 'He’s meant to be on watch. He’ll be starting any minute.']), z_pip: (c) => c.say(['', '“...bwee.”'], ['', '(He nearly wakes it up. He doesn’t.)']) },

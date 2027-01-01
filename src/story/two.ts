@@ -13,7 +13,7 @@ const arrive: Scene = async (c) => {
   c.look();
   await c.out('n');
   await c.say(
-    ['rivet', 'There. Smell that. Chips, and rust. I did my apprenticeship on that pier.', 'glad'],
+    ['rivet', 'There. Smell that. Chips, and rust. I did my apprenticeship on that pier.', 'glad', 'up'],
     ['pip', 'bwee?', 'worried'],
     ['rivet', 'No, it’s meant to go in and out, love. The sea. That’s the main thing about it.', 'glad'],
     ['', 'There’s a wave, half way up the beach. It’s been half way up the beach since Tuesday.'],
@@ -27,9 +27,9 @@ const arrive: Scene = async (c) => {
 const held = (id: string, before: readonly Line[][], after: readonly Line[][]): Scene => (c) => chat(`${id}${c.is('operator') ? '2' : ''}`, c.is('operator') ? after : before);
 const major = held('major',
   [[['major', 'Yes. Yes, I’ll hold. No, I’m still here.', 'worried'], ['major', 'I’m ringing my brother. He’s a MAYOR, you know. Halfway up the... well, HALFWAY.'], ['major', 'I only wanted to ask how he was. That was in the spring.', 'sad']], [['major', 'I’m fourth in the queue. I was third, yesterday. I expect that’s a good sign.', 'worried']]],
-  [[['major', 'I got THROUGH! He talked for an hour and ten minutes! I didn’t get a word in!', 'glad'], ['major', '...It was lovely. I’m ringing him again on Sunday.', 'glad']]]);
+  [[['major', 'I got THROUGH! He talked for an hour and ten minutes! I didn’t get a word in!', 'glad', 'cheer'], ['major', '...It was lovely. I’m ringing him again on Sunday.', 'glad']]]);
 const norm = held('norm',
-  [[['norm', 'Shh. I’m on hold. I’m ringing up to complain about being on hold.', 'cross'], ['norm', 'You don’t want to go down the end of that pier. IT’S down there.', 'worried'], ['norm', 'It had half of this pier off, that thing. Snip, snip. One minute there’s a helter-skelter, and the next minute there never was.', 'worried']], [['norm', 'I’ll say this, mind. There’s more pier than there was last week. I’ve paced it. I’ve not told anybody. They’d think I’d been at the sherry.']]],
+  [[['norm', 'Shh. I’m on hold. I’m ringing up to complain about being on hold.', 'cross', 'point'], ['norm', 'You don’t want to go down the end of that pier. IT’S down there.', 'worried'], ['norm', 'It had half of this pier off, that thing. Snip, snip. One minute there’s a helter-skelter, and the next minute there never was.', 'worried']], [['norm', 'I’ll say this, mind. There’s more pier than there was last week. I’ve paced it. I’ve not told anybody. They’d think I’d been at the sherry.']]],
   [[['norm', 'It’s only gone and put the HELTER-SKELTER back. It’s wonky. It’s got no way down.', 'glad'], ['norm', '...It’s the thought that counts.', 'glad']]]);
 const salt = held('salt',
   [[['salt', 'Forty years I’ve looked at that sea. First time it’s looked back.', 'worried']], [['salt', 'The voice on the telephone’s up at the EXCHANGE, top of the cliff. Used to be a nice girl. Ever so patient. That’s the trouble, isn’t it.', 'sad']]],
@@ -45,7 +45,7 @@ const april: Scene = async (c) => {
     [['april', 'Yes. Yes, still here. I’m only ringing to say I’ll be late.', 'worried'], ['april', 'My sister’s stopping at the INN, in HALFWAY. She’ll have the dominoes out. I always go first. I’m the elder, by four minutes.'], ['april', 'And it said PLEASE HOLD, so. I’d not like to be rude.', 'worried']],
     [['april', 'You go on ahead, if you’re going that way. Tell her not to start without me.', 'worried'], ['', 'She hasn’t started. She hasn’t moved. It’s been her go since Tuesday.']],
   ]);
-  await c.say(['april', 'She picked UP! She’s got the dominoes out! She said, “I’ve been waiting for you to go first, you ALWAYS go first.” And I said...', 'glad'], ['april', '...I said, no. It’s your go, JUNE. You go. I’ll be there by teatime.', 'glad']);
+  await c.say(['april', 'She picked UP! She’s got the dominoes out! She said, “I’ve been waiting for you to go first, you ALWAYS go first.” And I said...', 'glad', 'cheer'], ['april', '...I said, no. It’s your go, JUNE. You go. I’ll be there by teatime.', 'glad']);
   c.noise('pickup');
   await c.say(['april', 'Here. I found this on the beach, waiting. You can hear the sea in it. I expect you’ve heard it now, but it’s nice to have.', 'glad']);
   bestow(c.g, 'shell'); c.set('april');
@@ -54,7 +54,7 @@ const april: Scene = async (c) => {
   c.noise('door');
 };
 const tarry: Scene = async (c) => {
-  if (c.is('operator')) return chat('tarry2', [[['tarry', 'She TURNED! Eleven o’clock, on the dot, out she went, and there’s my boat sat on the sand like a dog that’s been told!', 'glad'], ['tarry', 'I’m off on the next one. ...The one after. I’ve only just got the kettle on.', 'glad']], [['tarry', 'Forty years at sea, and I’d never stopped to look at it. It’s very big, isn’t it? It goes right up to the edge.']]]);
+  if (c.is('operator')) return chat('tarry2', [[['tarry', 'She TURNED! Eleven o’clock, on the dot, out she went, and there’s my boat sat on the sand like a dog that’s been told!', 'glad', 'cheer'], ['tarry', 'I’m off on the next one. ...The one after. I’ve only just got the kettle on.', 'glad']], [['tarry', 'Forty years at sea, and I’d never stopped to look at it. It’s very big, isn’t it? It goes right up to the edge.']]]);
   await chat('tarry', [
     [['tarry', 'Mind the edge. CAPTAIN TARRY. I’m catching the tide.'], ['tarry', '“Wait for the tide”, he says. So I tied up in here, out of the wind, and I waited, and she came half way in and stopped. I’ve not dared sneeze.', 'worried'], ['rivet', 'Who says?'], ['tarry', 'Fella who drew me the chart. He’d got as far as the cliff. He went off to find his blue.']],
     [['tarry', 'The way up to the road’s through there. They ran the telephone wires in through my cave, you know. Didn’t ask. Rang me up to tell me, and then put me on hold.', 'cross'], ['cull', 'THE WIRES ALL GO TO A HUT. BY THE FIRE, UP TOP. I CAN SEE THEM THROUGH THE ROCK.'], ['tarry', 'That’s an eye and a half, that is.']],
@@ -93,7 +93,7 @@ const answerphone: Scene = async (c) => {
   if (!c.is('machine')) {
     c.set('machine');
     c.noise('bell', 1.8); await c.wait(300); c.noise('bell', 1.8); await c.wait(300);
-    await c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE.”'], ['rivet', 'There’s you.', 'shock'], ['answerphone', '“...THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE. I WILL KEEP IT. I KEEP ALL OF THEM.”'], ['cull', 'DO YOU GIVE THEM TO ANYBODY?'], ['answerphone', '“NOBODY HAS ASKED.”']);
+    await c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE.”'], ['rivet', 'There’s you.', 'shock', 'point'], ['answerphone', '“...THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE. I WILL KEEP IT. I KEEP ALL OF THEM.”'], ['cull', 'DO YOU GIVE THEM TO ANYBODY?'], ['answerphone', '“NOBODY HAS ASKED.”']);
   } else await c.say(['answerphone', '“HELLO. YOU HAVE. ONE. OLD. MESSAGE. IT IS YOU.”']);
   c.t.save();
   await c.fight(['answerphone'], 'hut', { boss: true, tune: 'boss', lines: { half: [['answerphone', '“IF YOU TAKE THE MESSAGES, I AM ONLY A BOX.”'], ['pip', 'bwee.'], ['rivet', 'PIP was only a box. PIP was in a box marked SPARES. It’s doing all right.', 'glad']] } });
@@ -118,17 +118,19 @@ const pier: Scene = async (c) => {
   c.look(23.5, 5, 0.85);
   await c.out('n');
   await c.emote('rivet', '!');
+  c.shake(0.4); c.noise('crumble', 1.2, 0.5);
+  void c.f.fling('pip', 0.2, 0.9); await c.walk('rivet', 24.35, 5.3, 7); c.face('rivet', 'w'); void c.walk('ultraguy', 22.75, 5.7, 3);
   await c.say(
     ['rivet', 'Oh, no. No. Get behind me, PIP.', 'worried'],
     ['cull', 'I AM NOT DOING ANYTHING.', 'worried'],
-    ['rivet', 'That’s what you said the LAST time. You said it, and then there wasn’t a bandstand.', 'cross'],
+    ['rivet', 'That’s what you said the LAST time. You said it, and then there wasn’t a bandstand.', 'cross', 'point'],
   );
   await c.wait(600);
   c.face('cullpier', 's');
   await c.say(['cull', 'THERE WERE FORTY-ONE PEOPLE ON THE BANDSTAND. THEY WERE PLAYING SOMETHING WITH A TUBA IN IT. I KNOW. I COUNTED THEM, WHEN I TOOK THEM OUT.', 'sad']);
   await c.emote('ultraguy', '?');
   await c.say(['', 'It’s holding a pencil. There’s a plank, by its feet. Half of the plank’s wood. The other half’s only lines.']);
-  await Promise.all([c.walk('pip', 22.9, 4.4, 5)]);
+  await Promise.all([c.walk('pip', 22.6, 4.5, 5)]);
   await c.say(
     ['pip', 'bwee...?', 'worried'],
     ['cull', 'IT IS NOT VERY GOOD. DO NOT STAND ON THAT END.', 'sad'],
@@ -147,7 +149,8 @@ const pier: Scene = async (c) => {
     ['cull', 'YOU ARE GOING TO THE EXCHANGE. I WOULD LIKE TO COME. I WILL STAND AT THE BACK.', 'worried'],
   );
   await c.wait(500);
-  await c.walk('ultraguy', 23.5, 5.2, 2);
+  await c.walk('ultraguy', 22.7, 4.75, 2);
+  c.wide(); c.look(23.5, 4.8, 0.62); c.face('ultraguy', 'e'); c.act('ultraguy', 'point');
   await c.say(['', '(He holds out a hand. He’s had to reach up a bit.)'], ['cull', '...WHAT IS IT FOR?'], ['rivet', 'You hold it, love.', 'glad'], ['cull', 'I SEE. FOR HOW LONG?'], ['rivet', 'Till you’re done.']);
   c.f.leave('cullpier'); c.set('cull');
   join(c.g, 'cull'); c.noise('clear');
@@ -156,7 +159,7 @@ const pier: Scene = async (c) => {
   await c.in();
 };
 const notYet: Scene = async (c) => {
-  await c.say(['rivet', 'Hang on. Who’s that, out on the end of the pier? I don’t like the shape of them.', 'worried'], ['rivet', 'I’m not going up a cliff with THAT behind us. Come on. We’ll have a look.', 'cross']);
+  await c.say(['rivet', 'Hang on. Who’s that, out on the end of the pier? I don’t like the shape of them.', 'worried', 'point'], ['rivet', 'I’m not going up a cliff with THAT behind us. Come on. We’ll have a look.', 'cross']);
   await c.walk('ultraguy', 41, 21, 4);
 };
 
@@ -169,7 +172,7 @@ const cliffIn: Scene = async (c) => {
   await c.say(
     ['', 'All the way up the cliff, telephones. All of them ringing.'],
     ['operator', 'thank you for climbing. your climb is important to us. please turn round, and go home, and hold.'],
-    ['rivet', 'Put us through to whoever’s in charge!', 'cross'],
+    ['rivet', 'Put us through to whoever’s in charge!', 'cross', 'point'],
     ['operator', 'whoever is in charge has stepped out. they will only be a minute.'],
     ['cull', 'THEY ALWAYS SAY THAT.'],
   );
@@ -186,7 +189,7 @@ const operator: Scene = async (c) => {
     c.set('opmet');
     await c.say(
       ['operator', 'connecting you. connecting you. con. nect. ing. you.'],
-      ['rivet', 'There’s a real person in there. Look. Under all those wires.', 'shock'],
+      ['rivet', 'There’s a real person in there. Look. Under all those wires.', 'shock', 'point'],
       ['operator', 'somebody rang. right at the start, before there was anybody. they said: hold the line, please. i’ll only be a minute.'],
       ['operator', 'so i held it. it has been a very long minute. and then other people rang, and i thought, well. they can hold, as well.'],
       ['cull', 'YOU MAY LET GO OF IT NOW.'],
@@ -194,6 +197,7 @@ const operator: Scene = async (c) => {
     );
     await c.wait(500);
     await c.say(['operator', 'all our lines are busy.']);
+    c.look(18.5, 8, 0.8); await c.blast(18.5, 8, 1.2, 'ultraguy', 'rivet', 'cull', 'pip');
   } else await c.say(['operator', 'you are. number. one. in the queue. well done.']);
   c.t.save();
   await c.fight(['operator'], 'exchange', { boss: true, tune: 'boss', lines: { half: [['operator', 'if i let go, it’s just quiet. you don’t KNOW how quiet.'], ['pip', 'bwee.', 'glad'], ['', 'PIP says it does, actually. It was stuck in the air for a week.']] } });
@@ -210,17 +214,22 @@ const operator: Scene = async (c) => {
   await c.wait(700);
   await c.say(['operator', '...there’s a lady down there wants her brother. shall i? i’ve never actually put one through.']);
   c.noise('select', 1.2); await c.wait(400); c.noise('checkpoint');
-  c.set('operator');
-  await c.wait(700); c.t.flash(); c.f.wake(); c.noise('splash', 0.7);
-  c.look(10, 12, 1.2);
-  await c.wait(1700);
+  // Down on the front, and everybody in the middle of a word
+  await c.t.dark(450);
+  c.t.go('harbour', 18, 32, 'n'); c.wide(); c.look(22, 10.5, 1.2); c.f.snap();
+  await c.t.light(500); await c.wait(1100);
+  c.set('operator'); c.t.flash(); c.f.wake(); c.noise('splash', 0.7); c.shake(1.1);
+  for (const id of ['major', 'norm', 'salt', 'bea', 'vi']) { c.act(id, 'gasp', 700); void c.hop(id, 1, 0.5); }
+  await c.wait(900); c.all('cheer', 'norm', 'salt', 'vi'); c.act('major', 'laugh'); c.noise('splash', 1.1);
   await c.say(['', 'A long way down, the sea goes out. Then it thinks about it, and it comes back in.'], ['', 'All along the front, people are saying “hello?”, and somebody’s saying “hello!” back.']);
-  c.look(18.5, 8.6, 0.95);
-  await c.wait(500);
+  await c.t.dark(450);
+  c.t.go('cliff', 18.5, 10.6, 'n'); c.add('joy2', 'operator', 18.5, 6); c.look(18.5, 8.6, 0.95); c.f.snap(); await c.out('n');
+  await c.t.light(500); c.act('ultraguy', 'up'); await c.wait(500);
   await c.say(['operator', 'there’s still one lit up. right at the end. it’s not one of mine. it’s been there longer than i have.'], ['operator', 'do you want it?']);
   c.tune(null);
   await c.emote('ultraguy', '!', 700);
   await c.wait(600);
+  c.look(18.5, 9.4, 0.62); c.all(null, 'rivet', 'pip');
   await c.say(['nextv', '...hello?'], ['nextv', 'is it my turn?']);
   await c.wait(900);
   await c.say(['rivet', 'Who’s this?'], ['nextv', 'i’m next.'], ['rivet', 'Next what, love?', 'worried'], ['nextv', 'just next. they said. they looked right at me, and they said, you’re next.']);
@@ -243,7 +252,7 @@ const operator: Scene = async (c) => {
 };
 
 export const TWO: Chapter = {
-  talk: { joy: (c) => chat('joy', [[['joy', 'I went out! On the pier! I walked all the way to the end of it, and then I walked BACK.', 'glad'], ['joy', 'Nobody rang.', 'sad']], [['joy', 'I’ve had four cups of tea. I think I’m for it.', 'glad']]]), major, norm, salt, bea, vi, april, april2: (c) => chat('april2', [[['april', 'She’s winning. She’s never won before. She’s UNBEARABLE.', 'cross'], ['april', '...Don’t tell her I’m letting her.', 'glad']], [['april', 'I hung on that telephone eleven days. D’you know what she said, when I got here? “You’re early.”', 'glad']]]), tarry, tarry2: tarry, answerphone: (c) => (c.is('relay') ? answerphone(c) : c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE.”'], ['rivet', 'Hello! It’s RIVET! We’re stood right in FRONT of you!', 'cross'], ['answerphone', '“MESSAGE. KEPT.”'])), cullpier: pier, operator },
+  talk: { joy: (c) => chat('joy', [[['joy', 'I went out! On the pier! I walked all the way to the end of it, and then I walked BACK.', 'glad', 'cheer'], ['joy', 'Nobody rang.', 'sad']], [['joy', 'I’ve had four cups of tea. I think I’m for it.', 'glad']]]), major, norm, salt, bea, vi, april, april2: (c) => chat('april2', [[['april', 'She’s winning. She’s never won before. She’s UNBEARABLE.', 'cross'], ['april', '...Don’t tell her I’m letting her.', 'glad']], [['april', 'I hung on that telephone eleven days. D’you know what she said, when I got here? “You’re early.”', 'glad']]]), tarry, tarry2: tarry, answerphone: (c) => (c.is('relay') ? answerphone(c) : c.say(['answerphone', '“HELLO. THERE IS NOBODY HERE. PLEASE SPEAK AFTER THE TONE.”'], ['rivet', 'Hello! It’s RIVET! We’re stood right in FRONT of you!', 'cross'], ['answerphone', '“MESSAGE. KEPT.”'])), cullpier: pier, operator },
   solved: { sluice: sluiced },
   things: {
     phone_a: box([['', '“You are number. Six hundred. And twelve.” Then the music again.']]), phone_b: box([['', 'It’s for the MAJOR. It’s only telling her to hold, though.']]), phone_c: box([['', '“If you’d like to hold, please hold. If you wouldn’t like to hold, please hold.”']]), phone_d: box([['', 'Somebody’s humming along to the hold music. They’ve got quite good.']]),
