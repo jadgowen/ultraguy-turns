@@ -14,7 +14,7 @@ export async function pictures(all: readonly Picture[], { between = 420, foot = 
   w.addEventListener('pointerdown', tap);
   for (const [i, x] of all.entries()) {
     next = false; on?.(i);
-    p.textContent = x.text; p.classList.remove('on');
+    p.textContent = x.text; p.classList.remove('on'); p.classList.toggle('name', !!x.over); if (x.over) { const o = document.createElement('span'); o.textContent = x.over; p.prepend(o); }
     const t0 = performance.now(); let drew = -1e9;
     for (;;) {
       const now = performance.now(), s = (now - t0) / 1000;

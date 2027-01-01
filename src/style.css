@@ -276,6 +276,7 @@ body.scene.wide #ui::before, body.scene.wide #ui::after { height: 11vh; }
 .pictures small { position: absolute; right: 1.2em; bottom: .7em; color: #fff6; font-size: .72em; }
 .title[hidden] { display: none; } .crawl .go { margin-top: 1em; color: var(--gold); animation: rise 1s .7s both; }
 body:has(.pictures) #pads button { display: none; }
+.pictures p.name { font-size: 2em; letter-spacing: .1em; color: var(--gold); line-height: 1.1; min-height: 1.9em; } .pictures p.name span { display: block; font-size: .5em; letter-spacing: .16em; color: #fff4dc; margin-bottom: .2em; }
 
 /* Who's this, then */
 .bossname { left: 0; right: 0; bottom: 15vh; text-align: center; padding: .5em 0 .6em; background: linear-gradient(90deg, #0000, #0a0616e0 22%, #0a0616e0 78%, #0000); animation: bossin .5s cubic-bezier(.2, 1.3, .4, 1) both; z-index: 4; }

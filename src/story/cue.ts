@@ -3,12 +3,15 @@ import { GEAR, GEAR_IDS } from '../game/data';
 import { lately } from '../game/party';
 import { FACE } from '../game/grip';
 import type { Act } from '../art/pix';
+import type { Art } from '../art/pictures';
 import type { Field, Way } from '../field';
 import type { TownClock } from '../render/townclock';
 import type { FoeId, HeroId } from '../game/data';
 import type { Game } from '../game/party';
 import { hush, noise, play, type Noise, type Tune } from '../sound';
 import { ask, el, say, sleep, type Line } from '../ui/ui';
+import { pictures } from '../ui/pictures';
+import { CHAPTERS, opener } from '../art/openers';
 
 export interface Theatre {
   g: Game;
@@ -20,6 +23,7 @@ export interface Theatre {
   /** A fight, and how it went. Losing one puts you back by the last fire, so whatever scene it's in stops there. */
   fight(foes: readonly FoeId[], where: string, o?: { boss?: boolean; rescue?: readonly HeroId[]; tune?: Tune; lines?: Record<string, readonly Line[]> }): Promise<boolean>;
   save(): void;
+  art: Art;
   /** Where everybody got to. */
   ending(): Promise<void>;
   /** From the top, once this is over. */
@@ -99,9 +103,11 @@ export class Cue {
 
   /** NOW SERVING. */
   async serving(n: string, ms = 1900): Promise<void> { noise('bell'); const w = el('serving', `<small>NOW SERVING</small>${n}`); await sleep(ms); w.remove(); }
-  /** The name of a chapter, on black. */
+  /** The name of a chapter, under a picture of it. (Or on black, if there isn't one) */
   async card(over: string, name: string): Promise<void> {
     await this.t.dark(700);
+    const n = CHAPTERS[over];
+    if (n !== undefined) { noise('bell', 0.6); await pictures([opener(n, this.t.art, this.g.party.map((m) => m.id), over, name)]); return; }
     const w = el('crawl card', `<p>${over}</p><p class="big">${name}</p>`);
     noise('bell', 0.6);
     await sleep(3000);

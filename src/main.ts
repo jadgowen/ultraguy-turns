@@ -200,7 +200,7 @@ async function battle(foes: readonly FoeId[], where: string, o: Parameters<Theat
 // Scenes, talking to people, and opening things --------------------------------------------------------------------------------
 const theatre: Theatre = {
   travel: (map, x, z, way) => go(map, x, z, way),
-  get g() { return g; }, field: () => field!, dark, light, go: enter, save: keep, ending: () => ended(g), again: () => { afresh = true; },
+  get g() { return g; }, art, field: () => field!, dark, light, go: enter, save: keep, ending: () => ended(g), again: () => { afresh = true; },
   flash: () => void over(500, (k) => { stage.flash = 1 - k; }),
   async fight(foes, where, o) {
     // Won it, and then went off before the end of the scene: nobody has to do that twice

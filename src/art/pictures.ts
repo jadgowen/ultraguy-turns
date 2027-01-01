@@ -6,7 +6,7 @@ export const W = 320, H = 180;
 export type Ctx = CanvasRenderingContext2D;
 export type Art = (id: string) => Sheet;
 /** `s`: how long it's been up. */
-export interface Picture { text: string; secs: number; draw(g: Ctx, s: number): void }
+export interface Picture { text: string; /** It's the name of something, and this goes over it. */ over?: string; secs: number; draw(g: Ctx, s: number): void }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
 export const ease = (k: number): number => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };

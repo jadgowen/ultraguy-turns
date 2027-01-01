@@ -6,24 +6,24 @@ import { bush, tree, wall, type Season } from './scenery';
 const WOOD: Ramp = ['#c88a54', '#a06438', '#7a4628', '#4e2a1c'], STONE: Ramp = ['#d8ccc0', '#a89c98', '#7c7078', '#50465a'], CREAM: Ramp = ['#ffffff', '#f4ead8', '#d8c8ac', '#a89478'], BRASS: Ramp = ['#ffe89a', '#e0a840', '#a87028', '#6a4018'], RED: Ramp = ['#ff9a80', '#d84a3c', '#a02c30', '#641a28'], TEAL: Ramp = ['#8ad8c8', '#3a9a90', '#246a6c', '#164248'];
 const SCARF: Ramp[] = [['#ffc0c0', '#e84c58', '#b02c40', '#701828'], ['#c0e0ff', '#4a88e8', '#2c5cb0', '#183470'], ['#c8f4c8', '#48b070', '#2c7c50', '#184c34'], ['#fff4a8', '#f4c838', '#c08c20', '#785010']];
 /** What doesn't move. (What's in `p` goes on when it says so: there's more to go over the top of it) */
-const layer = (paint: (p: Pix, g: Ctx) => void): HTMLCanvasElement => { const [c, g] = canvas(W, H); g.imageSmoothingEnabled = false; paint(new Pix(W, H), g); return c; };
+export const layer = (paint: (p: Pix, g: Ctx) => void): HTMLCanvasElement => { const [c, g] = canvas(W, H); g.imageSmoothingEnabled = false; paint(new Pix(W, H), g); return c; };
 /** A beat: whether it's the one or the other. */
-const tick = (s: number, per = 1.6, by = 0): number => Math.floor(s * per + by) % 2;
-const put = (g: Ctx, p: Pix, x: number, foot: number): void => p.to(g, Math.round(x - p.w / 2), Math.round(foot - p.h));
-const hill = (y: number, by: number, wide: number, at: number, ramp: Ramp) => (p: Pix): void => { p.part((x, v) => v > y - Math.sin(x / wide + at) * by - Math.sin(x / 17 + at * 3) * 1.5, ramp, { shade: 0.06, line: false }); };
+export const tick = (s: number, per = 1.6, by = 0): number => Math.floor(s * per + by) % 2;
+export const put = (g: Ctx, p: Pix, x: number, foot: number): void => p.to(g, Math.round(x - p.w / 2), Math.round(foot - p.h));
+export const hill = (y: number, by: number, wide: number, at: number, ramp: Ramp) => (p: Pix): void => { p.part((x, v) => v > y - Math.sin(x / wide + at) * by - Math.sin(x / 17 + at * 3) * 1.5, ramp, { shade: 0.06, line: false }); };
 const GOLD: Ramp = ['#dcd068', '#aab04c', '#7e9044', '#566a3a'], FAR: Ramp = ['#c88cac', '#a86c98', '#865484', '#64406c'];
 /** Bits of grass, and the odd flower. */
-const meadow = (g: Ctx, y0: number, y1: number, cols: readonly string[], seed = 3, n = 240): void => { const r = seeded(seed); for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; const x = Math.floor(r() * W), y = y0 + Math.floor(r() * (y1 - y0)); g.fillRect(x, y, 1, 2 + Math.floor(r() * 3)); g.fillRect(x + 2, y + 1, 1, 2); } };
-const cloud = (p: Pix, x: number, y: number, k = 1): void => { const c: Ramp = ['#fffdf4', '#fff0dc', '#f8d8c8', '#e8b8b8']; p.part((a, b) => (ell(x, y, 15 * k, 6 * k)(a, b) || ell(x - 10 * k, y + 2 * k, 10 * k, 4.5 * k)(a, b) || ell(x + 12 * k, y + 2 * k, 12 * k, 4.5 * k)(a, b)) && b < y + 5 * k, c, { line: false }); };
-const house = (g: Ctx, x: number, foot: number, w: number, h: number, colour: string, roof: string, seed = 2): void => {
+export const meadow = (g: Ctx, y0: number, y1: number, cols: readonly string[], seed = 3, n = 240): void => { const r = seeded(seed); for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; const x = Math.floor(r() * W), y = y0 + Math.floor(r() * (y1 - y0)); g.fillRect(x, y, 1, 2 + Math.floor(r() * 3)); g.fillRect(x + 2, y + 1, 1, 2); } };
+export const cloud = (p: Pix, x: number, y: number, k = 1): void => { const c: Ramp = ['#fffdf4', '#fff0dc', '#f8d8c8', '#e8b8b8']; p.part((a, b) => (ell(x, y, 15 * k, 6 * k)(a, b) || ell(x - 10 * k, y + 2 * k, 10 * k, 4.5 * k)(a, b) || ell(x + 12 * k, y + 2 * k, 12 * k, 4.5 * k)(a, b)) && b < y + 5 * k, c, { line: false }); };
+export const house = (g: Ctx, x: number, foot: number, w: number, h: number, colour: string, roof: string, seed = 2): void => {
   const m = wall(4, 3, { wall: seed % 2 ? 'stone' : 'timber', colour, roof }, 2); g.drawImage(m.map, x, foot - h, w, h); g.drawImage(m.glow, x, foot - h, w, h);
   const p = new Pix(W, H); p.part(poly([x - 6, foot + 1 - h], [x + 8, foot - 22 - h], [x + w - 8, foot - 22 - h], [x + w + 6, foot + 1 - h]), [roof, roof, roof, '#3a2038']); for (let j = 0; j < 5; j++) p.px(x - 2 + j * 2, foot - 3 - h - j * 4, '#00000030', w + 4 - j * 4, 1); p.outline(); p.to(g, 0, 0);
 };
-const bench = (p: Pix, x: number, y: number, w: number): void => { p.part(box(x, y - 24, x + w, y - 18, 1), WOOD).part(box(x, y - 15, x + w, y - 10, 1), WOOD); for (const a of [x + 4, x + w - 7]) p.part(box(a, y - 18, a + 3, y + 2, 0), WOOD, { flat: true }); };
-const mug = (p: Pix, x: number, y: number, c = CREAM): void => { p.part(not(ell(x + 5, y - 3, 3, 3), ell(x + 5, y - 3, 1.4, 1.6)), c, { flat: true }).part(box(x - 4, y - 7, x + 4, y, 1), c); };
+export const bench = (p: Pix, x: number, y: number, w: number): void => { p.part(box(x, y - 24, x + w, y - 18, 1), WOOD).part(box(x, y - 15, x + w, y - 10, 1), WOOD); for (const a of [x + 4, x + w - 7]) p.part(box(a, y - 18, a + 3, y + 2, 0), WOOD, { flat: true }); };
+export const mug = (p: Pix, x: number, y: number, c = CREAM): void => { p.part(not(ell(x + 5, y - 3, 3, 3), ell(x + 5, y - 3, 1.4, 1.6)), c, { flat: true }).part(box(x - 4, y - 7, x + 4, y, 1), c); };
 
 /** What's round the edge, and how it gets there: pencil first, then colour, from one side to the other. */
-function coloured(text: string, secs: number, paint: (g: Ctx, s: number) => void, crayon: HTMLCanvasElement, page: HTMLCanvasElement): Picture {
+export function coloured(text: string, secs: number, paint: (g: Ctx, s: number) => void, crayon: HTMLCanvasElement, page: HTMLCanvasElement): Picture {
   const [c, g] = canvas(W, H); let first: HTMLCanvasElement | null = null;
   const lines = (): HTMLCanvasElement => {
     const [o, q] = canvas(W, H), d = g.getImageData(0, 0, W, H).data, out = q.createImageData(W, H), lum = (x: number, y: number) => { const i = (Math.min(H - 1, y) * W + Math.min(W - 1, x)) * 4; return d[i] * 0.3 + d[i + 1] * 0.5 + d[i + 2] * 0.2; };
