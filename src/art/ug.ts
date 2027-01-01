@@ -1,19 +1,19 @@
 // ULTRAGUY. There are four of him, all drawn by the same hand: LOOK says which one's in the game, till somebody picks another (OPTIONS, in the menu).
 // (To try one on while it's being made: ?ug=traveller)
-import { K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
+import { FIGHT, K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
 import { BARRELS, OUTFITS, charm, room, type On } from './worn';
 const ORANGE: Ramp = ['#ffe4b0', '#ffae4c', '#ee8226', '#a84e1c'], DORANGE: Ramp = ['#ffb868', '#e07c28', '#b0561c', '#743612'], SUIT: Ramp = ['#8c84b4', '#564e7c', '#3a3358', '#241f3c'], STEEL: Ramp = ['#eef2fa', '#b8c0d0', '#8a8fa8', '#55607a'];
 const VISOR: Ramp = ['#e8fff8', '#8cf8dc', '#4ee0ba', '#2aa088'], CLOAK: Ramp = ['#9ad0e8', '#4a84b4', '#2f5a8c', '#1e3860'], ROLL: Ramp = ['#fff4d8', '#e4cc98', '#b8945c', '#7c5c38'], RED: Ramp = ['#ff9a8a', '#e84a44', '#b02c3a', '#701c30'];
 export interface Kind { w: number; h: number; /** Half the helmet, across and down, and how round. */ hx: number; hy: number; hr: number; /** Half the chest, how long, how long his legs are. */ bx: number; by: number; leg: number; foot: number; stride: number; /** How thick his arms are. */ arm: number; cloak?: boolean; crest?: boolean; pads?: boolean }
 /** `scarf`: somebody else's. GUY's got one (cast.ts). `on`: what he's got on. */
 export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
-  const B = on.hands && BARRELS[on.hands], W = (on.body && OUTFITS[on.body]) || {}, long = B?.long ?? 0, more = room(on), pad = { top: Math.max(more.top, W.hat ? 3 : 0), side: Math.ceil(long + Math.max(0, B?.wide ?? 0)) };
+  const B = on.hands && BARRELS[on.hands], W = (on.body && OUTFITS[on.body]) || {}, long = B?.long ?? 0, more = room(on), pad = { top: Math.max(more.top, W.hat ? 3 : 0), side: Math.max(3, Math.ceil(long + Math.max(0, B?.wide ?? 0))) };
   const f: Record<string, (p: Pix) => void> = {};
   for (const dir of ['s', 'n', 'e'] as const) for (let step = 0; step < 4; step++) f[`${dir}${step}`] = (p) => draw(p, dir, step);
   f.blink = (p) => draw(p, 's', 0, undefined, true);
-  for (const pose of ['idle0', 'idle1', 'attack', 'cast', 'hurt', 'wait', 'win', 'down']) f[pose] = (p) => draw(p, 'e', 0, pose);
+  for (const pose of FIGHT) f[pose] = (p) => draw(p, 'e', 0, pose);
   // Where a shot comes out, when he's pointing it
-  return { ...sheet(o.w, o.h, f, pad), muzzle: [o.arm + 10.5 + long, o.leg + o.by - 3.4], close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2 };
+  return { ...sheet(o.w, o.h, f, pad), airy: pad.side - Math.ceil(long + Math.max(0, B?.wide ?? 0)), muzzle: [o.arm + 10.5 + long, o.leg + o.by - 3.4], close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2 };
   function draw(p: Pix, dir: 's' | 'n' | 'e', step: number, pose?: string, blink = false): void {
     const { hx, hy, hr, bx, by } = o, cx = o.w / 2 - (dir === 'e' ? 1 : 0), ground = o.h - 1, side = dir === 'e', V = VISOR, CHEST = W.chest ?? ORANGE, UNDER = W.under ?? SUIT, SLEEVE = W.sleeve ?? SUIT, PAD = W.shoulder ?? ORANGE;
     if (pose === 'down') {
@@ -23,7 +23,7 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
       p.part(box(8 + by, g - hy + 0.5, Math.min(o.w - 1, 8 + by + hx * 1.8), ground, hr), ORANGE).part(box(11 + by, g - hy * 0.55, 8 + by + hx * 1.5, g + hy * 0.7, 2), ['#3c8c80', '#2a7068', '#1e5450', '#143c3c']).outline();
       return;
     }
-    const wait = pose === 'wait' ? 3 : 0, dip = pose === 'idle1' || step % 2 ? 1 : 0, lean = pose === 'attack' ? 1.5 : pose === 'hurt' ? -2.5 : 0;
+    const wait = pose === 'wait' ? 3 : pose === 'wind' ? 2 : pose === 'after' ? 1 : 0, dip = pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0, aim = pose === 'attack' || pose === 'swing', lean = { wind: -1.5, swing: 0.5, attack: 1.5, after: -2, hurt: -2.5 }[pose ?? ''] ?? 0;
     const y = dip + wait, hip = ground - o.leg + y * 0.6, top = ground - o.leg - by + y, head = top - hy + 1.6, x = cx + lean, sw = step === 1 ? o.stride : step === 3 ? -o.stride : 0, F = o.foot;
     const limb = (ax: number, ay: number, bx2: number, by2: number, r: Ramp = SLEEVE, k = o.arm) => p.part(cap(ax, ay, bx2, by2, k), r);
     const glove = (gx: number, gy: number, r: Ramp = ORANGE) => p.part(ell(gx, gy, o.arm + (W.glove ? 1.2 : 0.7)), W.glove ?? r);
@@ -42,13 +42,13 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
     const shoulder = top + 3, reach = by - 0.5;
     // Legs. One goes forward as the other goes back, by the same amount
     const boot = (bx0: number, up: number, r: Ramp) => p.part(side ? box(bx0 - F * 0.75, ground - F * 1.15 - up, bx0 + F * 1.05, ground - up, 1.6) : box(bx0 - F * 0.75, ground - F * 1.15 - up, bx0 + F * 0.75, ground - up, 1.6), r);
-    const cloakSide = () => { const s = dip * 1.2 + (pose === 'attack' ? -3 : 0) - Math.abs(sw) * 0.5; p.part(poly([x + 2, top + 0.5], [x - bx + 1, top + 1], [x - bx - 3 + s, ground - 4 - dip], [x - 1 + s * 0.4, ground - 3.5 - dip], [x + 1, hip]), CLOAK); };
+    const cloakSide = () => { const s = dip * 1.2 + (aim ? -3 : pose === 'after' ? -5 : 0) - Math.abs(sw) * 0.5; p.part(poly([x + 2, top + 0.5], [x - bx + 1, top + 1], [x - bx - 3 + s, ground - 4 - dip], [x - 1 + s * 0.4, ground - 3.5 - dip], [x + 1, hip]), CLOAK); };
     if (side) {
-      const rest = step === 0 ? -1.2 : step === 2 ? 1.2 : 0, far = pose ? 3.4 : -sw - rest, near = pose ? -3 : sw + rest, upF = pose ? 0 : step === 1 ? 1 : 0, upN = pose ? 0 : step === 3 ? 1 : 0;
+      const rest = step === 0 ? -1.2 : step === 2 ? 1.2 : 0, far = aim || pose === 'after' ? 4.8 : pose ? 3.4 : -sw - rest, near = aim || pose === 'after' ? -4.4 : pose ? -3 : sw + rest, upF = pose ? 0 : step === 1 ? 1 : 0, upN = pose ? 0 : step === 3 ? 1 : 0;
       // The far arm
-      if (pose === 'win') { limb(x + 2, shoulder, x + 6, head - 2); glove(x + 6.5, head - 3.5, DORANGE); }
-      else if (pose === 'cast') { limb(x + 2, shoulder + 1, x + 7, shoulder - 1); glove(x + 8, shoulder - 2, DORANGE); }
-      else if (pose === 'attack' || pose === 'wait') { limb(x + 2, shoulder + 1, x + 6, shoulder + 3); glove(x + 6.5, shoulder + 3, DORANGE); }
+      if (pose === 'win' || pose === 'win2') { const u = pose === 'win' ? 0 : 3; limb(x + 2, shoulder, x + 6, head - 2 + u); glove(x + 6.5, head - 3.5 + u, DORANGE); }
+      else if (pose === 'cast' || pose === 'cast2') { const u = pose === 'cast' ? 0 : 2.4; limb(x + 2, shoulder + 1, x + 7, shoulder - 1 - u); glove(x + 8, shoulder - 2 - u, DORANGE); }
+      else if (aim || pose === 'wait' || pose === 'wind' || pose === 'after') { limb(x + 2, shoulder + 1, x + 6, shoulder + 3); glove(x + 6.5, shoulder + 3, DORANGE); }
       else { limb(x + 1, shoulder + 1, x + 2 + (pose ? 3 : sw * 0.8), top + reach); glove(x + 2.4 + (pose ? 3 : sw * 0.9), top + reach + 1, DORANGE); }
       limb(cx + 0.5, hip, cx + 0.5 + far, ground - 3 - upF, SUIT, 2); boot(cx + 0.5 + far, upF, W.boot ?? DORANGE);
       limb(cx - 0.5, hip, cx - 0.5 + near, ground - 3 - upN, SUIT, 2.2); boot(cx - 0.5 + near, upN, W.boot ?? ORANGE);
@@ -103,8 +103,11 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
     }
     if (side) {
       const ax = x - 1, ay = shoulder;
-      if (pose === 'attack') { limb(ax, ay + 1, ax + 3, ay + 1.4); gun(ax + 4, ay + 1.4, 1, 0, true); }
-      else if (pose === 'cast') gun(ax + 1, ay + 2, 5, 3); else if (pose === 'win') { limb(ax, ay, ax - 4, ay - 3); gun(ax - 5, ay - 4, -1.2, -6, true); }
+      if (aim) { limb(ax, ay + 1, ax + 3, ay + 1.4); gun(ax + 4, ay + 1.4, 1, 0, true); }
+      // Up by his ear, and then the kick of it
+      else if (pose === 'wind') { limb(ax, ay + 1, ax + 1, ay + 3); gun(ax + 2, ay + 2.6, 3, -5); }
+      else if (pose === 'after') { limb(ax, ay + 1, ax + 2, ay); gun(ax + 3, ay - 0.4, 5, -3.4, true); }
+      else if (pose === 'cast') gun(ax + 1, ay + 2, 5, 3); else if (pose === 'cast2') gun(ax + 1, ay + 2, 5, 1.4, true); else if (pose === 'win' || pose === 'win2') { limb(ax, ay, ax - 4, ay - 3); gun(ax - 5, ay - 4, -1.2, -6, true); }
       else if (pose === 'wait') gun(ax + 1, ay + 1, 5, -2); else if (pose === 'hurt') gun(ax - 1, ay + 1, -3, 4);
       else if (pose) gun(ax + 0.5, ay + 1.5, 4, 3.4); else gun(ax, ay + 1, -sw * 0.75 + 0.6, 6);
       p.part(ell(ax, ay, o.pads ? 3.3 : 2.3, o.pads ? 2.9 : 2.3), PAD);

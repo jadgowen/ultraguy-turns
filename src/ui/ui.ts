@@ -15,7 +15,7 @@ export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeou
 
 /** The top of a frame, as a picture of them. */
 export function face(s: Sheet, frame: string, whole = false): HTMLCanvasElement {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, i = s.names[frame], k = whole ? Math.max(s.w, s.h) : s.close ?? Math.min(s.w, Math.round(s.h * 0.66));
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, i = s.names[frame], k = whole ? Math.max(s.w - (s.airy ?? 0) * 2, s.h) : s.close ?? Math.min(s.w, Math.round(s.h * 0.66));
   c.width = c.height = k; c.className = 'px';
   g.drawImage(s.canvas, i * s.w + (whole ? 0 : (s.w - k) / 2), 0, whole ? s.w : k, whole ? s.h : k, whole ? (k - s.w) / 2 : 0, whole ? (k - s.h) / 2 : 0, whole ? s.w : k, whole ? s.h : k);
   return c;

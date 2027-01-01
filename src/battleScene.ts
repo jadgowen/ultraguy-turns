@@ -29,7 +29,7 @@ const noise = (n: Noise, rate = 1, vol = 1): void => { if (loud) sound(n, rate, 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** How the last one went, so it isn't the same again. */
 let lately: (typeof WALLOPS)[number] | null = null;
-interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number }
+interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** What it was doing the last time anybody looked, since when, and when it last stopped having a go. */ was?: string | null; since?: number; over?: number; fell?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number }
 
 /** What it says, the first time, on whatever you're holding. */
 const teach = (what: string): readonly Line[] => {
@@ -208,12 +208,22 @@ export class BattleScene {
     setTimeout(() => n.remove(), 900);
   }
 
+  /** Which picture of them it is, this minute. A pose is what they're up to; this is how far through it they've got. */
+  private frame(a: Actor, out: boolean, still: string): string {
+    const has = (f: string) => f in a.s.sheet.names, t = this.t;
+    if (a.pose !== a.was) { if (a.was === 'attack' && !a.pose) a.over = t; a.was = a.pose; a.since = t; }
+    a.fell = out ? a.fell ?? t : undefined;
+    const k = t - (a.since ?? 0), turnabout = (f: string, n: number) => (Math.floor(k * n) % 2 && has(`${f}2`) ? `${f}2` : f);
+    const f = out ? (t - a.fell! < 0.16 ? 'hurt' : 'down') : a.pose === 'attack' ? (k < 0.1 ? 'swing' : 'attack') : a.pose === 'cast' ? turnabout('cast', 7) : a.pose === 'win' ? turnabout('win', 3.4) : a.pose ?? (t - (a.over ?? -9) < 0.18 ? 'after' : still);
+    return has(f) ? f : ({ swing: 'attack', cast: 'wind', win: 'attack', wait: 'idle0', after: 'idle0', wind: 'idle1' } as Record<string, string>)[f] ?? 'idle0';
+  }
+
   update(dt: number): void {
     this.t += dt;
     for (const a of this.actors.values()) {
       if (a.gone) continue;
       const u = a.u, us = u.side === 'us', out = us && a.hp <= 0, beat = Math.floor(this.t * (u.lost ? 1.2 : 2.6) + a.k) % 2;
-      a.s.set(out ? 'down' : a.pose ?? (us && (u.waiting || a.hp < u.maxHp * 0.25) ? 'wait' : `idle${beat}`), us);
+      a.s.set(this.frame(a, out, us && (u.waiting || a.hp < u.maxHp * 0.25) ? 'wait' : `idle${beat}`), us);
       a.s.mesh.position.y = a.fly ? 1 + Math.sin(this.t * 2.6 + a.k) * 0.14 : u.key === 'pip' && !out ? 0.6 + Math.sin(this.t * 3) * 0.08 : u.key === 'cull' && !out ? 0.12 : 0;
       if (a.lift) a.s.mesh.position.y += a.lift;
       const w = a.wind ?? 0;
@@ -350,9 +360,9 @@ export class BattleScene {
       on = false;
     } else if (u.key === 'rivet') {
       done = s.look === 'spanner' && !SOLOS[c.skill];
-      if (done) { const p = at[0].home.clone(); p.x += 1.1 + (at[0].s.mesh.scale.x + me.s.mesh.scale.x) * 0.16; p.z += 0.2; me.pose = 'attack'; noise('whoosh', 1.1, 0.5); await this.slide(me, p, 220, 0.4); }
+      if (done) { const p = at[0].home.clone(); p.x += 1.1 + (at[0].s.mesh.scale.x + me.s.mesh.scale.x) * 0.16; p.z += 0.2; me.pose = 'wind'; noise('whoosh', 1.1, 0.5); await this.slide(me, p, 220, 0.4); }
       well = await blows(spots, slack, (i, hit) => {
-        me.pose = 'attack'; setTimeout(() => { if (me.pose === 'attack' && i < 2) me.pose = null; }, 130);
+        me.pose = null; me.was = null; me.pose = 'attack'; setTimeout(() => { if (me.pose === 'attack' && i < 2) me.pose = 'wind'; }, 150);
         noise(hit ? 'punch' : 'deflect', 0.9 + i * 0.2, hit ? 0.8 : 0.3);
         if (hit) for (const a of at) { this.fx.burst(this.mid(a), ['#ffffff', '#ffe0a0'], { n: 8 + i * 6, speed: 4 + i * 2 }); a.s.flash('#ffffff', 0.4); this.fx.shake = 0.15 + i * 0.12; }
       });
@@ -415,14 +425,15 @@ export class BattleScene {
     const hands = helped() === 'auto' ? (async () => { for (const [i, t] of lands.entries()) { await sleep(Math.max(0, t - 130 - performance.now())); hop(i); await sleep(Math.max(0, t - performance.now())); if (!land(i, 'dodge')) break; } })()
       : guard(at.map((a) => () => this.screen(this.mid(a))), lands, back + lead, slack, on, land);
     noise('whoosh', 0.6, 0.35);
-    for (;;) { const k = (performance.now() - t0) / back; if (k >= 1) break; me.wind = 1 - (1 - k) ** 2; me.s.pos.x = me.home.x - 0.6 * me.wind; me.s.flash('#ff6048', 0.32 * k * k); await sleep(12); }
+    for (;;) { const k = (performance.now() - t0) / back; if (k >= 1) break; me.wind = 1 - (1 - k) ** 2; if (k > 0.25) me.pose = 'wind'; me.s.pos.x = me.home.x - 0.6 * me.wind; me.s.flash('#ff6048', 0.32 * k * k); await sleep(12); }
     me.wind = -0.7; setTimeout(() => { me.wind = 0; }, 190);
     shows.push(this.perform(s.look, me, at));
     // And again. Back a step, and in
     for (let i = 1; i < lands.length; i++) {
       await sleep(Math.max(0, lands[i - 1] + 60 - performance.now()));
       if (over) break;
-      if (!LEAD[s.look]) { me.pose = null; me.wind = 0.6; await this.slide(me, me.s.pos.clone().add(V(-0.85, 0, 0)), 90); }
+      me.pose = 'wind';
+      if (!LEAD[s.look]) { me.wind = 0.6; await this.slide(me, me.s.pos.clone().add(V(-0.85, 0, 0)), 90); }
       await sleep(Math.max(0, lands[i] - (LEAD[s.look] ?? 105) - performance.now()));
       if (over) break;
       me.wind = -0.6; setTimeout(() => { me.wind = 0; }, 130);
@@ -693,8 +704,8 @@ export class BattleScene {
     await sleep(800);
     this.aim = MID.clone(); this.zoomTo = 0.92; noise('whoosh', 0.7);
     const at = them.length ? them.reduce((v, t) => v.add(t.home), V(0, 0, 0)).multiplyScalar(1 / them.length) : MID.clone();
-    await Promise.all(us.map((a, i) => { a.pose = 'attack'; return this.slide(a, at.clone().add(V(2.2 + (i % 2) * 0.9, 0, (i - (us.length - 1) / 2) * 0.95)), 340, 1.2 + i * 0.25); }));
-    for (let i = 0; i < 7; i++) { const c = HEROES[us[i % us.length].u.key as HeroId].colour; for (const t of them) { fx.slash(this.mid(t).add(V((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, 0.2)), c, i * 1.3, 3.4); fx.burst(this.mid(t), [c, '#ffffff'], { n: 14, speed: 7 }); } fx.shake = 0.7; noise(i % 2 ? 'punch' : 'rpgHit', 0.8 + i * 0.07); await sleep(75); }
+    await Promise.all(us.map((a, i) => { a.pose = 'wind'; return this.slide(a, at.clone().add(V(2.2 + (i % 2) * 0.9, 0, (i - (us.length - 1) / 2) * 0.95)), 340, 1.2 + i * 0.25); }));
+    for (let i = 0; i < 7; i++) { for (const [n, a] of us.entries()) a.pose = (i + n) % 2 ? 'wind' : 'attack'; const c = HEROES[us[i % us.length].u.key as HeroId].colour; for (const t of them) { fx.slash(this.mid(t).add(V((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, 0.2)), c, i * 1.3, 3.4); fx.burst(this.mid(t), [c, '#ffffff'], { n: 14, speed: 7 }); } fx.shake = 0.7; noise(i % 2 ? 'punch' : 'rpgHit', 0.8 + i * 0.07); await sleep(75); }
     for (const t of them) { fx.flash(this.mid(t), '#fff0c0', 140); fx.ring(t.home, '#ffe080', 5, 0.6); }
     noise('explode', 0.9); fx.shake = 1.2;
     void sleep(420).then(() => Promise.all(us.map((a) => this.slide(a, a.home, 380, 0.8))));
@@ -722,20 +733,20 @@ export class BattleScene {
   private async perform(look: Look, a: Actor, at: Actor[], again = false): Promise<void> {
     const { fx } = this, us = a.u.side === 'us', dir = us ? -1 : 1, t = at[0], to = t ? this.mid(t) : this.mid(a), rest = again ? 0.45 : 1;
     const muzzle = this.muzzle(a);
-    const rush = async (gap = 1.5) => { a.pose = 'attack'; noise('whoosh', 1.1, 0.5); const p = t.home.clone(); p.x -= dir * (gap + (t.s.mesh.scale.x + a.s.mesh.scale.x) * 0.16); p.z += 0.2; if (a.s.pos.distanceTo(p) > 0.3) await this.slide(a, p, 230 * rest, us ? 0.4 : 0.25); };
+    const rush = async (gap = 1.5) => { a.pose = 'wind'; if (us && !again) await sleep(110); noise('whoosh', 1.1, 0.5); const p = t.home.clone(); p.x -= dir * (gap + (t.s.mesh.scale.x + a.s.mesh.scale.x) * 0.16); p.z += 0.2; if (a.s.pos.distanceTo(p) > 0.3) await this.slide(a, p, 230 * rest, us ? 0.4 : 0.25); a.pose = 'attack'; };
     const cast = async (c: string, ms = 480) => { a.pose = 'cast'; noise('rpgSpell', 1.1, 0.5); fx.ring(a.home, c, 1.6, 0.6); fx.flash(this.mid(a), c, 40); for (let i = 0; i < 6; i++) { fx.burst(a.home.clone().add(V(0, 0.2, 0.3)), [c, '#ffffff'], { n: 4, up: 3.4, speed: 1, spread: 0.6, life: 0.7 }); await sleep((ms * rest) / 6); } };
     const each = async (f: (x: Actor, p: THREE.Vector3) => void, gap = 60) => { for (const x of at) { f(x, this.mid(x)); await sleep(gap); } };
     switch (look) {
-      case 'shot': a.pose = 'attack'; await sleep(130 * rest); noise('shoot'); fx.beam(muzzle, to, '#ffc060', 0.14, 0.18); fx.burst(muzzle, ['#fff0b0', '#ffa040'], { n: 9, speed: 3 }); fx.flash(muzzle, '#ffb050', 34); await sleep(60); break;
-      case 'charge': a.pose = 'attack'; noise('powerUp', 0.9, 0.7); for (let i = 0; i < 22; i++) { const o = V((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 0); fx.bit(muzzle.clone().add(o), o.clone().multiplyScalar(-3.2), i % 2 ? '#80f0ff' : '#ffffff', { life: 0.34, drag: 0 }); if (i % 6 === 0) fx.flash(muzzle, '#80e0ff', 14 + i * 3); await sleep(26); } noise('chargeShot'); fx.beam(muzzle, to, '#80e8ff', 0.75, 0.42); fx.beam(muzzle, to, '#ffffff', 0.3, 0.36); fx.burst(to, ['#a0f0ff', '#ffffff'], { n: 50, speed: 9 }); fx.ring(to, '#a0f0ff', 2.2, 0.4, false); fx.flash(to, '#80e0ff', 120); fx.shake = 0.7; await sleep(110); break;
+      case 'shot': a.pose = 'wind'; await sleep(70 * rest); a.pose = 'attack'; await sleep(60 * rest); noise('shoot'); fx.beam(muzzle, to, '#ffc060', 0.14, 0.18); fx.burst(muzzle, ['#fff0b0', '#ffa040'], { n: 9, speed: 3 }); fx.flash(muzzle, '#ffb050', 34); await sleep(40); a.pose = 'after'; await sleep(20); break;
+      case 'charge': a.pose = 'attack'; noise('powerUp', 0.9, 0.7); for (let i = 0; i < 22; i++) { const o = V((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 0); fx.bit(muzzle.clone().add(o), o.clone().multiplyScalar(-3.2), i % 2 ? '#80f0ff' : '#ffffff', { life: 0.34, drag: 0 }); if (i % 6 === 0) fx.flash(muzzle, '#80e0ff', 14 + i * 3); await sleep(26); } noise('chargeShot'); a.pose = 'after'; fx.beam(muzzle, to, '#80e8ff', 0.75, 0.42); fx.beam(muzzle, to, '#ffffff', 0.3, 0.36); fx.burst(to, ['#a0f0ff', '#ffffff'], { n: 50, speed: 9 }); fx.ring(to, '#a0f0ff', 2.2, 0.4, false); fx.flash(to, '#80e0ff', 120); fx.shake = 0.7; await sleep(110); break;
       case 'flame': a.pose = 'attack'; noise('flame'); for (let i = 0; i < 16; i++) { const d = to.clone().sub(muzzle).multiplyScalar(2.1).add(V(0, (Math.random() - 0.4) * 2, 0)); for (let k = 0; k < 3; k++) fx.bit(muzzle, d.clone().multiplyScalar(0.8 + Math.random() * 0.4), ['#ff7a20', '#ffd040', '#ff4018'][k], { life: 0.5, size: 0.26, drag: 0.4 }); if (i % 4 === 0) fx.flash(muzzle.clone().lerp(to, i / 16), '#ff7020', 70); await sleep(22); } fx.burst(t.home, ['#ff6a20', '#ffd040', '#ff3010'], { n: 60, up: 5, speed: 2.4, spread: 0.6, size: 0.2, g: -3 }); fx.flash(to, '#ff7020', 130); await sleep(120); break;
       case 'frost': await cast('#8ae0ff', 330); noise('freeze'); for (let i = 0; i < 6; i++) { const p = to.clone().add(V((Math.random() - 0.5) * 1.6, 0, 0)); fx.beam(p.clone().add(V(-dir * 1.4, 4, 0)), p, '#b0f0ff', 0.2, 0.26); fx.burst(p, ['#c0f4ff', '#ffffff'], { n: 9, speed: 3, g: 6 }); await sleep(45); } fx.ring(t.home, '#a0ecff', 2.2); fx.flash(to, '#80d8ff', 110); break;
-      case 'quake': a.pose = 'attack'; await this.slide(a, a.home.clone().add(V(dir * 0.6, 0, 0)), 240, 1.7); noise('quake'); fx.shake = 1; for (let i = 0; i < 9; i++) { const x = a.home.x + dir * (1 + i * 1.05); for (const z of [10.4, 12, 13.8]) fx.burst(V(x, 0.1, z), ['#d0a070', '#ffd8a0', '#806050'], { n: 6, up: 5, speed: 1.6, g: 12, size: 0.18, glow: 1.2 }); await sleep(32); } break;
+      case 'quake': a.pose = 'wind'; await this.slide(a, a.home.clone().add(V(dir * 0.6, 0, 0)), 240, 1.7); a.pose = 'attack'; noise('quake'); fx.shake = 1; for (let i = 0; i < 9; i++) { const x = a.home.x + dir * (1 + i * 1.05); for (const z of [10.4, 12, 13.8]) fx.burst(V(x, 0.1, z), ['#d0a070', '#ffd8a0', '#806050'], { n: 6, up: 5, speed: 1.6, g: 12, size: 0.18, glow: 1.2 }); await sleep(32); } break;
       case 'spanner': case 'arm': case 'stamp': case 'axe': case 'bump': await rush(look === 'arm' || look === 'stamp' ? 1.9 : 1.1); noise('punch', look === 'spanner' ? 1 : 0.75); fx.burst(to, ['#ffffff', '#ffe0a0'], { n: 16, speed: 6 }); fx.ring(to, look === 'stamp' ? '#ff5050' : '#ffffff', look === 'bump' ? 1 : 1.5, 0.3, false); if (look !== 'spanner' && look !== 'bump') { fx.shake = 0.8; fx.slash(to, '#ffe0a0', -1, 3); } await sleep(50); break;
       case 'turret': a.pose = 'cast'; noise('door', 1.6); for (let i = 0; i < 4; i++) { fx.burst(a.home.clone().add(V(-0.9, 0.3, 0.6)), ['#ffd860', '#80f0d8'], { n: 10, up: 2, speed: 2, g: 6 }); await sleep(100); } break;
       case 'oil': await cast('#a080d0', 300); noise('whoosh', 0.7); await each((x) => { fx.ring(x.home, '#8060c0', 2, 0.6); fx.burst(x.home, ['#604090', '#9070d0'], { n: 26, up: 1.6, speed: 3, g: 5, glow: 1 }); }); break;
       case 'heal': await cast('#80ffa0', 380); noise('checkpoint', 1.1, 0.6); await each((x, p) => { fx.burst(p, ['#80ffa0', '#e0ffe0', '#ffe080'], { n: 26, up: 2.4, speed: 1.4, spread: 0.6, g: -2, life: 0.9 }); fx.ring(x.home, '#80ffa0', 1.6); fx.flash(p, '#80ff90', 45); }); await sleep(140); break;
-      case 'zap': a.pose = 'attack'; noise('pip_chirp', 1, 0.6); await sleep(90 * rest); noise('zap'); fx.bolt(muzzle, to, '#ffee60'); fx.flash(to, '#ffee80', 60); await sleep(50); break;
+      case 'zap': a.pose = 'wind'; noise('pip_chirp', 1, 0.6); await sleep(90 * rest); a.pose = 'attack'; noise('zap'); fx.bolt(muzzle, to, '#ffee60'); fx.flash(to, '#ffee80', 60); await sleep(50); break;
       case 'storm': await cast('#ffee60', 420); noise('zap', 0.8); for (let i = 0; i < 9; i++) { const x = at[i % at.length], p = this.mid(x); fx.bolt(p.clone().add(V((Math.random() - 0.5) * 2, 6, 0)), p, i % 2 ? '#ffee60' : '#c0e8ff'); fx.flash(p, '#fff0a0', 120); fx.shake = 0.5; if (i % 3 === 0) noise('zap', 0.8 + i * 0.05, 0.7); await sleep(55); } break;
       case 'barrier': await cast('#80c0ff', 260); noise('powerUp', 1.2, 0.5); await each((x, p) => { fx.ring(p, '#90d0ff', 1.3, 0.7, false); x.s.flash('#80c0ff', 0.8); }); await sleep(160); break;
       case 'hurry': a.pose = us ? 'win' : 'cast'; noise(us ? 'pip_trill' : 'whoosh'); await each((x, p) => { for (let i = 0; i < 26; i++) fx.bit(p.clone().add(V(2 + Math.random() * 2, (Math.random() - 0.5) * 1.6, 0)), V(-9 - Math.random() * 5, 0, 0), '#ffe060', { life: 0.4, drag: 0 }); x.s.flash('#ffe060', 0.9); }); await sleep(320); break;

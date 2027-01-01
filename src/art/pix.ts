@@ -81,6 +81,16 @@ export class Pix {
     rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') this.px(ox + x, oy + y, pal[ch], 1, 1, glow.includes(ch)); }));
     return this;
   }
+  /** The whole of it leaning over, feet where they were: `by` dots at the top (less than nought's back), and `down` dots shorter. */
+  lean(by: number, down = 0): this {
+    const { w, h } = this, c = this.c.slice(), lit = this.lit.slice(), rows = [...Array(h).keys()].filter((y) => c.slice(y * w, y * w + w).some(Boolean)), top = rows[0] ?? 0, foot = rows[rows.length - 1] ?? h - 1, tall = Math.max(1, foot - top);
+    this.c.fill(''); this.lit.fill(false);
+    for (let y = Math.max(0, top + down); y <= foot; y++) {
+      const k = (foot - y) / Math.max(1, tall - down), from = Math.round(foot - k * tall), dx = Math.round(by * k ** 1.3);
+      for (let x = 0; x < w; x++) { const s = x - dx; if (s >= 0 && s < w) { this.c[y * w + x] = c[from * w + s]; this.lit[y * w + x] = lit[from * w + s]; } }
+    }
+    return this;
+  }
   outline(c = K): this {
     const { w, h } = this, was = this.c.slice();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -106,7 +116,7 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
 }
 
 /** A set of same-sized frames, side by side, and what of them glows. */
-export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** How much of it's only there to make room for whatever they're holding, either side. */ spare?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
+export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** How much of it's only there to make room for whatever they're holding, either side. */ spare?: number; /** How much of that's only for swinging about in, so it's left off a picture of them. */ airy?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
 /** `top` and `side`: more room, for hats and things. */
 export function sheet(w0: number, h0: number, frames: Record<string, (p: Pix) => void>, { top = 0, side = 0 } = {}): Sheet {
   const w = w0 + side * 2, h = h0 + top;
@@ -114,6 +124,17 @@ export function sheet(w0: number, h0: number, frames: Record<string, (p: Pix) =>
   names.forEach((name, i) => { const p = new Pix(w, h); p.dx = side; p.dy = top; frames[name](p); p.to(g, i * w, 0); p.to(gg, i * w, 0, true); });
   return { w, h, n: names.length, names: Object.fromEntries(names.map((x, i) => [x, i])), canvas: c, glow: gc, spare: side };
 }
+
+/** Having a go, a frame at a time: draw back, let go, hold it, and where it ends up. (`swing`'s only there for a blink: it's the one with the blur) */
+export const FIGHT = ['idle0', 'idle1', 'wind', 'swing', 'attack', 'after', 'cast', 'cast2', 'hurt', 'wait', 'win', 'win2', 'down'] as const;
+/** A bit of blur: a slice of a ring, from one angle round to another, thin at the end it came from. */
+export const arc = (cx: number, cy: number, r: number, from: number, to: number, thick = 4): Inside => (x, y) => {
+  let a = Math.atan2(y - cy, x - cx); while (a < from) a += Math.PI * 2;
+  const k = (a - from) / (to - from), d = Math.hypot(x - cx, y - cy);
+  return k >= 0 && k <= 1 && d <= r && d >= r - thick * k;
+};
+/** What the blur's made of. */
+export const BLUR: Ramp = ['#ffffff', '#ffffff', '#fff4d0', '#ffe0a0'];
 
 /** Chance you can count on: the same seed, the same tree. */
 export function seeded(seed: number): () => number {

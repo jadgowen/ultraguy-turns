@@ -31,7 +31,7 @@ function bang(h: Stagehand, at: readonly Player[], c: readonly string[], k = 1):
   h.fx.shake = 1.05 * k;
 }
 /** Over in front of them. */
-const upTo = (h: Stagehand, a: Player, t: Player, gap = 1.6, ms = 260, hop = 0.8, dz = 0.2): Promise<void> => h.slide(a, t.home.clone().add(V(gap + (t.s.mesh.scale.x + a.s.mesh.scale.x) * 0.16, 0, dz)), ms, hop);
+const upTo = async (h: Stagehand, a: Player, t: Player, gap = 1.6, ms = 260, hop = 0.8, dz = 0.2): Promise<void> => { a.pose = 'wind'; await h.slide(a, t.home.clone().add(V(gap + (t.s.mesh.scale.x + a.s.mesh.scale.x) * 0.16, 0, dz)), ms, hop); a.pose = 'attack'; };
 const back = (h: Stagehand, ...of: Player[]): Promise<unknown> => Promise.all(of.map((a) => { a.pose = null; return h.slide(a, a.home, 260, 0.6); }));
 const sort = (a: Player, b: Player, id: string): [Player, Player] => (a.u.key === id ? [a, b] : [b, a]);
 
