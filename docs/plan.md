@@ -112,3 +112,10 @@ Seven more, all done.
 5. **How it started:** `beginning()` in `src/art/pictures.ts`, painted in code like everything else; `src/ui/pictures.ts` shows them.
 6. **Bosses:** `src/bosses.ts`: one line each, for how it turns up, how it goes down, and what it says under its name. A test wants one for every boss. You only sit through the whole arrival once; any button hurries it up.
 7. **How it ended:** `ending()` in `src/art/endings.ts`. What's in it goes by what you did: EDIE's cake, TARRY's fish, the gnomes, the clocks, the last six letters, what colour NEXT and GUY got to be. It's on the title, once you've finished.
+
+## And then everything round the edges
+
+- **What a skill looks like** is in `src/looks.ts`, one `case` per `look` in `src/game/data.ts`. The things that get thrown about are drawn in `src/art/stuff.ts` (`THINGS`), and so is what's left on the floor (`MARKS`). `Fx` (`src/render/fx.ts`) does both: `thing`, `spray`, `puff`, `mark`, `arc`, as well as the light. Where it's too pale for light to show (`PALE`, in `battleScene.ts`), the light's done in paint.
+- **The front of each chapter** is in `src/art/openers.ts`. `c.card('CHAPTER TWO', …)` finds its picture by the first bit, in `CHAPTERS`. Whoever's with you is in it.
+- **What goes on without you** is in `src/render/life.ts`: what falls out of the sky (by season), showers (about one visit in five, in the gold and the coast places, never while it's stopped; it rains on the fight as well), puddles, fog, smoke, windows, and animals (drawn in `src/art/critters.ts`). It all stops when the place does. People looking about and having a word with each other is `gossip` in `src/field.ts`.
+- **What they're like in a fight** is `MANNERS` in `src/manners.ts`: a habit, something it mutters, what it says when it's nearly beaten (a quarter left), what it says when it's lost its place, and what falls off it. A new foe needs a row; there's a test.

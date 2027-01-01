@@ -14,6 +14,7 @@ import { DUETS, SOLOS, type Stagehand } from './duets';
 import { shaky, soft, walkovers } from './prefs';
 import { BOSSES, arrives, falls, offstage } from './bosses';
 import { perform } from './looks';
+import { hushed, mind, minding, type Mind } from './manners';
 import { WALLOPS } from './wallop';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
@@ -35,7 +36,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const met = new Set<string>();
 /** How the last one went, so it isn't the same again. */
 let lately: (typeof WALLOPS)[number] | null = null;
-interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** What it was doing the last time anybody looked, since when, and when it last stopped having a go. */ was?: string | null; since?: number; over?: number; fell?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number }
+interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** What it was doing the last time anybody looked, since when, and when it last stopped having a go. */ was?: string | null; since?: number; over?: number; fell?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number; /** What's on it: see src/manners.ts. */ mind?: Mind }
 
 /** What it says, the first time, on whatever you're holding. */
 const teach = (what: string): readonly Line[] => {
@@ -234,6 +235,7 @@ export class BattleScene {
       if (a.lift) a.s.mesh.position.y += a.lift;
       const w = a.wind ?? 0;
       a.s.mesh.rotation.z = (u.lost ? Math.sin(this.t * 3) * 0.05 : 0) + w * 0.13 + (w > 0.3 ? Math.sin(this.t * 60) * 0.014 * w : 0) + (a.spin ?? 0);
+      if (!us && !this.o.show) { const m = (a.mind ??= mind(a.k)); if (this.lively && !a.pose && !w && !a.lift) minding({ s: a.s, home: a.home, pose: a.pose, u, left: a.hp / u.maxHp, lost: u.lost, fly: a.fly }, m, dt, this.t, !this.up || this.b.unit(this.up).side === 'us', this.fx, (text, ms) => this.mutter(a, text, ms)); else if (this.lively) hushed(a, m); }
       const far = a.small ?? 1; a.s.root.scale.set((1 + w * 0.09) * far, (1 - w * 0.12) * far, 1);
       const f = a.s.fx.uFlash.value;
       if (f.w > 0 && !this.pointing.includes(u.id)) f.w = Math.max(0, f.w - dt * 4.5); else if (this.pointing.includes(u.id)) a.s.flash('#ffffff', 0.14 + 0.12 * Math.sin(this.t * 9));
@@ -250,6 +252,14 @@ export class BattleScene {
     this.world.update(dt, V(22, 0, 12), this.cam);
     drawRings();
     for (const a of this.actors.values()) if (a.tag && !a.gone) { const [x, y] = this.screen(a.s.pos.clone().add(V(0, 0, 0.35))); a.tag.style.left = `${x}px`; a.tag.style.top = `${y}px`; }
+  }
+  /** Once everybody's turned up, and till somebody's won. */
+  private lively = false;
+  private said: HTMLElement | null = null;
+  private mutter(a: Actor, text: string, ms: number): void {
+    if (this.said) { if (ms < 1750) return; this.said.remove(); }
+    const e = this.said = el('emote mutter', text), put = () => { const [x, y] = this.screen(a.s.pos.clone().add(V(0, a.s.height + a.s.mesh.position.y + 0.1, 0))), w = e.offsetWidth / 2 + 8; e.style.left = `${Math.max(w, Math.min(innerWidth - w, x))}px`; e.style.top = `${Math.max(innerHeight * 0.2, y)}px`; }, t0 = performance.now();
+    put(); const go = () => { if (a.gone || !this.lively || performance.now() - t0 > ms) { e.remove(); if (this.said === e) this.said = null; } else { put(); setTimeout(go, 30); } }; setTimeout(go, 30);
   }
   get focus(): number { return DIST * this.zoom * Math.max(1, Math.min(1.7, 1.6 / this.cam.aspect)); }
 
@@ -297,6 +307,7 @@ export class BattleScene {
     }
     if (this.b.alive('them').some((u) => FOES[u.key as FoeId].off)) { noise('perfect', 1.2, 0.7); this.banner('You hardly ever see one of those! It won’t stop long.', 2100); await sleep(1900); }
     await this.talk('start');
+    this.lively = true;
     while (!this.b.over) {
       const nx = this.b.next(), { events } = nx;
       let { unit } = nx;
@@ -312,7 +323,7 @@ export class BattleScene {
       this.up = null; this.goes = 0;
       while (this.b.short && !this.b.fled) await this.act(this.b.bring(await this.pickNext()));
     }
-    this.pointing = [];
+    this.pointing = []; this.lively = false; for (const a of this.actors.values()) if (a.mind) hushed(a, a.mind);
     this.sync();
     this.queue.style.display = 'none';
     const over = this.b.over;
@@ -647,7 +658,7 @@ export class BattleScene {
       else if (e.t === 'down') {
         const a = A(e.who);
         if (a.u.side === 'us') { noise('die', 1, 0.6); bwee(a.u.key, 'down'); this.sync(); await sleep(350); }
-        else { a.gone = true; a.s.set('hurt'); this.sync(); noise(FOES[a.u.key as FoeId].boss ? 'explode' : 'enemyDie'); await this.dissolve(a); }
+        else { a.gone = true; if (a.mind) hushed(a, a.mind); a.s.set('hurt'); this.sync(); noise(FOES[a.u.key as FoeId].boss ? 'explode' : 'enemyDie'); await this.dissolve(a); }
       } else if (e.t === 'up') { noise('checkpoint'); this.fx.burst(this.mid(A(e.who)), ['#ffffff', '#ffe080'], { up: 3 }); this.sync(); }
       else if (e.t === 'wait') { me = A(e.who); this.banner('WAITS THEIR TURN', 800); noise('powerUp', 1.1, 0.4); this.fx.ring(me.home, '#8ab8ff', 1.7); me.s.flash('#8ab8ff', 0.8); this.sync(); await sleep(480); }
       else if (e.t === 'item') { me = A(e.who); this.banner(ITEMS[e.item].name, 900); me.pose = 'cast'; noise('pickup'); this.fx.burst(this.mid(A(e.at[0])), ['#ffb040', '#fff0a0', '#80ff90'], { n: 26, up: 2.4, speed: 2, g: -1 }); await sleep(420); }
@@ -786,5 +797,5 @@ export class BattleScene {
       await sleep(250); await anyKey(); l.remove();
     }
   }
-  dispose(): void { clearRings(); document.body.classList.remove('big'); for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
+  dispose(): void { this.lively = false; this.said?.remove(); clearRings(); document.body.classList.remove('big'); for (const h of this.hud) h.remove(); document.querySelectorAll('.num,.banner').forEach((e) => e.remove()); for (const a of this.actors.values()) a.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
 }

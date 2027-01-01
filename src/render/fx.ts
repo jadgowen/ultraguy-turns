@@ -55,6 +55,8 @@ export class Fx {
     if (o.fade !== undefined) this.shapes[this.shapes.length - 1].solid = -1;
     return m;
   }
+  /** One thing, for whoever asked for it to look after. */
+  prop(k: Stuff, tint = '#ffffff', size = 1): THREE.Mesh { const c = stuff(k), m = new THREE.Mesh(square, new THREE.MeshBasicMaterial({ map: skin(k, () => stuff(k)), color: this.pale ? this.hue(tint, 1) : tint, transparent: true, depthWrite: false, fog: false })); m.renderOrder = 9; m.scale.set(c.width * size * DOT, c.height * size * DOT, 1); this.scene.add(m); return m; }
   /** Lots of something, all going off at once. */
   spray(k: Stuff | readonly Stuff[], at: THREE.Vector3, n: number, o: Flying & { speed?: number; up?: number; wide?: number } = {}): void {
     const of = typeof k === 'string' ? [k] : k;

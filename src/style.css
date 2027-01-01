@@ -201,6 +201,7 @@ body:has(.full):has(.win .menu) #pads button[data-b='back'] { top: auto; left: a
 #ui::before { top: 0; } #ui::after { bottom: 0; }
 body.scene #ui::before, body.scene #ui::after { height: 7vh; }
 .emote { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #1a1040; text-shadow: none; font-size: 1.5em; line-height: 1; padding: .12em .45em .2em; border-radius: .4em; box-shadow: 0 .12em 0 #0006; animation: pop .18s steps(3); }
+.emote.mutter { font-size: .95em; padding: .35em .7em .4em; white-space: nowrap; }
 .emote::after { content: ''; position: absolute; left: 50%; bottom: -.28em; border: .18em solid #0000; border-top-color: #fff; transform: translateX(-50%); }
 @keyframes pop { 0% { transform: translate(-50%, -60%) scale(.3); } }
 .serving { left: 50%; top: 24%; transform: translate(-50%, -50%); background: #140810; border: .06em solid #6a3a3a; border-radius: .12em; padding: .1em .35em .16em; font-size: 5em; line-height: .9; color: #ff5a3a; letter-spacing: .1em; text-shadow: 0 0 .3em #ff3a1a; text-align: center; animation: pop2 .2s steps(3); }
