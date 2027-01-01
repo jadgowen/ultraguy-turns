@@ -12,6 +12,7 @@ import { hush, bwee, noise as sound, play, type Noise } from './sound';
 import { rumble } from './rumble';
 import { DUETS, SOLOS, type Stagehand } from './duets';
 import { shaky, soft, walkovers } from './prefs';
+import { BOSSES, arrives, falls, offstage } from './bosses';
 import { WALLOPS } from './wallop';
 import { Fx } from './render/fx';
 import { Sprite } from './render/sprite';
@@ -27,6 +28,8 @@ let turn = 0, loud = 1;
 const sleep = (ms: number): Promise<void> => { const mine = turn; return new Promise((done) => { void nap(ms).then(() => { if (mine === turn) done(); }); }); };
 const noise = (n: Noise, rate = 1, vol = 1): void => { if (loud) sound(n, rate, vol * loud); };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** Whose arrival they've sat through already. */
+const met = new Set<string>();
 /** How the last one went, so it isn't the same again. */
 let lately: (typeof WALLOPS)[number] | null = null;
 interface Actor { u: Unit; s: Sprite; home: THREE.Vector3; hp: number; en: number; pose: string | null; tag?: HTMLElement; row?: HTMLElement; k: number; gone: boolean; fly: boolean; slot: number; lift?: number; /** What it was doing the last time anybody looked, since when, and when it last stopped having a go. */ was?: string | null; since?: number; over?: number; fell?: number; /** Drawing back, nought to one; and less than nought's going for it. */ wind?: number; spin?: number; small?: number }
@@ -282,11 +285,13 @@ export class BattleScene {
   async fight(): Promise<'won' | 'lost' | 'fled'> {
     if (this.o.bump && walkovers.is() === 'DO THEMSELVES' && this.b.walkover) return this.wallop();
     const names = [...new Set([...this.b.alive('them')].map((u) => u.name.replace(/ [ABC]$/, '')))];
+    const big = [...this.actors.values()].filter((a) => a.u.side === 'them' && FOES[a.u.key as FoeId].boss && BOSSES[a.u.key as FoeId]);
+    if (big.length) { await this.entrance(big, names); } else {
     await sleep(500);
     this.banner(`${names.join(' and ')} ${this.b.alive('them').length > 1 ? 'want' : 'wants'} a go!`, 1300);
     // (Whoever's got something to say for themselves says it)
-    await sleep(700);
-    await sleep(400);
+    await sleep(1100);
+    }
     if (this.b.alive('them').some((u) => FOES[u.key as FoeId].off)) { noise('perfect', 1.2, 0.7); this.banner('You hardly ever see one of those! It won’t stop long.', 2100); await sleep(1900); }
     await this.talk('start');
     while (!this.b.over) {
@@ -716,8 +721,29 @@ export class BattleScene {
     this.rows(); a.s.pos.copy(a.home).add(V(8, 0, 0)); this.sync();
     await this.slide(a, a.home, 300, 0.9); noise('punch', 0.9, 0.5); this.fx.ring(a.home, HEROES[a.u.key as HeroId].colour, 2);
   }
+  /** It turns up, and you find out what it's called. */
+  private async entrance(big: readonly Actor[], names: readonly string[]): Promise<void> {
+    const h = this.hand(), key_ = names.join(), had = met.has(key_);
+    let skip = false;
+    const on = () => { skip = true; }, off = listen((b) => { if (b === 'ok' || b === 'back') on(); });
+    addEventListener('pointerdown', on); met.add(key_);
+    for (const a of big) { offstage(a); if (a.tag) a.tag.style.visibility = 'hidden'; }
+    this.bars(true); this.queue.style.opacity = '0';
+    await sleep(had ? 120 : 420);
+    for (const a of big) await arrives(h, a, () => skip || had);
+    const line = BOSSES[big[0].u.key as FoeId]![2], w = el('bossname', `<b>${names.join(big.length > 1 ? ', ' : '')}</b><small>${line}</small>`);
+    noise('encounter', 0.6, 0.7); rumble(0.9, 320);
+    for (let k = 0; k < (had ? 8 : 20) && !(skip && k > 7); k++) await sleep(100);
+    w.classList.add('off'); setTimeout(() => w.remove(), 400);
+    off(); removeEventListener('pointerdown', on);
+    for (const a of big) if (a.tag) a.tag.style.visibility = '';
+    this.bars(false); this.queue.style.opacity = ''; h.shot(null); this.brisk = 5;
+    await sleep(350);
+  }
   private async dissolve(a: Actor, long = 620): Promise<void> {
-    const boss = a.u.side === 'them' && FOES[a.u.key as FoeId].boss, ms = boss ? 2600 : long, t0 = performance.now();
+    const boss = a.u.side === 'them' && FOES[a.u.key as FoeId].boss, ms = boss ? 1500 : long;
+    if (boss && !this.o.show) { this.bars(true); await falls(this.hand(), a); }
+    const t0 = performance.now();
     a.s.blob.visible = false;
     for (;;) {
       const k = (performance.now() - t0) / ms;
