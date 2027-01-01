@@ -10,6 +10,7 @@ import { skin } from './skin';
 import { PX, Sprite, tex } from './sprite';
 import { sun } from './sun';
 import { FACE } from '../game/grip';
+import { Life } from './life';
 import { TownClock } from './townclock';
 import { train } from './train';
 
@@ -109,6 +110,7 @@ export class World {
   private readonly fires: Sprite[] = [];
   private readonly shafts = new THREE.Group();
   private readonly motes: THREE.ShaderMaterial;
+  private readonly life: Life;
   private t = 0;
   /** What's being built goes in here. */
   private into: THREE.Object3D = this.scene;
@@ -134,6 +136,7 @@ export class World {
     if (m.shafts) this.beams(m.shafts);
     this.motes = this.dust(m.mote);
     this.turning = !!flags.grind;
+    this.life = new Life(s, map, stand, m.rim, time, m.fog, aside, flags); this.sun.intensity *= this.life.dim;
   }
 
   private land(): void {
@@ -618,13 +621,14 @@ export class World {
     this.sun.position.copy(this.sun.target.position).add(this.from);
     for (const f of this.flicker) f.l.intensity = f.k * (0.9 + 0.1 * Math.sin(this.t * 7 + f.s) * Math.sin(this.t * 3.1 + f.s * 2));
     if (!still || this.turning) for (const w of this.wheels) w.rotation.z -= dt * 0.5;
-    this.stopped = still;
+    this.stopped = still; this.life.update(dt, at, who, still);
     for (const f of this.alive) f(this.t);
     for (const f of this.fires) f.set(`fire${Math.floor(this.t * 8) % 3}`);
     this.motes.uniforms.at.value.copy(at); this.motes.uniforms.px.value = innerHeight / 500 * Math.min(2, devicePixelRatio);
     if (who) { const v = who.clone(); v.y += 0.9; const d = v.clone().applyMatrix4(cam.matrixWorldInverse); v.project(cam); hero.value.set(v.x, v.y, -d.z); } else hero.value.z = -1;
   }
   dispose(): void {
+    this.life.dispose();
     this.scene.traverse((o) => { if (o instanceof Reflector) o.dispose(); if (o instanceof THREE.Mesh || o instanceof THREE.Points) { o.geometry.dispose?.(); for (const m of [o.material].flat()) m.dispose(); } });
     this.sun.shadow.map?.dispose();
   }

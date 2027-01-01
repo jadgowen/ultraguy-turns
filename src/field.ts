@@ -280,7 +280,7 @@ export class Field {
     else this.lean = 0;
     this.pos.y = this.map.height(this.pos.x, this.pos.z);
     this.line(going);
-    this.people(dt);
+    this.people(dt); this.gossip(dt);
     this.acting();
     this.find();
     // The camera, keeping off the edges of the world
@@ -322,7 +322,7 @@ export class Field {
       if ('idle0' in p.s.sheet.names && !('s0' in p.s.sheet.names)) { p.s.set(Math.sin(this.blink * 2) > 0 ? 'idle0' : 'idle1'); continue; }
       if (!p.n.wander || !this.free || p.busy) continue;
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.05) { p.s.set('s0', false); if ((p.wait -= dt) < 0) { p.wait = 1.5 + Math.random() * 3; const x = p.n.x + (Math.random() * 2 - 1) * 1.6, z = p.n.z + (Math.random() * 2 - 1) * 0.8; if (this.map.at(x, z) && !this.map.at(x, z)!.solid) { p.tx = x; p.tz = z; } } continue; }
+      if (d < 0.05) { p.s.set('s0', false); if ((p.wait -= dt) < 0) { p.wait = 1.5 + Math.random() * 3; const far = Math.random() < 0.4, x = p.n.x + (Math.random() * 2 - 1) * (far ? 4.5 : 1.6), z = p.n.z + (Math.random() * 2 - 1) * (far ? 2 : 0.8); if (far ? this.strolls(p, x, z) : this.map.at(x, z) && !this.map.at(x, z)!.solid) { p.tx = x; p.tz = z; } } continue; }
       const k = Math.min(1, (1.6 * dt) / d), x = p.x + dx * k, z = p.z + dz * k;
       if (Math.hypot(x - this.pos.x, z - this.pos.z) < 0.9) continue;
       p.x = x; p.z = z;
@@ -331,9 +331,30 @@ export class Field {
       p.s.pos.set(x, this.map.height(x, z), z);
     }
   }
+  /** Whether they can get there from here without going round anything. */
+  private strolls(p: Someone, x: number, z: number): boolean {
+    for (let i = 1; i <= 10; i++) { const a = p.x + ((x - p.x) * i) / 10, b = p.z + ((z - p.z) * i) / 10, c = this.map.at(a, b); if (!c || c.solid || Math.abs(this.map.height(a, b) - this.map.height(p.x, p.z)) > 0.1 || this.map.danger(a, b, this.g.flags) || this.map.exits.some((e) => a > e.x0 - 1 && a < e.x1 + 1 && b > e.z0 - 1 && b < e.z1 + 1)) return false; }
+    return true;
+  }
+  /** What people do when nobody's talking to them: have a look about, or have a word with whoever's next to them. */
+  private readonly idling = new Map<Someone, { to: string; flip: boolean; was: string; wasFlip: boolean; from: number; till: number }>();
+  private nextIdle = 2;
+  private gossip(dt: number): void {
+    const now = performance.now();
+    for (const [p, i] of this.idling) {
+      const doing = [i.to, 'laugh2'].includes(p.s.frame);
+      if (!this.free || p.busy || now > i.till) { if (doing) p.s.set(i.was, i.wasFlip); this.idling.delete(p); } else if (now > i.from) { if (!doing && p.s.frame !== i.was) this.idling.delete(p); else p.s.set(i.to === 'laugh' && Math.floor(now / 150) % 2 ? 'laugh2' : i.to, i.flip); }
+    }
+    if (!this.free || (this.nextIdle -= dt) > 0) return;
+    this.nextIdle = 1.6 + Math.random() * 2.6;
+    const all = [...this.npcs.values()].filter((p) => !p.busy && !p.n.act && !p.n.up && !this.idling.has(p) && 'point' in p.s.sheet.names && /^[se]0$/.test(p.s.frame) && p.tx === p.x && p.tz === p.z && !(this.still && !this.up(p.n)) && Math.abs(p.x - this.pos.x) < 10 && Math.abs(p.z - this.pos.z) < 7 && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 1.7), a = all[Math.floor(Math.random() * all.length)];
+    if (!a) return;
+    const b = all.find((p) => p !== a && Math.hypot(p.x - a.x, p.z - a.z) < 3), put = (p: Someone, to: string, flip: boolean, wait: number, ms: number) => void this.idling.set(p, { to, flip, was: p.s.frame, wasFlip: p.s.flip, from: now + wait, till: now + wait + ms }), one = <T>(of: readonly T[]): T => of[Math.floor(Math.random() * of.length)];
+    if (b) { put(a, one(['point', 'e0', 'up']), b.x < a.x, 0, 1700); put(b, this.map.season === 'gold' || this.map.season === 'coast' ? one(['laugh', 'e0', 'up']) : 'e0', a.x < b.x, 450, 1700); } else put(a, one(['e0', 'e0', 'up', 'blink']), Math.random() < 0.5, 0, 900 + Math.random() * 900);
+  }
   /** Turns to look at you. */
   turn(id: string): void {
-    const p = this.npcs.get(id);
+    const p = this.npcs.get(id); if (p) this.idling.delete(p);
     if (!p || p.n.act || (p.n.up ?? 0) > 2 || !('s0' in p.s.sheet.names) || (this.still && !this.up(p.n))) return;
     const dx = this.pos.x - p.x, dz = this.pos.z - p.z, side = Math.abs(dx) > Math.abs(dz);
     p.s.set(`${side ? 'e' : dz > 0 ? 's' : 'n'}0`, side && dx < 0);
