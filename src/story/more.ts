@@ -1,4 +1,5 @@
 // One more place in every chapter (src/game/annex.ts), and who's in the way there. All nine of them were told the same thing.
+import type { Line } from '../ui/ui';
 import type { FoeId } from '../game/data';
 import { PUZZLES, pitch } from '../game/puzzles';
 import type { Tune } from '../sound';
@@ -7,7 +8,7 @@ import { chat, type Chapter, type Cue, type Scene } from './cue';
 /** The first time you come in. */
 export const once = (flag: string, run: Scene): Scene => async (c) => { if (c.is(flag)) return; c.set(flag); await c.wait(300); await c.out('n'); await run(c); await c.in(); c.look(); };
 /** Up to them, a word, a fight, and then what they were really there for. */
-export const boss = (o: { id: FoeId; done: string; at: [number, number]; look: [number, number]; arena: string; met: Scene; again: Scene; half: readonly (readonly [string, string])[]; after: Scene; got: string; fades?: false; sinks?: string }): Scene => async (c) => {
+export const boss = (o: { id: FoeId; done: string; at: [number, number]; look: [number, number]; arena: string; met: Scene; again: Scene; half: readonly Line[]; after: Scene; got: string; fades?: false; sinks?: string }): Scene => async (c) => {
   const seen = `met:${o.id}`;
   await c.walk('ultraguy', ...o.at, 3); c.look(...o.look, 0.9); await c.out('n');
   if (!c.is(seen)) { c.set(seen); await o.met(c); } else await o.again(c);
@@ -30,7 +31,7 @@ const playback = async (c: Cue, id: string): Promise<void> => {
 
 // ONE
 const fingerpost = boss({ id: 'fingerpost', done: 'short', at: [14.5, 8.2], look: [14.5, 6.4], arena: 'wood', sinks: 'sh_bars',
-  met: (c) => c.say(['fingerpost', 'LEFT! No. RIGHT! No, hang on. Where’d you want to go?'], ['', '(He points. Past it.)'], ['fingerpost', 'Oh, I couldn’t tell you that. I’ve got nothing WRITTEN on me. “I’ll put the names on once I know what’s there,” they said. “You just point.”'], ['fingerpost', 'So I’ve POINTED. I’ve pointed at ALL of it. And nobody’s ever got anywhere!'], ['pip', 'bwee?'], ['fingerpost', 'And I’m not having YOU go and be the first.']),
+  met: (c) => c.say(['fingerpost', 'LEFT! No. RIGHT! No, hang on. Where’d you want to go?'], ['', '(He points. Past it.)'], ['fingerpost', 'Oh, I couldn’t tell you that. I’ve got nothing WRITTEN on me. “I’ll put the names on once I know what’s there,” they said. “You just point.”'], ['fingerpost', 'So I’ve POINTED. I’ve pointed at ALL of it. And nobody’s ever got anywhere!'], ['pip', 'bwee?', 'worried'], ['fingerpost', 'And I’m not having YOU go and be the first.']),
   again: (c) => c.say(['fingerpost', 'You again! It was the other way! I think! LEFT!']),
   half: [['fingerpost', 'What if I send somebody WRONG? What if there’s nothing THERE?'], ['pip', 'bwee.']],
   after: async (c) => {
@@ -46,7 +47,7 @@ const shortIn = once('shortin', (c) => c.say(['', 'It’s a maze. Somebody’s p
 const fret = boss({ id: 'fret', done: 'lit', at: [13, 6.4], look: [13, 4], arena: 'light',
   met: (c) => c.say(['fret', 'Is it LATE? It’s late, isn’t it. Something’s happened.'], ['rivet', 'It’s a sea fret. It’s a fog. We get them.'], ['fret', '“Keep an eye on things,” they said. “I’ll not be long. Only start worrying if I’m not back by TEATIME.”'], ['', 'It’s been a good few teatimes.'], ['fret', 'And now you’ve lit the LAMP. What if somebody SEES it? What if they come, and it’s ROCKS?'], ['cull', 'THAT IS WHAT THE LAMP IS FOR.'], ['fret', 'That’s what THEY said!']),
   again: (c) => c.say(['fret', 'I KNEW you’d be back. I was worried you would. I was worried you wouldn’t.']),
-  half: [['fret', 'What if I STOP? What if I stop, and that’s when it HAPPENS?'], ['rivet', 'Then it’ll have happened, love, and you’ll have had a sit down.']],
+  half: [['fret', 'What if I STOP? What if I stop, and that’s when it HAPPENS?'], ['rivet', 'Then it’ll have happened, love, and you’ll have had a sit down.', 'glad']],
   after: async (c) => {
     await c.say(['fret', '...What if they never come?'], ['cull', 'THEN THERE WILL HAVE BEEN A LIGHT ON.'], ['', 'It has a think about that. It’s hard to think, when you’re a fog. It goes a bit thin in the middle.']);
     await c.emote('pip', '!', 700);
@@ -55,58 +56,58 @@ const fret = boss({ id: 'fret', done: 'lit', at: [13, 6.4], look: [13, 4], arena
 
 // THREE
 const leaves = boss({ id: 'leaves', done: 'signal', at: [19.6, 9.2], look: [19.6, 7], arena: 'lineside',
-  met: (c) => c.say(['tock', 'That’s why it won’t go! There’s LEAVES on the line!'], ['leaves', 'the wrong sort.'], ['tock', 'I beg your pardon?'], ['leaves', 'they said. “that’s the wrong sort of leaves.” they swept us up, and said wait there a minute, and went to find out what the right sort was.'], ['cull', 'AND WHAT IS IT?'], ['leaves', 'nobody’s SAID.'], ['rivet', 'Oh, love. That’s last AUTUMN, that is.']),
+  met: (c) => c.say(['tock', 'That’s why it won’t go! There’s LEAVES on the line!', 'worried'], ['leaves', 'the wrong sort.'], ['tock', 'I beg your pardon?'], ['leaves', 'they said. “that’s the wrong sort of leaves.” they swept us up, and said wait there a minute, and went to find out what the right sort was.'], ['cull', 'AND WHAT IS IT?'], ['leaves', 'nobody’s SAID.'], ['rivet', 'Oh, love. That’s last AUTUMN, that is.', 'sad']),
   again: (c) => c.say(['leaves', 'still here. still wrong.']),
-  half: [['leaves', 'we were GREEN, once. nobody told us to wait THEN.'], ['tock', 'You can’t stay on the tree. I did ask. It’s to do with the time of year.']],
+  half: [['leaves', 'we were GREEN, once. nobody told us to wait THEN.'], ['tock', 'You can’t stay on the tree. I did ask. It’s to do with the time of year.', 'sad']],
   after: async (c) => {
-    await c.say(['leaves', 'what do the right sort do?'], ['rivet', 'Same as you. They come down, and they lie about, and then they’re something else. BERYL’d give her good trowel for you.'], ['leaves', 'something ELSE?'], ['rivet', 'Marrows, mostly.']);
+    await c.say(['leaves', 'what do the right sort do?'], ['rivet', 'Same as you. They come down, and they lie about, and then they’re something else. BERYL’d give her good trowel for you.', 'glad'], ['leaves', 'something ELSE?'], ['rivet', 'Marrows, mostly.', 'glad']);
     await c.wait(500);
-    await c.say(['', 'There’s a lot of whispering. It goes on for some time. You can hear “marrows” in it.'], ['cull', 'I USED TO TAKE THINGS OUT IF THEY WERE THE WRONG SORT.'], ['cull', 'I NEVER ASKED WHAT THE RIGHT SORT WAS EITHER.']);
+    await c.say(['', 'There’s a lot of whispering. It goes on for some time. You can hear “marrows” in it.'], ['cull', 'I USED TO TAKE THINGS OUT IF THEY WERE THE WRONG SORT.', 'sad'], ['cull', 'I NEVER ASKED WHAT THE RIGHT SORT WAS EITHER.', 'sad']);
     c.noise('wind', 1.2, 0.8);
   }, got: 'Away they go, over the roof, all at once. Down the line, a signal drops with a clunk. The 5:04 can go!' });
 
 // FOUR
 const writersblock = boss({ id: 'writersblock', done: 'rhymed', at: [14, 6.2], look: [14, 3.8], arena: 'blank',
-  met: (c) => c.say(['writersblock', 'SHH. I’VE NEARLY GOT IT.'], ['rivet', 'Got what, love?'], ['writersblock', 'THE NEXT LINE. THEY WERE GOING ALONG LOVELY, AND THEN THEY PUT “ORANGE” AT THE END OF ONE.'], ['tock', 'Oh, dear.'], ['writersblock', 'AND THEY SAT THERE. AND THEY SAID, “I’LL COME BACK TO THAT.” AND THEY PUT ME HERE. SO AS NOT TO LOSE THE PLACE.'], ['cull', 'NOTHING RHYMES WITH ORANGE.'], ['writersblock', 'THEN NOTHING’S COMING PAST.']),
+  met: (c) => c.say(['writersblock', 'SHH. I’VE NEARLY GOT IT.'], ['rivet', 'Got what, love?'], ['writersblock', 'THE NEXT LINE. THEY WERE GOING ALONG LOVELY, AND THEN THEY PUT “ORANGE” AT THE END OF ONE.'], ['tock', 'Oh, dear.', 'worried'], ['writersblock', 'AND THEY SAT THERE. AND THEY SAID, “I’LL COME BACK TO THAT.” AND THEY PUT ME HERE. SO AS NOT TO LOSE THE PLACE.'], ['cull', 'NOTHING RHYMES WITH ORANGE.'], ['writersblock', 'THEN NOTHING’S COMING PAST.']),
   again: (c) => c.say(['writersblock', '“...FORANGE”? NO. “...DOOR HINGE.” NO. OH, IT’S YOU.']),
   half: [['writersblock', 'I HAD IT! IT WAS RIGHT THERE! YOU’VE PUT ME OFF!'], ['pip', 'bwee.'], ['writersblock', 'THAT DOESN’T RHYME EITHER!']],
   after: async (c) => {
-    await c.say(['writersblock', 'WHAT IF IT NEVER RHYMES?'], ['tock', 'Then it doesn’t. You just go on to the next line. It’s only the one word.'], ['writersblock', 'YOU CAN DO THAT?'], ['rivet', 'Half the good ones do.']);
+    await c.say(['writersblock', 'WHAT IF IT NEVER RHYMES?'], ['tock', 'Then it doesn’t. You just go on to the next line. It’s only the one word.'], ['writersblock', 'YOU CAN DO THAT?'], ['rivet', 'Half the good ones do.', 'glad']);
     await c.wait(500);
     await c.say(['', 'He gets down on his knees, and finishes it off for them. It’s not very neat. It says:'], ['', '“I once had a hat that was ORANGE.\nIt didn’t rhyme. I liked it, though.”'], ['writersblock', '...IT’S RUBBISH.'], ['writersblock', 'I LOVE IT.']);
   }, got: 'It goes to bits. They’re quite nice bits: you could build something with those. Further up, the last rope across the queue comes down.' });
 
 // FIVE
 const spiderplant = boss({ id: 'spiderplant', done: 'watered', at: [14, 6.3], look: [14, 4], arena: 'sill',
-  met: (c) => c.say(['spiderplant', 'IS THAT THE WATER?'], ['rivet', 'Hello, love. No. We’re just—'], ['spiderplant', '“TUESDAYS,” THEY SAID. “JUST A CUPFUL. IT’LL BE FINE TILL I’M BACK.” I HEARD THEM. THEY SAID IT TO THE LAMP.'], ['cull', 'THE LAMP CANNOT CARRY A CUP.'], ['spiderplant', 'NO. IT’S BEEN A DIFFICULT TIME FOR BOTH OF US.'], ['spiderplant', 'AND I’VE HAD ELEVEN CHILDREN. AND THEY’RE THIRSTY. AND YOU LOOK VERY. DAMP.']),
+  met: (c) => c.say(['spiderplant', 'IS THAT THE WATER?'], ['rivet', 'Hello, love. No. We’re just—', 'glad'], ['spiderplant', '“TUESDAYS,” THEY SAID. “JUST A CUPFUL. IT’LL BE FINE TILL I’M BACK.” I HEARD THEM. THEY SAID IT TO THE LAMP.'], ['cull', 'THE LAMP CANNOT CARRY A CUP.'], ['spiderplant', 'NO. IT’S BEEN A DIFFICULT TIME FOR BOTH OF US.'], ['spiderplant', 'AND I’VE HAD ELEVEN CHILDREN. AND THEY’RE THIRSTY. AND YOU LOOK VERY. DAMP.']),
   again: (c) => c.say(['spiderplant', 'IS IT TUESDAY YET?']),
   half: [['spiderplant', 'DO YOU KNOW WHAT IT’S LIKE? YOU CAN SEE THE TAP FROM HERE.'], ['pip', 'bwee.']],
   after: async (c) => {
-    await c.say(['', 'He’s gone. He’s just walked off, in the middle of it. They all look at each other.'], ['rivet', '...He’ll have had an idea.']);
+    await c.say(['', 'He’s gone. He’s just walked off, in the middle of it. They all look at each other.'], ['rivet', '...He’ll have had an idea.', 'glad']);
     c.noise('splash', 1, 0.7); await c.wait(700); c.noise('splash', 1.2, 0.6); await c.wait(500);
-    await c.say(['', 'He’s got the can. It’s bigger than he is. He’s got it on his head.'], ['', 'It takes nine goes. Nobody says anything. You can hear it going in.'], ['spiderplant', '...Is it Tuesday?'], ['tock', 'It’s been Tuesday for ages. It’s the only day we had. I think you’re owed about forty.'], ['spiderplant', 'Only I didn’t want to have any before I was supposed to.']);
+    await c.say(['', 'He’s got the can. It’s bigger than he is. He’s got it on his head.'], ['', 'It takes nine goes. Nobody says anything. You can hear it going in.'], ['spiderplant', '...Is it Tuesday?'], ['tock', 'It’s been Tuesday for ages. It’s the only day we had. I think you’re owed about forty.', 'glad'], ['spiderplant', 'Only I didn’t want to have any before I was supposed to.']);
     await c.emote('ultraguy', '...', 900);
   }, got: 'It’s gone as green as anything. It leans over, and lifts the pencils out of the way, one at a time. It says it’s the least it can do.', fades: false });
 
 // SIX
 const chainletter = boss({ id: 'chainletter', done: 'chain', at: [13.5, 6.8], look: [13.5, 4.6], arena: 'office',
-  met: (c) => c.say(['chainletter', 'DO NOT BREAK THE CHAIN.'], ['pip', 'bwee?'], ['chainletter', 'COPY ME OUT SEVEN TIMES, AND PASS ME ON TO SEVEN PEOPLE BY FRIDAY. A LADY IN HULL DID, AND SHE FOUND A FIVER. A MAN IN LEEDS DIDN’T.'], ['cull', 'WHAT HAPPENED TO THE MAN IN LEEDS?'], ['chainletter', 'HE KNOWS WHAT HE DID.'], ['cull', 'WHO TOLD YOU TO DO THIS?'], ['chainletter', '“SEND THIS ON. I’LL SEE WHERE IT GETS TO.” THAT WAS ELEVEN TIMES ROUND THE WORLD AGO. PASS ME ON. OR ELSE.']),
+  met: (c) => c.say(['chainletter', 'DO NOT BREAK THE CHAIN.'], ['pip', 'bwee?'], ['chainletter', 'COPY ME OUT SEVEN TIMES, AND PASS ME ON TO SEVEN PEOPLE BY FRIDAY. A LADY IN HULL DID, AND SHE FOUND A FIVER. A MAN IN LEEDS DIDN’T.'], ['cull', 'WHAT HAPPENED TO THE MAN IN LEEDS?'], ['chainletter', 'HE KNOWS WHAT HE DID.'], ['cull', 'WHO TOLD YOU TO DO THIS?', 'cross'], ['chainletter', '“SEND THIS ON. I’LL SEE WHERE IT GETS TO.” THAT WAS ELEVEN TIMES ROUND THE WORLD AGO. PASS ME ON. OR ELSE.']),
   again: (c) => c.say(['chainletter', 'IT IS NEARLY FRIDAY.']),
-  half: [['chainletter', 'OR ELSE. OR ELSE. OR ELSE.'], ['cull', 'OR ELSE WHAT?'], ['chainletter', '...NOBODY HAS EVER ASKED THAT.']],
+  half: [['chainletter', 'OR ELSE. OR ELSE. OR ELSE.'], ['cull', 'OR ELSE WHAT?', 'cross'], ['chainletter', '...NOBODY HAS EVER ASKED THAT.']],
   after: async (c) => {
     await c.say(['cull', 'I AM STILL ASKING.'], ['chainletter', '...OR ELSE THAT IS THE END OF ME.'], ['chainletter', 'NOBODY KEEPS ONE OF THESE. THEY ONLY EVER SEND IT ON, SO AS NOT TO HAVE IT. IF ONE PERSON DID NOT, I WOULD JUST. STOP. SOMEWHERE.']);
     await c.emote('cull', '...', 1200);
-    await c.say(['cull', 'GIVE IT TO ME.'], ['chainletter', 'YOU WILL PASS IT ON?'], ['cull', 'NO.'], ['', 'CULL reads it. All of it, down to the bottom, and the other side. Then CULL folds it up very small, and puts it in with THE LIST.'], ['cull', 'THERE. NOW YOU HAVE GOT WHERE YOU WERE GOING.']);
+    await c.say(['cull', 'GIVE IT TO ME.', 'cross'], ['chainletter', 'YOU WILL PASS IT ON?'], ['cull', 'NO.', 'cross'], ['', 'CULL reads it. All of it, down to the bottom, and the other side. Then CULL folds it up very small, and puts it in with THE LIST.'], ['cull', 'THERE. NOW YOU HAVE GOT WHERE YOU WERE GOING.', 'glad']);
     await c.wait(700);
   }, got: 'A long chain goes slack, all the way along the wall. Next door, the last of the shutters rattles up.' });
 
 // SEVEN
 const temper = boss({ id: 'temper', done: 'temper', at: [8.5, 6.2], look: [8.5, 4], arena: 'stacks',
-  met: (c) => c.say(['temper', 'WHAT? WHAT ARE YOU LOOKING AT?'], ['dash', 'It’s a LOST TEMPER— somebody’s handed it in—'], ['temper', 'SIX HOURS! SIX HOURS ON A JIGSAW! AND THERE’S A PIECE MISSING! IT’S THE LAST PIECE! IT’S A BIT OF SKY!'], ['cull', 'WHERE ARE THEY NOW? THE PERSON WHO LOST YOU.'], ['temper', 'THEY WENT OUT FOR SOME AIR! THEY SAID “I’LL COME BACK WHEN I’VE CALMED DOWN!”'], ['temper', 'WELL, THEY’VE CALMED DOWN! I’VE GOT IT ALL IN HERE!']),
+  met: (c) => c.say(['temper', 'WHAT? WHAT ARE YOU LOOKING AT?'], ['dash', 'It’s a LOST TEMPER— somebody’s handed it in—', 'shock'], ['temper', 'SIX HOURS! SIX HOURS ON A JIGSAW! AND THERE’S A PIECE MISSING! IT’S THE LAST PIECE! IT’S A BIT OF SKY!'], ['cull', 'WHERE ARE THEY NOW? THE PERSON WHO LOST YOU.'], ['temper', 'THEY WENT OUT FOR SOME AIR! THEY SAID “I’LL COME BACK WHEN I’VE CALMED DOWN!”'], ['temper', 'WELL, THEY’VE CALMED DOWN! I’VE GOT IT ALL IN HERE!']),
   again: (c) => c.say(['temper', 'I’D ONLY JUST GOT IT BACK! NOW I’VE LOST ME AGAIN!']),
   half: [['temper', 'I’M COUNTING! I’M COUNTING TO TEN! IT DOESN’T WORK!'], ['cull', 'HOW FAR HAVE YOU EVER GOT?'], ['temper', '...FOUR!']],
   after: async (c) => {
-    await c.say(['dash', 'Do it with me— go on— I’ll have to go slow— I HATE going slow— one—'], ['temper', 'TWO!'], ['cull', 'THREE.'], ['pip', 'bwee.'], ['temper', '...Four was the wrong one. I always got stuck on four.']);
+    await c.say(['dash', 'Do it with me— go on— I’ll have to go slow— I HATE going slow— one—', 'cross'], ['temper', 'TWO!'], ['cull', 'THREE.'], ['pip', 'bwee.'], ['temper', '...Four was the wrong one. I always got stuck on four.']);
     await c.wait(500);
     await c.say(['dash', 'Five— six— seven—'], ['temper', 'Eight. Nine.']);
     await c.wait(1100);
@@ -115,11 +116,11 @@ const temper = boss({ id: 'temper', done: 'temper', at: [8.5, 6.2], look: [8.5, 
 
 // EIGHT
 const vending = boss({ id: 'vending', done: 'fed', at: [14, 6.4], look: [14, 3.6], arena: 'hall', fades: false,
-  met: (c) => c.say(['vending', 'SELECTION. VALID.'], ['stile', 'Oh, WELL done, everybody!'], ['vending', 'PLEASE INSERT. ONE. EXACT. CHANGE.'], ['dash', 'We’ve only got bolts— it’s ALL only bolts—'], ['vending', 'THIS MACHINE DOES NOT GIVE CHANGE. THIS MACHINE DOES NOT LIKE CHANGE.'], ['stile', 'I’m sure we could come to some ARRANGEMENT! I’m so sorry! It’s only that there’s eleven hundred people out there who’ve not had their lunch!'], ['vending', 'THEY SAID “HANG ON, I’VE GOT IT HERE SOMEWHERE.” THEY WENT TO LOOK IN THEIR OTHER COAT.'], ['vending', 'I AM HANGING ON.']),
+  met: (c) => c.say(['vending', 'SELECTION. VALID.'], ['stile', 'Oh, WELL done, everybody!', 'glad'], ['vending', 'PLEASE INSERT. ONE. EXACT. CHANGE.'], ['dash', 'We’ve only got bolts— it’s ALL only bolts—', 'worried'], ['vending', 'THIS MACHINE DOES NOT GIVE CHANGE. THIS MACHINE DOES NOT LIKE CHANGE.'], ['stile', 'I’m sure we could come to some ARRANGEMENT! I’m so sorry! It’s only that there’s eleven hundred people out there who’ve not had their lunch!', 'worried'], ['vending', 'THEY SAID “HANG ON, I’VE GOT IT HERE SOMEWHERE.” THEY WENT TO LOOK IN THEIR OTHER COAT.'], ['vending', 'I AM HANGING ON.']),
   again: (c) => c.say(['vending', 'YOU HAVE BEEN. REFUNDED. SELECT AGAIN.']),
-  half: [['vending', 'B4 HAS NEVER DROPPED. PEOPLE HAVE SHAKEN ME.'], ['stile', 'How RUDE!'], ['vending', 'NOBODY EVER ASKED. IF I WAS READY. TO LET GO.']],
+  half: [['vending', 'B4 HAS NEVER DROPPED. PEOPLE HAVE SHAKEN ME.'], ['stile', 'How RUDE!', 'cross'], ['vending', 'NOBODY EVER ASKED. IF I WAS READY. TO LET GO.']],
   after: async (c) => {
-    await c.say(['vending', 'I HAVE. ONE. CUSTOMER. OWED.'], ['stile', 'They did mean to come back, you know. I’m sure they did. People do MEAN to.'], ['vending', 'WHAT IF THEY COME. AND IT HAS GONE.'], ['dash', 'Then you’d give them a different one— you’re FULL of them—']);
+    await c.say(['vending', 'I HAVE. ONE. CUSTOMER. OWED.'], ['stile', 'They did mean to come back, you know. I’m sure they did. People do MEAN to.', 'worried'], ['vending', 'WHAT IF THEY COME. AND IT HAS GONE.'], ['dash', 'Then you’d give them a different one— you’re FULL of them—', 'worried']);
     await c.wait(700);
     c.noise('select', 0.7); await c.wait(900); c.noise('deflect', 0.8, 0.8); c.shake(0.3); await c.wait(400);
     await c.say(['', 'B4 drops.'], ['', 'It’s a packet of crisps. It’s cheese and onion. Everybody looks at it for quite some time.'], ['vending', '...OH. THAT FELT. LOVELY.']);
@@ -130,11 +131,11 @@ const vending = boss({ id: 'vending', done: 'fed', at: [14, 6.4], look: [14, 3.6
 
 // NINE
 const bagforlife = boss({ id: 'bagforlife', done: 'bagged', at: [9, 6.3], look: [9, 4.2], arena: 'basket',
-  met: (c) => c.say(['bagforlife', 'HAVE YOU BROUGHT A BAG?'], ['rivet', '...Do you know, I haven’t.'], ['bagforlife', 'NOBODY EVER DOES. THEY GO AND BUY ANOTHER ONE. I’M BY THE DOOR. I’M ON THE HOOK, BY THE DOOR. THEY WALKED RIGHT PAST ME.'], ['stile', 'I’m sure it wasn’t PERSONAL!'], ['bagforlife', '“JUST NIPPING OUT. MILK, EGGS, BREAD.” AND THEN THE DOOR WENT. AND I THOUGHT: THEY’LL BE BACK. THEY’VE FORGOTTEN THEIR BAG.'], ['', 'It’s quiet, for a bit.'], ['bagforlife', 'IT SAYS “FOR LIFE” ON ME. I TOOK THAT TO BE A PROMISE.']),
+  met: (c) => c.say(['bagforlife', 'HAVE YOU BROUGHT A BAG?'], ['rivet', '...Do you know, I haven’t.', 'shock'], ['bagforlife', 'NOBODY EVER DOES. THEY GO AND BUY ANOTHER ONE. I’M BY THE DOOR. I’M ON THE HOOK, BY THE DOOR. THEY WALKED RIGHT PAST ME.'], ['stile', 'I’m sure it wasn’t PERSONAL!', 'worried'], ['bagforlife', '“JUST NIPPING OUT. MILK, EGGS, BREAD.” AND THEN THE DOOR WENT. AND I THOUGHT: THEY’LL BE BACK. THEY’VE FORGOTTEN THEIR BAG.'], ['', 'It’s quiet, for a bit.'], ['bagforlife', 'IT SAYS “FOR LIFE” ON ME. I TOOK THAT TO BE A PROMISE.']),
   again: (c) => c.say(['bagforlife', 'UNEXPECTED ITEM.']),
-  half: [['bagforlife', 'THERE’S FORTY OF US UNDER THE SINK! FORTY! WE’RE ALL FOR LIFE!'], ['rivet', 'I’ve got a drawer like that. I’m not proud of it.']],
+  half: [['bagforlife', 'THERE’S FORTY OF US UNDER THE SINK! FORTY! WE’RE ALL FOR LIFE!'], ['rivet', 'I’ve got a drawer like that. I’m not proud of it.', 'worried']],
   after: async (c) => {
-    await c.say(['dash', 'So THAT’S where they went— the shop—'], ['stile', 'It’s only the SHOP! You can come back from the shop! People come back from there all the TIME!'], ['rivet', 'It’s been a good while for a pint of milk, love.']);
+    await c.say(['dash', 'So THAT’S where they went— the shop—', 'shock'], ['stile', 'It’s only the SHOP! You can come back from the shop! People come back from there all the TIME!', 'glad'], ['rivet', 'It’s been a good while for a pint of milk, love.', 'worried']);
     await c.emote('ultraguy', '...', 1200);
     await c.say(['', 'He goes and gets the milk. He gets the bread. He carries the eggs up one at a time, in both hands. He puts the eggs in last, on the top.'], ['bagforlife', '...YOU PUT THE EGGS ON THE TOP.'], ['rivet', 'Well, he’s not an ANIMAL.'], ['bagforlife', 'THEN IT’S ALL HERE. FOR WHEN THEY’RE BACK. THEY’LL NOT EVEN HAVE TO GO.']);
     await c.wait(700);
@@ -150,17 +151,17 @@ export const MORE: Chapter = {
     vending: (c) => (c.is('fed') ? chat('vending', [[['vending', 'THANK YOU. PLEASE CALL. AGAIN.'], ['vending', 'I MEAN IT. PLEASE DO.']], [['vending', 'I HAVE LEARNED. A NEW ONE. IT IS “KEEP THE CHANGE.”']]]) : c.say(['vending', 'PLEASE. MAKE. A SELECTION.'], ['', '(There’s four big buttons along the front, and a menu on a stand.)'])) },
   enter: {
     short: shortIn,
-    light: once('lightin', (c) => c.say(['', 'It’s one round room, at the top of a lot of stairs. The lamp’s out. It’s been out for long enough that somebody’s hung a coat on it.'], ['rivet', 'There’s four levers, one for each colour. And there’s how it goes, up on the wall. It’s a tune, near enough.'], ['cull', 'IF THE LAMP WAS LIT, WE COULD SEE WHAT IS HOLDING THE LAST GATE.'], ['pip', 'bwee.'], ['rivet', 'And it could see us. That’s generally how it goes with gates.'])),
-    sidings: once('sidingsin', (c) => c.say(['tock', 'It’s the SIDINGS! It’s where they put the wagons till they want them.'], ['rivet', 'And do they ever want them?'], ['tock', 'They’ve not so far!'], ['cull', 'THE SIGNAL IS AT RED. THERE IS SOMETHING SAT ON THE LINE, AT THE TOP.'], ['rivet', 'Right. Work the points, move the wagons. Each lever does the ones that are painted to match.'])),
-    verse: once('versein', (c) => c.say(['tock', 'It’s all first halves! Look. “There once was a man with a kettle...”'], ['rivet', 'And then what?'], ['tock', 'It doesn’t say. It just goes off the edge.'], ['cull', 'THE SECOND HALVES ARE IN THE OTHER DRAWERS. PUT THE TWO TOGETHER. IT IS CALLED RHYMING. I HAVE READ ABOUT IT. I WAS AGAINST IT.'])),
-    sill: once('sillin', (c) => c.say(['', 'It’s warm up here. There’s sun coming in, and a window the size of the sky, and on the other side of it there’s the garden, going on without anybody.'], ['rivet', 'There’s a drip coming through. Three of them. Somebody’s left three saucers out, look, and not one of them’s under a drip.'], ['pip', 'bwee!'], ['rivet', 'Well, it’s a start, love. They’d got the saucers.'])),
+    light: once('lightin', (c) => c.say(['', 'It’s one round room, at the top of a lot of stairs. The lamp’s out. It’s been out for long enough that somebody’s hung a coat on it.'], ['rivet', 'There’s four levers, one for each colour. And there’s how it goes, up on the wall. It’s a tune, near enough.'], ['cull', 'IF THE LAMP WAS LIT, WE COULD SEE WHAT IS HOLDING THE LAST GATE.'], ['pip', 'bwee.', 'glad'], ['rivet', 'And it could see us. That’s generally how it goes with gates.', 'worried'])),
+    sidings: once('sidingsin', (c) => c.say(['tock', 'It’s the SIDINGS! It’s where they put the wagons till they want them.', 'glad'], ['rivet', 'And do they ever want them?'], ['tock', 'They’ve not so far!', 'glad'], ['cull', 'THE SIGNAL IS AT RED. THERE IS SOMETHING SAT ON THE LINE, AT THE TOP.'], ['rivet', 'Right. Work the points, move the wagons. Each lever does the ones that are painted to match.'])),
+    verse: once('versein', (c) => c.say(['tock', 'It’s all first halves! Look. “There once was a man with a kettle...”', 'glad'], ['rivet', 'And then what?'], ['tock', 'It doesn’t say. It just goes off the edge.', 'worried'], ['cull', 'THE SECOND HALVES ARE IN THE OTHER DRAWERS. PUT THE TWO TOGETHER. IT IS CALLED RHYMING. I HAVE READ ABOUT IT. I WAS AGAINST IT.', 'worried'])),
+    sill: once('sillin', (c) => c.say(['', 'It’s warm up here. There’s sun coming in, and a window the size of the sky, and on the other side of it there’s the garden, going on without anybody.'], ['rivet', 'There’s a drip coming through. Three of them. Somebody’s left three saucers out, look, and not one of them’s under a drip.'], ['pip', 'bwee!', 'glad'], ['rivet', 'Well, it’s a start, love. They’d got the saucers.', 'glad'])),
     dead: once('deadin', async (c) => {
-      await c.say(['', 'It’s floor to ceiling. None of it’s ever got anywhere.'], ['cull', '“THE MAN WITH THE DOG. THE BLUE HOUSE. YOU KNOW THE ONE.” “GRANDMA.” “FATHER CHRISTMAS.” “TO WHOEVER FINDS THIS.”'], ['pip', '...bwee.'], ['cull', 'THERE IS ONE HERE IN CRAYON. IT HAS A VERY LONG ADDRESS. IT IS ONLY THAT THE SORTING MACHINE COULD NOT TELL WHAT ORDER IT WENT IN.']);
+      await c.say(['', 'It’s floor to ceiling. None of it’s ever got anywhere.'], ['cull', '“THE MAN WITH THE DOG. THE BLUE HOUSE. YOU KNOW THE ONE.” “GRANDMA.” “FATHER CHRISTMAS.” “TO WHOEVER FINDS THIS.”'], ['pip', '...bwee.', 'sad'], ['cull', 'THERE IS ONE HERE IN CRAYON. IT HAS A VERY LONG ADDRESS. IT IS ONLY THAT THE SORTING MACHINE COULD NOT TELL WHAT ORDER IT WENT IN.']);
     }),
-    marbles: once('marblesin', (c) => c.say(['dash', 'It’s where they go— when people LOSE them— it’s MARBLES—'], ['cull', 'THEY ROLL UNTIL SOMETHING STOPS THEM.'], ['dash', 'I like them— I like them very much—'], ['', '(Something in the back room throws a chair.)'])),
-    canteen: once('canteenin', (c) => c.say(['stile', 'It’s the CANTEEN! I’ve HEARD of this! They have a TROLLEY!'], ['dash', 'There’s no trolley— there’s nobody here— there’s just THAT—'], ['vending', 'PLEASE. MAKE. A SELECTION.'], ['', 'There’s four big buttons along the front of it. On a stand in the middle, there’s a menu.'])),
-    basket: once('basketin', (c) => c.say(['', 'It’s the back of the list. It’s where the shopping’s supposed to go. It’s all still here, waiting to be got.'], ['rivet', 'There’s eggs loose. Mind your feet.'], ['stile', 'They won’t STOP! They just go and go till they BUMP into something! I’ve never related to an EGG before!'], ['rivet', 'There’s three little dents, there. That’ll be the egg box.'])),
-    windows: async (c) => { if (!c.is('windows') || c.is('fed') || c.is('slip') || c.is('lunchin')) return; c.set('lunchin'); await c.out('n'); await c.say(['', 'BACK IN FIVE MINUTES, it says. It says it nine hundred and ninety-nine times. There’s a shutter down, right across.'], ['stile', 'They’re at LUNCH! Oh, no. They’ll be waiting for it to come out of the machine. It’s through there on the right, the CANTEEN. It never DOES come out of the machine!']); await c.in(); },
+    marbles: once('marblesin', (c) => c.say(['dash', 'It’s where they go— when people LOSE them— it’s MARBLES—', 'shock'], ['cull', 'THEY ROLL UNTIL SOMETHING STOPS THEM.'], ['dash', 'I like them— I like them very much—', 'glad'], ['', '(Something in the back room throws a chair.)'])),
+    canteen: once('canteenin', (c) => c.say(['stile', 'It’s the CANTEEN! I’ve HEARD of this! They have a TROLLEY!', 'glad'], ['dash', 'There’s no trolley— there’s nobody here— there’s just THAT—', 'worried'], ['vending', 'PLEASE. MAKE. A SELECTION.'], ['', 'There’s four big buttons along the front of it. On a stand in the middle, there’s a menu.'])),
+    basket: once('basketin', (c) => c.say(['', 'It’s the back of the list. It’s where the shopping’s supposed to go. It’s all still here, waiting to be got.'], ['rivet', 'There’s eggs loose. Mind your feet.'], ['stile', 'They won’t STOP! They just go and go till they BUMP into something! I’ve never related to an EGG before!', 'worried'], ['rivet', 'There’s three little dents, there. That’ll be the egg box.'])),
+    windows: async (c) => { if (!c.is('windows') || c.is('fed') || c.is('slip') || c.is('lunchin')) return; c.set('lunchin'); await c.out('n'); await c.say(['', 'BACK IN FIVE MINUTES, it says. It says it nine hundred and ninety-nine times. There’s a shutter down, right across.'], ['stile', 'They’re at LUNCH! Oh, no. They’ll be waiting for it to come out of the machine. It’s through there on the right, the CANTEEN. It never DOES come out of the machine!', 'worried']); await c.in(); },
   },
   spots: [
     spot('short', [11, 5, 18, 8.9], 'short', fingerpost), spot('light', [5, 2, 21, 6.9], 'lit', fret, 'lamps'), spot('sidings', [17, 6, 23.4, 9.95], 'signal', leaves), spot('verse', [3, 1, 25, 6.9], 'rhymed', writersblock, 'rhymes'), spot('sill', [3, 2, 27, 6.9], 'watered', spiderplant, 'drips'),
@@ -180,17 +181,17 @@ export const MORE: Chapter = {
     sign_eggs: (c) => c.say(['', 'EGGS (3). THEY ROLL TILL SOMETHING STOPS THEM. THEY GO IN THE DENTS.'], ['', '(IF IT’S ALL GONE WRONG, GO OUT AND COME BACK IN. NOBODY’LL KNOW. THEY’RE VERY GOOD EGGS.)']),
   },
   solved: {
-    lamps: async (c) => { c.look(13, 6, 0.95); await c.out('n'); await c.say(['', 'Up above, something enormous clears its throat, and starts going round.'], ['rivet', 'It’s lit! Oh, look at that. You’ll be able to see that from...'], ['', '(Upstairs, somebody says “Oh no oh no oh no.”)']); await c.in(); c.look(); },
-    rhymes: async (c) => { await c.out('n'); await c.say(['tock', '“It’s warm, and it’s happy. It’s inside the CLOCK.” That’s where that went!'], ['cull', 'I FEEL AS IF SOMETHING HAS BEEN PUT DOWN THE RIGHT WAY UP.'], ['', '(At the back, somebody says “SHH.”)']); await c.in(); },
+    lamps: async (c) => { c.look(13, 6, 0.95); await c.out('n'); await c.say(['', 'Up above, something enormous clears its throat, and starts going round.'], ['rivet', 'It’s lit! Oh, look at that. You’ll be able to see that from...', 'glad'], ['', '(Upstairs, somebody says “Oh no oh no oh no.”)']); await c.in(); c.look(); },
+    rhymes: async (c) => { await c.out('n'); await c.say(['tock', '“It’s warm, and it’s happy. It’s inside the CLOCK.” That’s where that went!', 'glad'], ['cull', 'I FEEL AS IF SOMETHING HAS BEEN PUT DOWN THE RIGHT WAY UP.', 'glad'], ['', '(At the back, somebody says “SHH.”)']); await c.in(); },
     drips: async (c) => { await c.out('n'); await c.say(['', 'Plink. Plink. Plink. It’s quite a nice noise, once it’s got something to land in.'], ['spiderplant', 'WHAT’S THAT? IS THAT WATER? WHO’S GOT WATER?']); await c.in(); },
     address: async (c) => {
       await c.out('n');
       await c.say(['', 'It goes through every one, and comes out at the other end with a stamp on, just as if it was a proper letter.'], ['cull', 'IT WAS NOT STUCK DOWN. IT SAYS:'], ['', '“DEAR MO. HOW ARE YOU. I AM FINE. I AM JUST SEEING IF THIS WORKS. LOVE, MO.”']);
       await c.emote('pip', '...', 900);
-      await c.say(['pip', 'bwee.'], ['cull', 'YES. I THINK HE WILL BE VERY PLEASED TO HEAR FROM HIMSELF.']); await c.in();
+      await c.say(['pip', 'bwee.'], ['cull', 'YES. I THINK HE WILL BE VERY PLEASED TO HEAR FROM HIMSELF.', 'glad']); await c.in();
     },
-    marbles: async (c) => { await c.out('n'); await c.say(['dash', 'We’ve got them— we’ve got our marbles— all of them—'], ['', '(“AND YOU CAN ALL SHUT UP AS WELL!” says somebody in the back room.)']); await c.in(); },
-    eggs: async (c) => { await c.out('n'); await c.say(['stile', 'All three! And not ONE of them cracked! I’m so PROUD of them!'], ['', '(Something rustles.)']); await c.in(); },
+    marbles: async (c) => { await c.out('n'); await c.say(['dash', 'We’ve got them— we’ve got our marbles— all of them—', 'glad'], ['', '(“AND YOU CAN ALL SHUT UP AS WELL!” says somebody in the back room.)']); await c.in(); },
+    eggs: async (c) => { await c.out('n'); await c.say(['stile', 'All three! And not ONE of them cracked! I’m so PROUD of them!', 'glad'], ['', '(Something rustles.)']); await c.in(); },
   },
   chests: {
     c_short: { bag: { orange: 2, bun: 2, mint: 1 }, bolts: 40 }, c_light: { bag: { flask: 1, fuse: 1, crisps: 2 }, bolts: 70 }, c_sidings: { bag: { flask: 1, battery: 1 }, bolts: 110 }, c_verse: { bag: { flask: 1, mint: 2 }, bolts: 160 }, c_sill: { bag: { flask: 2, battery: 1 }, bolts: 160 },

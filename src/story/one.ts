@@ -1,4 +1,5 @@
 // CHAPTER ONE: THE LONG WAY ROUND. Four minutes past five, on a Tuesday, and everything's stopped but him.
+import type { Line } from '../ui/ui';
 import { Lost, chat, type Chapter, type Scene } from './cue';
 import { FINDS } from './finds';
 import { TOP } from './gate';
@@ -27,7 +28,7 @@ export const opening: Scene = async (c) => {
 };
 
 const mayor: Scene = async (c) => {
-  if (c.is('gate')) return chat('mayor', [...(c.is('got:m_tomes') ? [[['mayor', 'Somebody’s been in my TOMES. And my TROUSERS. I don’t say it was anybody. I only say I NOTICED.']] as const] : []), [['mayor', 'I blinked! Just now! Without asking ANYBODY!']], [['mayor', '“Holding-on-Sea” it said on that telephone? Lovely place. My sister’s there. She went to ring me up, in the spring.'], ['mayor', '...She’s not rung.']], [['mayor', 'I gave a speech, you know. All of it. In one go. People LEFT, ULTRAGUY! They were ABLE to!']]]);
+  if (c.is('gate')) return chat('mayor', [...(c.is('got:m_tomes') ? [[['mayor', 'Somebody’s been in my TOMES. And my TROUSERS. I don’t say it was anybody. I only say I NOTICED.', 'cross']] as const] : []), [['mayor', 'I blinked! Just now! Without asking ANYBODY!', 'shock']], [['mayor', '“Holding-on-Sea” it said on that telephone? Lovely place. My sister’s there. She went to ring me up, in the spring.', 'glad'], ['mayor', '...She’s not rung.', 'sad']], [['mayor', 'I gave a speech, you know. All of it. In one go. People LEFT, ULTRAGUY! They were ABLE to!', 'glad']]]);
   if (!c.is('mayor')) return;
   await c.say(['', 'The MAYOR’s stopped half way through a word. It looks like it was going to be a long one.']);
 };
@@ -42,10 +43,10 @@ const square: Scene = async (c) => {
   await c.emote('mayor', '!', 500);
   c.face('mayor', 'e');
   await c.say(
-    ['mayor', 'my GO! It’s my go! Oh, thank goodness, ULTRAGUY, listen, I’ve only got a second.'],
-    ['mayor', 'It’s TURNS! Everybody’s got to take TURNS! It came down out of the wood and it gave us all a TICKET and'],
-    ['mayor', 'RIVET went up there, to the old gate, it’s at the top of the LONG WAY ROUND, and she never'],
-    ['mayor', 'So I LOCKED it, the gate to the wood, so nobody else’d go, and I put the key somewhere safe, it’s in my house, it’s in the t'],
+    ['mayor', 'my GO! It’s my go! Oh, thank goodness, ULTRAGUY, listen, I’ve only got a second.', 'shock'],
+    ['mayor', 'It’s TURNS! Everybody’s got to take TURNS! It came down out of the wood and it gave us all a TICKET and', 'worried'],
+    ['mayor', 'RIVET went up there, to the old gate, it’s at the top of the LONG WAY ROUND, and she never', 'worried'],
+    ['mayor', 'So I LOCKED it, the gate to the wood, so nobody else’d go, and I put the key somewhere safe, it’s in my house, it’s in the t', 'worried'],
   );
   c.f.thaw('mayor', false); c.noise('powerDown', 1.4, 0.6);
   await c.wait(800);
@@ -57,7 +58,7 @@ const square: Scene = async (c) => {
   c.noise('move', 1.5);
   await c.walk('tick', 19, 10.4, 6);
   await c.emote('tick', '!', 600);
-  await c.say(['tick', 'Oh! You’re up. You’re not supposed to be up. You’re not supposed to be ANYTHING, you’re not on here.'], ['tick', 'Nineteen, twenty, twenty-one... no. No orange. Dear, dear. I’m early for the next one as it is.']);
+  await c.say(['tick', 'Oh! You’re up. You’re not supposed to be up. You’re not supposed to be ANYTHING, you’re not on here.', 'shock'], ['tick', 'Nineteen, twenty, twenty-one... no. No orange. Dear, dear. I’m early for the next one as it is.', 'worried']);
   c.face('tick', 'n');
   await c.walk('tick', 19, 4, 8);
   c.gone('tick');
@@ -70,19 +71,19 @@ const square: Scene = async (c) => {
 
 /** Dot's got her hand out, and there's a tin. */
 const dot: Scene = async (c) => {
-  if (c.is('gate')) await c.say(['dot', 'QUIK MART, Halfway branch! It’s a table. Anything you like, love.']);
+  if (c.is('gate')) await c.say(['dot', 'QUIK MART, Halfway branch! It’s a table. Anything you like, love.', 'glad']);
   else if (!c.is('dot')) { c.set('dot'); await c.say(['', 'DOT’s stopped with her hand out for the change. There’s a tin, and a bit of card:'], ['', 'BACK IN A MINUTE. TAKE WHAT YOU NEED. BOLTS IN THE TIN. (I’VE COUNTED THEM. D.)']); }
 };
 
-const TALK: Record<string, [before: string, after: readonly (readonly (readonly [string, string])[])[]]> = {
-  percy: ['PERCY’s painting the river. They’ve both stopped.', [[['percy', 'It all moves at ONCE now. I had forgotten. I shall need more blue.']], [['percy', 'I did one of you, the day you came. I went to sketch you out, and you were already there. It never happens, that.']], [['percy', 'Did you see the one with the doorway? I keep painting it out. It keeps... no. Never mind. More blue.']]]],
-  plum: ['PLUM’s half way through a nail. So’s the nail.', [[['plum', 'That’s forty nails before breakfast! Try and stop me! ...Don’t actually.']], [['plum', 'I’m putting in a second bridge. For going the other way.']]]],
-  wick: ['WICK’s cast his line. The float’s about a foot off the water, thinking about it.', [[['wick', 'Caught one. It said it wasn’t ready. I let it go.']], [['wick', 'I do the lamps one at a time. Always did. Nobody MADE me, mind.']]]],
-  miles: ['MILES has his mouth shut, and one finger up. You’d stop too, if you were on his bus.', [[['miles', 'Nineteen years on the night bus, I never saw a queue so well behaved. Didn’t care for it.']], [['miles', 'If you’re off to the coast, mind the cliff road. I left a bus on it once.']]]],
-  bram: ['BRAM’s polishing a glass. He’s got to the difficult bit, at the bottom. There’s a sign: BEDS FREE IF YOU’RE TIRED. TIRED IF THEY’RE FREE.', [[['bram', 'Bed’s there if you want it. No charge. You can pay me by being asleep, it makes the place look busy.']], [['bram', 'There’s a room upstairs I keep for somebody’s sister. Booked it in the spring. I’d not like to let it go. You never know, do you?']], [['bram', 'I polished that glass for a WEEK, I’m told. You could shave in it.']]]],
-  agnes: ['AGNES has the post. She’s got a letter in her hand: THE OCCUPIER, THE OLD GATE. It’s been stamped RETURN TO SENDER so many times there’s hardly any letter left.', [[['agnes', 'Nine hundred years that letter’s been going up and down. My mum had it before me. “Nobody in,” she’d say. Somebody WAS in, though, weren’t they?']], [['agnes', 'I opened it. I know, I know. It says: “Sorry, got held up. You can stop now. -C.” That’s all. That’s all it ever said.']]]],
-  pike: ['PIKE’s a walker. You can tell: he’s got a map in a plastic thing round his neck. He’s holding out his hand for a ticket.', [[['pike', 'I’d been stood there a week, I’m told. Best view I’ve ever had of the back of somebody’s head.']], [['pike', 'This map stops, you know. Just past the coast. The rest’s white. I wrote in to complain, and they said it was “coming”.']]]],
-  june: ['She’s got a badge on that says JUNE. She’s stopped half way through looking over her shoulder, for somebody who isn’t there.', [[['june', 'I’m waiting for my sister. APRIL. She always comes before me. Always has. I’d got here first, for once, and I thought: I’ll just let her go in front.']], [['june', 'Do you play dominoes? It’s my go. It’s ACTUALLY my go.']]]],
+const TALK: Record<string, [before: string, after: readonly (readonly Line[])[]]> = {
+  percy: ['PERCY’s painting the river. They’ve both stopped.', [[['percy', 'It all moves at ONCE now. I had forgotten. I shall need more blue.', 'glad']], [['percy', 'I did one of you, the day you came. I went to sketch you out, and you were already there. It never happens, that.', 'glad']], [['percy', 'Did you see the one with the doorway? I keep painting it out. It keeps... no. Never mind. More blue.', 'worried']]]],
+  plum: ['PLUM’s half way through a nail. So’s the nail.', [[['plum', 'That’s forty nails before breakfast! Try and stop me! ...Don’t actually.', 'glad']], [['plum', 'I’m putting in a second bridge. For going the other way.']]]],
+  wick: ['WICK’s cast his line. The float’s about a foot off the water, thinking about it.', [[['wick', 'Caught one. It said it wasn’t ready. I let it go.', 'glad']], [['wick', 'I do the lamps one at a time. Always did. Nobody MADE me, mind.']]]],
+  miles: ['MILES has his mouth shut, and one finger up. You’d stop too, if you were on his bus.', [[['miles', 'Nineteen years on the night bus, I never saw a queue so well behaved. Didn’t care for it.']], [['miles', 'If you’re off to the coast, mind the cliff road. I left a bus on it once.', 'worried']]]],
+  bram: ['BRAM’s polishing a glass. He’s got to the difficult bit, at the bottom. There’s a sign: BEDS FREE IF YOU’RE TIRED. TIRED IF THEY’RE FREE.', [[['bram', 'Bed’s there if you want it. No charge. You can pay me by being asleep, it makes the place look busy.', 'glad']], [['bram', 'There’s a room upstairs I keep for somebody’s sister. Booked it in the spring. I’d not like to let it go. You never know, do you?', 'worried']], [['bram', 'I polished that glass for a WEEK, I’m told. You could shave in it.', 'glad']]]],
+  agnes: ['AGNES has the post. She’s got a letter in her hand: THE OCCUPIER, THE OLD GATE. It’s been stamped RETURN TO SENDER so many times there’s hardly any letter left.', [[['agnes', 'Nine hundred years that letter’s been going up and down. My mum had it before me. “Nobody in,” she’d say. Somebody WAS in, though, weren’t they?', 'sad']], [['agnes', 'I opened it. I know, I know. It says: “Sorry, got held up. You can stop now. -C.” That’s all. That’s all it ever said.', 'sad']]]],
+  pike: ['PIKE’s a walker. You can tell: he’s got a map in a plastic thing round his neck. He’s holding out his hand for a ticket.', [[['pike', 'I’d been stood there a week, I’m told. Best view I’ve ever had of the back of somebody’s head.']], [['pike', 'This map stops, you know. Just past the coast. The rest’s white. I wrote in to complain, and they said it was “coming”.', 'cross']]]],
+  june: ['She’s got a badge on that says JUNE. She’s stopped half way through looking over her shoulder, for somebody who isn’t there.', [[['june', 'I’m waiting for my sister. APRIL. She always comes before me. Always has. I’d got here first, for once, and I thought: I’ll just let her go in front.', 'sad']], [['june', 'Do you play dominoes? It’s my go. It’s ACTUALLY my go.', 'glad']]]],
 };
 const neighbour = (id: string): Scene => async (c) => (c.is('gate') ? chat(id, TALK[id][1]) : c.say(['', TALK[id][0]]));
 
@@ -124,17 +125,17 @@ const notebook: Scene = async (c) => {
 };
 
 const reed: Scene = async (c) => {
-  if (c.is('gate')) return chat('reed', [[['reed', 'Hear that? That’s the wood going all at once. It’s what it’s supposed to sound like.']]]);
-  if (c.is('reed')) return chat('reed', [[['reed', 'Sit down. The fire’s not taking turns with anybody. I’ve had a word with it.']], [['reed', 'RIVET went by here. Tuesday. She said it was only a gate.']], [['reed', 'Hit a thing where it’s weak and it loses its place. If it’s winding up to something, WAIT, and take it on the chin.']]]);
+  if (c.is('gate')) return chat('reed', [[['reed', 'Hear that? That’s the wood going all at once. It’s what it’s supposed to sound like.', 'glad']]]);
+  if (c.is('reed')) return chat('reed', [[['reed', 'Sit down. The fire’s not taking turns with anybody. I’ve had a word with it.']], [['reed', 'RIVET went by here. Tuesday. She said it was only a gate.', 'worried']], [['reed', 'Hit a thing where it’s weak and it loses its place. If it’s winding up to something, WAIT, and take it on the chin.']]]);
   c.set('reed');
-  await c.say(['reed', 'Evening. You’re moving, then. That’s two of us.']);
+  await c.say(['reed', 'Evening. You’re moving, then. That’s two of us.', 'glad']);
   await c.emote('ultraguy', '?');
   await c.say(
     ['reed', 'Me? I let everybody go in front. All of them. There’s nobody behind me, so there’s nobody to mind.'],
     ['reed', 'It’s an old wood, this. They say whoever drew it did it one bit at a time, off a list. This tree. Then that tree. Then the next.'],
     ['reed', 'And they say if you’d sat here, back then, and listened, you’d have heard it. All day long. Somebody going “next... next... next...”'],
   );
-  if (c.g.party.length > 1) await c.say(['pip', 'bwee?'], ['reed', 'Well, no. It stopped. But you’d wonder, wouldn’t you? Who it stopped AT.']);
+  if (c.g.party.length > 1) await c.say(['pip', 'bwee?', 'worried'], ['reed', 'Well, no. It stopped. But you’d wonder, wouldn’t you? Who it stopped AT.', 'worried']);
   await c.say(['reed', 'Sit by the fire. It’ll mend you.']);
 };
 
@@ -219,13 +220,13 @@ const touting: Scene = async (c) => {
   const { join } = await import('../game/party');
   join(c.g, 'pip'); c.f.gather(); c.f.loose = true; c.f.put('pip', 18.8, 8.6);
   c.tune('wood');
-  await c.say(['pip', 'WEE!']);
+  await c.say(['pip', 'WEE!', 'glad']);
   await c.emote('pip', '!');
   c.noise('pip_trill');
   await c.walk('pip', 16.4, 9.2, 7); await c.walk('pip', 17.6, 8.2, 7); await c.walk('pip', 18.8, 10.2, 7); await c.walk('pip', 17, 10.7, 7);
-  await c.say(['pip', 'bwee! bwee bwee, BWEE. bwee?'], ['', 'It says it was going to say something, and now it’s forgotten what.'], ['pip', 'bwee.'], ['', 'And that RIVET went on up, through NEARLY, to the gate. And that she said a minute.'], ['', 'And it’s been a lot of minutes.']);
+  await c.say(['pip', 'bwee! bwee bwee, BWEE. bwee?', 'glad'], ['', 'It says it was going to say something, and now it’s forgotten what.'], ['pip', 'bwee.'], ['', 'And that RIVET went on up, through NEARLY, to the gate. And that she said a minute.'], ['', 'And it’s been a lot of minutes.']);
   await c.emote('pip', '...', 900);
-  await c.say(['', 'He goes to put the ticket back in his pocket. It won’t come. PIP’s got hold of the other end.'], ['', 'So that’s how it works. Whoever’s holding it gets a go. There’s only the one, and it’s PIP’s.'], ['', 'ULTRAGUY hasn’t got anything. He’s still moving. PIP looks at him for quite a long time.'], ['pip', 'bwee?']);
+  await c.say(['', 'He goes to put the ticket back in his pocket. It won’t come. PIP’s got hold of the other end.'], ['', 'So that’s how it works. Whoever’s holding it gets a go. There’s only the one, and it’s PIP’s.'], ['', 'ULTRAGUY hasn’t got anything. He’s still moving. PIP looks at him for quite a long time.'], ['pip', 'bwee?', 'worried']);
   c.f.loose = false;
   c.look();
   c.noise('clear');

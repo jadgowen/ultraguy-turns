@@ -1,6 +1,7 @@
 // What's in the wood. Facing right, as everybody is; two frames of standing about, one of having a go, and one of being hit.
 import type { FoeId } from '../game/data';
 import { tick } from './cast';
+import { features, moodSheet } from './moods';
 import { K, Pix, and, box, cap, ell, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
 const MOSS: Ramp = ['#d8f08a', '#8cc84a', '#4e8c38', '#2a5a34'], STONE: Ramp = ['#d0d4d8', '#9aa0a8', '#6a7080', '#454a5e'], BARK: Ramp = ['#d8a878', '#a87048', '#74462e', '#46281e'];
@@ -57,6 +58,12 @@ const eyes = (p: Pix, pose: string, a: number, b: number, y: number, r = 2): voi
 /** Three goes round with a pencil, never quite in the same place. */
 const sketch = (p: Pix, pts: readonly (readonly [number, number])[], seed: number, c = LEAD, n = 3, wob = 1.6): void => { const r = seeded(seed), j = () => (r() - 0.5) * wob * 2; for (let k = 0; k < n; k++) for (let i = 0; i + 1 < pts.length; i++) p.line(pts[i][0] + j(), pts[i][1] + j(), pts[i + 1][0] + j(), pts[i + 1][1] + j(), k ? c : '#8f98c0'); };
 const ring = (cx: number, cy: number, rx: number, ry = rx, n = 14): [number, number][] => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos((i / n) * 6.283) * rx, cy + Math.sin((i / n) * 6.283) * ry]);
+/** Close to, when it's talking. There's not much of it, and all of it's listening. */
+const nextFace = (fill?: Ramp): Sheet => moodSheet(30, 30, (p, feel) => {
+  p.part(poly([10, 24], [20, 24], [22, 30], [8, 30]), fill ?? SHEET, { line: false }).part(ell(15, 14, 11.4, 11), fill ?? SHEET, { line: false });
+  if (fill) p.outline(); else { p.line(15, 0, 15, 3, '#b8c4f0').line(0, 14, 3, 14, '#b8c4f0').line(27, 14, 29, 14, '#b8c4f0'); sketch(p, ring(15, 14, 11.4, 11), 9, LEAD, 2, 0.8); sketch(p, [[10, 24], [8, 30]], 4, LEAD, 1, 0.4); sketch(p, [[20, 24], [22, 30]], 5, LEAD, 1, 0.4); }
+  features(p, 12, 19, 11, 4, 16, 20, feel);
+});
 /** NEXT. A head, two hands, some guide lines. `fill`: what colour it got to be, in the end. */
 const nextArt = (fill?: Ramp): (() => Sheet) => () => {
   const d = (p: Pix, pose: string, y0: number) => {
@@ -70,16 +77,16 @@ const nextArt = (fill?: Ramp): (() => Sheet) => () => {
     if (pose === 'hurt') p.px(36 + x, 22 + y, K, 5, 1).px(45 + x, 22 + y, K, 4, 1); else p.part(ell(38 + x, 22 + y, 2.4, 3.6), [K, K, K, K], { flat: true }).part(ell(47 + x, 22 + y, 2.2, 3.4), [K, K, K, K], { flat: true }).px(38 + x, 19 + y, '#ffffff', 1, 2, true).px(47 + x, 19 + y, '#ffffff', 1, 2, true);
     if (fill) p.line(39 + x, 30 + y, 42 + x, 32 + y, K).line(42 + x, 32 + y, 46 + x, 30 + y, K); else p.px(41 + x, 31 + y, LEAD, 3, 1);
   };
-  return acted(70, 90, d, !!fill);
+  return { ...acted(70, 90, d, !!fill), moods: () => nextFace(fill) };
 };
 
 /** NEXT, once it's been finished. (It'd been on tiptoe) */
-export const nextDone = (fill: Ramp): (() => Sheet) => () => sheet(30, 34, Object.fromEntries(['idle0', 'idle1'].map((pose, y) => [pose, (p: Pix) => {
+export const nextDone = (fill: Ramp): (() => Sheet) => () => ({ moods: () => nextFace(fill), ...sheet(30, 34, Object.fromEntries(['idle0', 'idle1'].map((pose, y) => [pose, (p: Pix) => {
   p.part(poly([11, 18 + y], [19, 18 + y], [22, 32], [8, 32]), fill).part(ell(15, 11 + y, 8.6, 8.2), fill);
   for (const x of [4.5, 25.5]) p.part(ell(x, 24 + y, 2.6, 2.4), fill);
   p.px(12, 9 + y, K, 2, 4).px(18, 9 + y, K, 2, 4).px(12, 9 + y, '#ffffff', 1, 1, true).px(18, 9 + y, '#ffffff', 1, 1, true).px(13, 15 + y, K).px(14, 16 + y, K, 4, 1).px(18, 15 + y, K);
   p.outline();
-}])));
+}]))) });
 
 const BLOT: Ramp = ['#8a90d0', '#34386a', '#1e2040', '#10122a'], WAX: Ramp = ['#ffc0b0', '#e04850', '#a82440', '#64142c'], RIB: Ramp = ['#d8c8ff', '#8c70e0', '#5c44a8', '#382870'];
 /** What it says. It's said four for years; then it's five; and in the end there's nobody waiting at all. */

@@ -1,5 +1,6 @@
 // Windows: talking, choosing, and telling you things. Everything that asks you something hands back a promise.
 import type { Sheet } from '../art/pix';
+import type { Mood } from '../art/moods';
 import { listen } from '../input';
 import { rich } from './keys';
 import { blip, noise } from '../sound';
@@ -21,8 +22,8 @@ export function face(s: Sheet, frame: string, whole = false): HTMLCanvasElement 
   return c;
 }
 
-export interface Voice { name: string; pitch: number; art?: () => HTMLCanvasElement; cls?: string }
-export type Line = readonly [who: string, text: string];
+export interface Voice { name: string; pitch: number; art?: (mood?: Mood, open?: boolean) => HTMLCanvasElement; cls?: string }
+export type Line = readonly [who: string, text: string, /** How they feel about it. */ mood?: Mood];
 /** (`note`: something written down. Whoever wrote it isn't here, so there's no face, and nobody's reading it out) */
 export const VOICES: Record<string, Voice> = { note: { name: '', pitch: 0, cls: 'written' } };
 
@@ -35,12 +36,13 @@ export const speedName = (): string => SPEEDS[speed][0];
 export function nextSpeed(): void { speed = (speed + 1) % SPEEDS.length; localStorage.setItem('ug-turns-text', speedName()); }
 
 export async function say(lines: readonly Line[]): Promise<void> {
-  for (const [who, text] of lines) {
+  for (const [who, text, mood] of lines) {
     clearTimeout(shutting);
     const v = VOICES[who], w = talk?.isConnected ? talk : (talk = el(''));
     w.className = `win talk ${v?.cls ?? ''}`;
     w.replaceChildren();
-    if (v?.art) { const f = document.createElement('div'); f.className = 'face'; f.append(v.art()); w.append(f); }
+    const f = v?.art ? el('face', '', w) : null, mouth = (open: boolean) => f?.replaceChildren(v!.art!(mood, open));
+    mouth(false);
     // All of it's there from the start, so the window's the right size, and it only has to be seen
     const d = document.createElement('div'), p = document.createElement('p'), seen = document.createElement('span'), rest = document.createElement('span');
     rest.className = 'yet'; rest.innerHTML = rich(text);
@@ -49,8 +51,8 @@ export async function say(lines: readonly Line[]): Promise<void> {
     await new Promise<void>((done) => {
       let n = 0;
       const ms = SPEEDS[speed][1], show = () => { seen.innerHTML = rich(text.slice(0, n)); rest.innerHTML = rich(text.slice(n)); };
-      const t = setInterval(() => { n++; show(); if (v?.pitch && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n >= text.length) full(); }, ms || 1);
-      const full = () => { clearInterval(t); n = text.length; show(); if (!w.querySelector('.more')) el('more', '▼', w); };
+      const t = setInterval(() => { n++; show(); if (v?.pitch && n % 3 === 1 && /\w/.test(text[n - 1] ?? '')) blip(v.pitch); if (n % 4 === 1) mouth(n % 8 === 1 && /\w/.test(text[n - 1] ?? '')); if (n >= text.length) full(); }, ms || 1);
+      const full = () => { clearInterval(t); n = text.length; show(); mouth(false); if (!w.querySelector('.more')) el('more', '▼', w); };
       const go = () => { if (n < text.length) full(); else { off(); w.removeEventListener('pointerdown', go); noise('move', 0.9, 0.5); done(); } };
       const off = listen((b) => { if (b === 'ok' || b === 'back') go(); });
       w.addEventListener('pointerdown', go);

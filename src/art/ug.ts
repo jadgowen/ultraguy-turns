@@ -1,6 +1,7 @@
 // ULTRAGUY. There are four of him, all drawn by the same hand: LOOK says which one's in the game, till somebody picks another (OPTIONS, in the menu).
 // (To try one on while it's being made: ?ug=traveller)
 import { FIGHT, K, Pix, and, box, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
+import { moodSheet, type Feeling } from './moods';
 import { BARRELS, OUTFITS, charm, room, type On } from './worn';
 const ORANGE: Ramp = ['#ffe4b0', '#ffae4c', '#ee8226', '#a84e1c'], DORANGE: Ramp = ['#ffb868', '#e07c28', '#b0561c', '#743612'], SUIT: Ramp = ['#8c84b4', '#564e7c', '#3a3358', '#241f3c'], STEEL: Ramp = ['#eef2fa', '#b8c0d0', '#8a8fa8', '#55607a'];
 const VISOR: Ramp = ['#e8fff8', '#8cf8dc', '#4ee0ba', '#2aa088'], CLOAK: Ramp = ['#9ad0e8', '#4a84b4', '#2f5a8c', '#1e3860'], ROLL: Ramp = ['#fff4d8', '#e4cc98', '#b8945c', '#7c5c38'], RED: Ramp = ['#ff9a8a', '#e84a44', '#b02c3a', '#701c30'];
@@ -13,8 +14,8 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
   f.blink = (p) => draw(p, 's', 0, undefined, true);
   for (const pose of FIGHT) f[pose] = (p) => draw(p, 'e', 0, pose);
   // Where a shot comes out, when he's pointing it
-  return { ...sheet(o.w, o.h, f, pad), airy: pad.side - Math.ceil(long + Math.max(0, B?.wide ?? 0)), muzzle: [o.arm + 10.5 + long, o.leg + o.by - 3.4], close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2 };
-  function draw(p: Pix, dir: 's' | 'n' | 'e', step: number, pose?: string, blink = false): void {
+  return { ...sheet(o.w, o.h, f, pad), airy: pad.side - Math.ceil(long + Math.max(0, B?.wide ?? 0)), muzzle: [o.arm + 10.5 + long, o.leg + o.by - 3.4], close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2, moods: () => ({ ...moodSheet(o.w, o.h, (p, feel) => draw(p, 's', 0, undefined, false, feel), pad), close: Math.round((Math.max(o.h * 0.66, o.hx * 2 + 5) + pad.top) / 2) * 2 }) };
+  function draw(p: Pix, dir: 's' | 'n' | 'e', step: number, pose?: string, blink = false, feel?: Feeling): void {
     const { hx, hy, hr, bx, by } = o, cx = o.w / 2 - (dir === 'e' ? 1 : 0), ground = o.h - 1, side = dir === 'e', V = VISOR, CHEST = W.chest ?? ORANGE, UNDER = W.under ?? SUIT, SLEEVE = W.sleeve ?? SUIT, PAD = W.shoulder ?? ORANGE;
     if (pose === 'down') {
       const g = ground - hy;
@@ -84,7 +85,12 @@ export function hero(o: Kind, scarf?: Ramp, on: On = {}): Sheet {
     if (dir !== 'n') {
       const v0 = side ? X - hx * 0.15 : X - hx + 1.8, v1 = side ? X + hx + 0.4 : X + hx - 1.8, a = head - hy * 0.28, b = head + hy * 0.52;
       p.part(box(v0 - 1, a - 1, v1 + (side ? 0 : 1), b + 1, 2.4), [SUIT[3], SUIT[3], K, K], { line: false });
-      if (blink || pose === 'hurt') p.part(box(v0, (a + b) / 2 - 0.6, v1, (a + b) / 2 + 1, 0.4), V, { glow: true, line: false });
+      if (feel?.mood) {
+        // No mouth, no eyes. It's surprising what you can do with a visor
+        const u = (x: number) => Math.abs(x - X) / (v1 - X), m = feel.mood, lo = feel.open ? 0.5 : 0;
+        p.part(and(box(v0, m === 'shock' ? a - 1.4 : a, v1, m === 'shock' ? b + 1 : b, 1.8), (x, yy) => (m === 'glad' ? yy < b - 2.6 + u(x) * u(x) * 3.2 + lo : m === 'cross' ? yy > a + 2.6 - u(x) * 2.8 - lo : m === 'worried' ? yy > a + u(x) * 2.6 - lo : m === 'sad' ? yy > a + 2 + u(x) * 2.2 - lo : true)), V, { glow: true, line: false });
+        if (m === 'sad') p.px(v1 - 1, b + 1, '#a8e8ff', 1, 2, true);
+      } else if (blink || pose === 'hurt') p.part(box(v0, (a + b) / 2 - 0.6, v1, (a + b) / 2 + 1, 0.4), V, { glow: true, line: false });
       else { p.part(box(v0, a, v1, b, 1.8), V, { glow: true, line: false }); if (b - a > 4.4) p.px(v0 + 1.4, a + 1, '#ffffff', 2, 1, true).px(v0 + 1.4, a + 2, '#ffffff', 1, 1, true); }
     } else if (o.crest) p.part(box(X - 1.6, head - hy - 3, X + 1.6, head + 3, 1.4), RED); else p.px(X - 2, head + hy * 0.3, DORANGE[3], 4, 1).px(X - 2, head + hy * 0.3 + 2, DORANGE[3], 4, 1);
     if (side) p.part(ell(X - hx * 0.42, head + 0.8, hy * 0.32), STEEL); else for (const s of [-1, 1]) p.part(box(X + s * hx - 1.2, head - 1.6, X + s * hx + 1.2, head + 2.6, 1), STEEL);

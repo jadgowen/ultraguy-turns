@@ -11,9 +11,9 @@ const arrive: Scene = async (c) => {
   await c.wait(2400);
   c.look();
   await c.out('n');
-  await c.say(['', 'It’s a desk. You’re stood on it. The lamp’s the size of a church.'], ['', 'There’s a chair, a long way off, pushed back. There’s nobody in it.'], ['cull', 'THIS IS WHERE THEY SAT.'], ['tock', 'They’ve left the light on.'], ['rivet', 'Well, you do. If you’re only going to be a minute.']);
+  await c.say(['', 'It’s a desk. You’re stood on it. The lamp’s the size of a church.'], ['', 'There’s a chair, a long way off, pushed back. There’s nobody in it.'], ['cull', 'THIS IS WHERE THEY SAT.'], ['tock', 'They’ve left the light on.', 'worried'], ['rivet', 'Well, you do. If you’re only going to be a minute.', 'sad']);
   await c.emote('pip', '!', 700);
-  await c.say(['pip', '...bwee.'], ['', 'There’s somebody up there. They’re standing very still, and very straight, like you do when somebody’s about to look at you.']);
+  await c.say(['pip', '...bwee.', 'sad'], ['', 'There’s somebody up there. They’re standing very still, and very straight, like you do when somebody’s about to look at you.']);
   await c.in();
 };
 
@@ -21,10 +21,10 @@ const drawerIn: Scene = async (c) => {
   if (c.is('drawerin')) return;
   c.set('drawerin');
   await c.wait(300); await c.out('n');
-  await c.say(['rivet', 'It’s the bottom drawer. Everybody’s got one.'], ['tock', 'It’s all the things that were going to come in useful.'], ['cull', 'IF THEY WROTE DOWN WHAT NEXT WAS GOING TO BE, IT WILL BE IN HERE. THEN WE COULD TELL IT.'], ['rivet', '...That’s a kind thought, that is.'], ['cull', 'I HAVE HAD SEVERAL.']);
+  await c.say(['rivet', 'It’s the bottom drawer. Everybody’s got one.'], ['tock', 'It’s all the things that were going to come in useful.'], ['cull', 'IF THEY WROTE DOWN WHAT NEXT WAS GOING TO BE, IT WILL BE IN HERE. THEN WE COULD TELL IT.'], ['rivet', '...That’s a kind thought, that is.', 'glad'], ['cull', 'I HAVE HAD SEVERAL.', 'glad']);
   await c.in();
 };
-const unlocked: Scene = async (c) => { await c.out('n'); await c.say(['tock', 'Ground, sky, a hill, a river, and a man with a hat. That’s everything you need, really.'], ['rivet', 'It’s a good order. I’d have done the kettle sooner.']); await c.in(); };
+const unlocked: Scene = async (c) => { await c.out('n'); await c.say(['tock', 'Ground, sky, a hill, a river, and a man with a hat. That’s everything you need, really.', 'glad'], ['rivet', 'It’s a good order. I’d have done the kettle sooner.', 'glad']); await c.in(); };
 /** Holding everything together. By itself. */
 const stapler: Scene = async (c) => {
   await c.walk('ultraguy', 13, 8.9, 3);
@@ -32,15 +32,15 @@ const stapler: Scene = async (c) => {
   await c.out('n');
   if (!c.is('stapmet')) {
     c.set('stapmet');
-    await c.say(['stapler', 'NOBODY. TOUCH. ANYTHING.'], ['', 'It’s a stapler. It’s got everything in the drawer stapled to everything else in the drawer. It’s got itself stapled to the drawer.'], ['stapler', 'THEY SAID. KEEP IT TOGETHER. TILL I’M BACK.'], ['rivet', 'Oh, love. By yourself?'], ['stapler', 'IF I STOP. IT’LL ALL. COME APART.']);
+    await c.say(['stapler', 'NOBODY. TOUCH. ANYTHING.'], ['', 'It’s a stapler. It’s got everything in the drawer stapled to everything else in the drawer. It’s got itself stapled to the drawer.'], ['stapler', 'THEY SAID. KEEP IT TOGETHER. TILL I’M BACK.'], ['rivet', 'Oh, love. By yourself?', 'worried'], ['stapler', 'IF I STOP. IT’LL ALL. COME APART.']);
   } else await c.say(['stapler', 'STILL. TOGETHER. JUST ABOUT.']);
   c.t.save();
-  await c.fight(['stapler'], 'desk', { boss: true, tune: 'boss', lines: { half: [['stapler', 'I’M FINE. I’M FINE. I’M'], ['', '(It jams.)'], ['rivet', 'It’s all right. It’s allowed to jam. That’s only paper getting caught.']] } });
+  await c.fight(['stapler'], 'desk', { boss: true, tune: 'boss', lines: { half: [['stapler', 'I’M FINE. I’M FINE. I’M'], ['', '(It jams.)'], ['rivet', 'It’s all right. It’s allowed to jam. That’s only paper getting caught.', 'glad']] } });
   c.set('stapled'); c.tune('tender');
   await c.out('n');
   await c.say(['stapler', 'It’s come apart.'], ['', 'It has. There’s paper all over the drawer. It’s come down like snow.'], ['stapler', '...It’s all still here.'], ['tock', 'Things mostly are. After.']);
   await c.wait(700);
-  await c.say(['rivet', 'I’ll give you a drop of oil. And you’re to sit down. When did you last sit down?'], ['stapler', 'I’m. A stapler.'], ['rivet', 'Then you’ll be good at it.']);
+  await c.say(['rivet', 'I’ll give you a drop of oil. And you’re to sit down. When did you last sit down?'], ['stapler', 'I’m. A stapler.'], ['rivet', 'Then you’ll be good at it.', 'glad']);
   bestow(c.g, 'staple');
   await c.f.fadeOut('stapler', 900); await c.in(); c.look();
   await c.got('Got a BIG STAPLE. Behind where it was, there’s a folder. It’s got NEXT on the front.');
@@ -51,10 +51,10 @@ const folder: Scene = async (c) => {
   await c.out('n');
   await c.say(['cull', 'IT SAYS NEXT. IT IS IN THEIR BEST WRITING.'], ['rivet', 'Go on, then. What’s it meant to be?']);
   await c.emote('cull', '...', 1400);
-  await c.say(['cull', 'IT IS BLANK.'], ['cull', 'NO. THERE IS ONE LINE. “NOT SURE YET. SOMETHING NICE.”']);
+  await c.say(['cull', 'IT IS BLANK.', 'worried'], ['cull', 'NO. THERE IS ONE LINE. “NOT SURE YET. SOMETHING NICE.”']);
   await c.wait(1000);
   c.set('folder');
-  await c.say(['tock', 'So they didn’t know either.'], ['rivet', 'They’d not forgotten it. They’d just... not made their mind up. And they went to have a cup of tea about it.'], ['cull', 'WE CANNOT TELL IT THAT.'], ['rivet', 'I think it’s the only thing we CAN tell it, love.']);
+  await c.say(['tock', 'So they didn’t know either.', 'worried'], ['rivet', 'They’d not forgotten it. They’d just... not made their mind up. And they went to have a cup of tea about it.', 'sad'], ['cull', 'WE CANNOT TELL IT THAT.', 'worried'], ['rivet', 'I think it’s the only thing we CAN tell it, love.']);
   await c.in();
   c.noise('crumble', 0.8, 0.7);
   await c.got('Up on the desk, something green’s got hold of one of the pencils. It gives it a waggle. It’s coming from THE WINDOW SILL.');
@@ -69,29 +69,29 @@ const next: Scene = async (c) => {
   if (first) {
     c.set('nextmet');
     c.tune(null);
-    await c.say(['next', 'hello.'], ['next', 'is it my turn?']);
+    await c.say(['next', 'hello.'], ['next', 'is it my turn?', 'worried']);
     await c.wait(1200);
-    await c.say(['rivet', '...Hello, love. How long’ve you been stood there?'], ['next', 'since they said. they were sat just there. they did a hill, and a river, and a man with a hat. and then they looked right at me.'], ['next', 'they said: you’re next.'], ['next', 'and then they got up.']);
+    await c.say(['rivet', '...Hello, love. How long’ve you been stood there?', 'shock'], ['next', 'since they said. they were sat just there. they did a hill, and a river, and a man with a hat. and then they looked right at me.'], ['next', 'they said: you’re next.'], ['next', 'and then they got up.', 'sad']);
     await c.wait(900);
-    await c.say(['next', 'i’ve been very good. i haven’t moved.'], ['next', 'i thought, if everybody takes turns, properly, then it’s got to be me. sooner or later. it’s got to be.'], ['next', 'but there’s always one more. there’s always one more in front.']);
+    await c.say(['next', 'i’ve been very good. i haven’t moved.', 'glad'], ['next', 'i thought, if everybody takes turns, properly, then it’s got to be me. sooner or later. it’s got to be.', 'worried'], ['next', 'but there’s always one more. there’s always one more in front.', 'sad']);
     await c.emote('next', '?', 900);
-    await c.say(['next', 'you’re him. you’re orange.'], ['next', 'it was me, and then it was you.'], ['next', 'you had my go.']);
+    await c.say(['next', 'you’re him. you’re orange.', 'shock'], ['next', 'it was me, and then it was you.', 'sad'], ['next', 'you had my go.', 'cross']);
     await c.emote('ultraguy', '...', 1300);
-    await c.say(['next', 'was it good?']);
+    await c.say(['next', 'was it good?', 'worried']);
     await c.wait(1300);
-    await c.say(['', '(He thinks about it. The river. The oranges. Being shouted at by RIVET.)'], ['', '(He nods.)'], ['next', '...'], ['next', 'i want it back.']);
-  } else await c.say(['next', 'is it my turn NOW?']);
+    await c.say(['', '(He thinks about it. The river. The oranges. Being shouted at by RIVET.)'], ['', '(He nods.)'], ['next', '...'], ['next', 'i want it back.', 'cross']);
+  } else await c.say(['next', 'is it my turn NOW?', 'cross']);
   c.t.save();
   await c.fight(['next'], 'desk', {
     boss: true, tune: 'finalboss',
     lines: {
       half: [
-        ['next', 'why isn’t it WORKING? i’m next! i’ve had everybody else! there’s only you! why isn’t it ME?'],
-        ['tock', 'Oh, no. Oh, I see. It can’t. It can’t EVER be its go. There’s always somebody in front of it.'],
-        ['rivet', 'Who’s in front of it? There’s nobody left! There’s only...'],
-        ['cull', 'US.'],
-        ['pip', 'bwee?'],
-        ['rivet', '...So stop hitting it. We’ve all got a go saved up, haven’t we? All of us. WAIT. One after another. Let the poor thing past.'],
+        ['next', 'why isn’t it WORKING? i’m next! i’ve had everybody else! there’s only you! why isn’t it ME?', 'cross'],
+        ['tock', 'Oh, no. Oh, I see. It can’t. It can’t EVER be its go. There’s always somebody in front of it.', 'shock'],
+        ['rivet', 'Who’s in front of it? There’s nobody left! There’s only...', 'worried'],
+        ['cull', 'US.', 'shock'],
+        ['pip', 'bwee?', 'worried'],
+        ['rivet', '...So stop hitting it. We’ve all got a go saved up, haven’t we? All of us. WAIT. One after another. Let the poor thing past.', 'worried'],
       ],
     },
   });
@@ -101,17 +101,17 @@ const next: Scene = async (c) => {
   c.look(16, 9.4, 1.3);
   await c.out('n');
   await c.t.light(1400);
-  await c.say(['next', 'you’ve stopped.'], ['next', 'why’ve you stopped? it’s your go. it’s all of your go.']);
+  await c.say(['next', 'you’ve stopped.', 'worried'], ['next', 'why’ve you stopped? it’s your go. it’s all of your go.', 'worried']);
   await c.wait(700);
   await c.walk('ultraguy', 14.6, 12.2, 1.5); c.face('ultraguy', 'e');
   await c.say(['', '(He’s stepped to one side. He holds out the ticket. ADMIT ONE.)']);
   await c.wait(900);
-  await c.say(['next', '...me?'], ['rivet', 'After you, love.']);
+  await c.say(['next', '...me?', 'shock'], ['rivet', 'After you, love.', 'glad']);
   await c.wait(900);
   await c.walk('next', 16, 11.4, 1);
-  await c.say(['next', 'oh.'], ['next', 'what do i do? i’ve only practised the waiting.'], ['rivet', 'Anything you like.'], ['next', 'i don’t know what i AM. they never got that far. i’m only a head. they did the hands, and then they went.']);
+  await c.say(['next', 'oh.', 'shock'], ['next', 'what do i do? i’ve only practised the waiting.', 'worried'], ['rivet', 'Anything you like.', 'glad'], ['next', 'i don’t know what i AM. they never got that far. i’m only a head. they did the hands, and then they went.', 'sad']);
   await c.emote('cull', '!', 700);
-  await c.say(['cull', 'I HAVE A PENCIL.'], ['cull', 'I USED TO TAKE THINGS OUT WITH IT. I AM BETTER AT THIS.'], ['cull', 'I HAVE FOUR COLOURS. IT WAS A SET. WHICH WOULD YOU LIKE?'], ['next', 'can he pick? he’s had a go. he’d know a good one.']);
+  await c.say(['cull', 'I HAVE A PENCIL.'], ['cull', 'I USED TO TAKE THINGS OUT WITH IT. I AM BETTER AT THIS.', 'glad'], ['cull', 'I HAVE FOUR COLOURS. IT WAS A SET. WHICH WOULD YOU LIKE?', 'glad'], ['next', 'can he pick? he’s had a go. he’d know a good one.', 'glad']);
   const i = Math.max(0, await c.pick('What colour’s NEXT?', 'ORANGE. LIKE HIM', 'BLUE. LIKE THE SEA', 'GREEN. LIKE THE LONG WAY ROUND', 'PINK. WHY NOT')), colour = COLOURS[i];
   c.noise('powerUp'); c.t.flash();
   c.gone('next'); c.set('next', `next_${colour}`);
@@ -119,16 +119,16 @@ const next: Scene = async (c) => {
   c.look(16, 11.4, 0.8);
   await c.wait(1800);
   await c.emote('nextdone', '!', 900);
-  await c.say(['next', 'oh!'], ['next', 'oh, look. look at my hands.'], ['rivet', 'You’re only LITTLE.'], ['next', 'i was on tiptoe. so they’d see me.']);
+  await c.say(['next', 'oh!', 'shock'], ['next', 'oh, look. look at my hands.', 'glad'], ['rivet', 'You’re only LITTLE.', 'shock'], ['next', 'i was on tiptoe. so they’d see me.']);
   await c.wait(900);
-  await c.say(['next', 'is that it? is that my go? do i have to stop now?'], ['tock', 'No. No, that’s... I think that’s just you started.'], ['next', 'what happens to the turns?']);
+  await c.say(['next', 'is that it? is that my go? do i have to stop now?', 'worried'], ['tock', 'No. No, that’s... I think that’s just you started.', 'glad'], ['next', 'what happens to the turns?', 'worried']);
   await c.wait(600);
-  await c.say(['', 'Everybody looks at ULTRAGUY. He looks at the ticket. He tears it in half, and in half again, and there’s a bit each.'], ['rivet', 'I think we just all have a go, love. At once. It’s a bit of a racket, but you get used to it.']);
+  await c.say(['', 'Everybody looks at ULTRAGUY. He looks at the ticket. He tears it in half, and in half again, and there’s a bit each.'], ['rivet', 'I think we just all have a go, love. At once. It’s a bit of a racket, but you get used to it.', 'glad']);
   await c.wait(700);
   await c.say(['', 'There’s one more bit of paper on the desk. It’s been under NEXT’s feet the whole time. It’s in the Creator’s writing.'], ['', '“Everybody gets a go. That was the whole idea. Back in a minute.”']);
   if (!c.g.notes.includes(5)) c.g.notes.push(5);
   await c.emote('cull', '...', 1000);
-  await c.say(['cull', 'SHOULD WE TURN OFF THE LIGHT?'], ['rivet', '...No. Leave it on.'], ['pip', 'bwee.']);
+  await c.say(['cull', 'SHOULD WE TURN OFF THE LIGHT?'], ['rivet', '...No. Leave it on.', 'sad'], ['pip', 'bwee.', 'glad']);
   await c.t.dark(1800);
   await home(c, colour);
 };
@@ -145,15 +145,15 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
   await c.t.light(2200);
   await c.wait(1500);
   await c.say(
-    ['mayor', 'and in CONCLUSION, on behalf of HALFWAY, which has, I’m told, been going for a week and three days without a stop'],
-    ['major', 'He’s been doing this since half past two.'],
-    ['mayor', 'I would like to welcome our newest resident! Who’s going in the old lamp house! And who’s asked me to keep it SHORT!'],
-    ['next', 'you can have as long as you like. i don’t mind. i’m not waiting for anything.'],
+    ['mayor', 'and in CONCLUSION, on behalf of HALFWAY, which has, I’m told, been going for a week and three days without a stop', 'glad'],
+    ['major', 'He’s been doing this since half past two.', 'glad'],
+    ['mayor', 'I would like to welcome our newest resident! Who’s going in the old lamp house! And who’s asked me to keep it SHORT!', 'glad'],
+    ['next', 'you can have as long as you like. i don’t mind. i’m not waiting for anything.', 'glad'],
   );
   await c.wait(700);
   c.clockwards(0.86);
   await c.wait(1500);
-  await c.say(['', 'There’s a clock, up on the roof of the workshop. It isn’t little. RIVET did the works, and CULL did the face.'], ['rivet', 'I’d the bits lying about. It goes up to twelve, and then it goes round again. I’ve checked.']);
+  await c.say(['', 'There’s a clock, up on the roof of the workshop. It isn’t little. RIVET did the works, and CULL did the face.'], ['rivet', 'I’d the bits lying about. It goes up to twelve, and then it goes round again. I’ve checked.', 'glad']);
   c.clock?.strike(); c.noise('bell', 0.8);
   await c.wait(1100);
   await c.say(['', 'It’s got two little doors in it, at the bottom, and they’re each on their own bit of wood.']);
@@ -162,7 +162,7 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
   c.add('t1', 'tick', 18.2, 9.8, 's'); c.add('t2', 'tock', 20, 9.8, 's'); c.f.leave('tock');
   await Promise.all([c.walk('t1', 18.4, 11.3, 1), c.walk('t2', 19.7, 11.3, 1)]);
   await c.emote('t1', '!', 800);
-  await c.say(['tick', 'You’ve sewn my button on.'], ['tock', 'I drew it. CULL helped. Is it straight?'], ['tick', 'It’s exactly right.'], ['tock', '...Tea?'], ['tick', 'Is it hot?'], ['', 'It’s hot.']);
+  await c.say(['tick', 'You’ve sewn my button on.', 'shock'], ['tock', 'I drew it. CULL helped. Is it straight?', 'glad'], ['tick', 'It’s exactly right.', 'glad'], ['tock', '...Tea?', 'glad'], ['tick', 'Is it hot?', 'glad'], ['', 'It’s hot.']);
   await c.wait(900);
   c.f.loose = true; c.f.put('pip', 16.4, 17.6); c.f.put('cull', 15, 18.4); c.f.put('rivet', 21.8, 18.8);
   c.look(19, 18.2, 0.72);
@@ -187,9 +187,9 @@ const home = async (c: Parameters<Scene>[0], colour: string): Promise<void> => {
 const bedtime: Scene = async (c) => {
   c.set('bedtime'); await c.wait(400); await c.out('n');
   await c.emote('ultraguy', '...', 900);
-  await c.say(['rivet', 'You’re asleep on your feet, love. When did you last go to bed?'], ['', 'He thinks about it. It’s been five chapters.'], ['tock', 'There’s a BED at the INN! It’s got the red roof, just up there on the left. It’s ever so quiet!']);
+  await c.say(['rivet', 'You’re asleep on your feet, love. When did you last go to bed?', 'worried'], ['', 'He thinks about it. It’s been five chapters.'], ['tock', 'There’s a BED at the INN! It’s got the red roof, just up there on the left. It’s ever so quiet!', 'glad']);
   c.look(8.5, 15, 0.9); await c.wait(1500); c.look();
-  await c.say(['rivet', 'Have a wander first, if you want. See how they’re all getting on. Then get your head down.'], ['cull', 'WE WILL SEE WHAT IS NEXT IN THE MORNING.']);
+  await c.say(['rivet', 'Have a wander first, if you want. See how they’re all getting on. Then get your head down.', 'glad'], ['cull', 'WE WILL SEE WHAT IS NEXT IN THE MORNING.']);
   await c.got('It’s not the end. CHAPTER SIX starts when he goes to BED, at the INN.');
   await c.in();
 };
@@ -197,7 +197,7 @@ const bedtime: Scene = async (c) => {
 export const FIVE: Chapter = {
   talk: {
     next, stapler,
-    resident: (c) => chat('resident', [[['next', 'i had an orange. then i had ANOTHER one. nobody stopped me.']], [['next', 'i went first at cards. i went first TWICE. DOT says that’s cheating. isn’t it good?']], [['next', 'do you ever just stand somewhere, and it isn’t for anything?'], ['', '(He does, as it goes.)']]]) as ReturnType<Scene>,
+    resident: (c) => chat('resident', [[['next', 'i had an orange. then i had ANOTHER one. nobody stopped me.', 'glad']], [['next', 'i went first at cards. i went first TWICE. DOT says that’s cheating. isn’t it good?', 'glad']], [['next', 'do you ever just stand somewhere, and it isn’t for anything?'], ['', '(He does, as it goes.)']]]) as ReturnType<Scene>,
   },
   things: { folder,
     sign_drawer: (c) => c.say(['', 'BOTTOM DRAWER. (MISC.) (REALLY MISC.)']),

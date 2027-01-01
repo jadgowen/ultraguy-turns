@@ -116,7 +116,7 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
 }
 
 /** A set of same-sized frames, side by side, and what of them glows. */
-export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** How much of it's only there to make room for whatever they're holding, either side. */ spare?: number; /** How much of that's only for swinging about in, so it's left off a picture of them. */ airy?: number; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
+export interface Sheet { w: number; h: number; n: number; names: Record<string, number>; canvas: HTMLCanvasElement; glow: HTMLCanvasElement; /** Stands this much smaller than it's drawn. */ scale?: number; /** How much of it's only there to make room for whatever they're holding, either side. */ spare?: number; /** How much of that's only for swinging about in, so it's left off a picture of them. */ airy?: number; /** Them talking, every way they might be feeling about it (moods.ts). */ moods?: () => Sheet; /** Where a shot comes out: dots across from the middle, and up from the ground. */ muzzle?: [number, number]; /** How much of the top of them fits their head in, for a portrait. */ close?: number }
 /** `top` and `side`: more room, for hats and things. */
 export function sheet(w0: number, h0: number, frames: Record<string, (p: Pix) => void>, { top = 0, side = 0 } = {}): Sheet {
   const w = w0 + side * 2, h = h0 + top;

@@ -1,11 +1,12 @@
 // Everybody who's flat: the party, and the people of Halfway. (ULTRAGUY's in ug.ts: there are a few of him.)
+import { features, lights, moodSheet, type Feeling } from './moods';
 import { hero, type Kind } from './ug';
 import { R as MADE, charm, cullBody, cullPen, dashBag, pipAerials, pipBits, pipHat, rivetTool, room, tockHammer, type On } from './worn';
 import { BLUR, FIGHT, K, Pix, and, arc, box, canvas, cap, ell, not, poly, sheet, type Ramp, type Sheet } from './pix';
 
 /** Frames everybody has: s0-s3, n0-n3, e0-e3 (walking; 0's standing), and for a fight, all facing right: FIGHT, in pix.ts. */
 export type Dir = 's' | 'n' | 'e';
-type Draw = (p: Pix, o: { dir: Dir; step: number; pose?: string; blink?: boolean }) => void;
+type Draw = (p: Pix, o: { dir: Dir; step: number; pose?: string; blink?: boolean; /** Only when it's their face that matters. */ feel?: Feeling }) => void;
 function person(w: number, h: number, draw: Draw, more?: { top: number; side: number }): Sheet {
   const f: Record<string, (p: Pix) => void> = {};
   for (const dir of ['s', 'n', 'e'] as const) for (let step = 0; step < 4; step++) f[`${dir}${step}`] = (p) => draw(p, { dir, step });
@@ -13,7 +14,7 @@ function person(w: number, h: number, draw: Draw, more?: { top: number; side: nu
   for (const pose of FIGHT) f[pose] = (p) => draw(p, { dir: 'e', step: 0, pose });
   // (A bit of room either side, for swinging things about in)
   const was = more?.side ?? 0, side = Math.max(was, 5);
-  return { ...sheet(w, h, f, { top: more?.top ?? 0, side }), airy: side - was };
+  return { ...sheet(w, h, f, { top: more?.top ?? 0, side }), airy: side - was, moods: () => moodSheet(w, h, (p, feel) => draw(p, { dir: 's', step: 0, feel }), more) };
 }
 
 // GUY ---------------------------------------------------------------------------------------------------------------------
@@ -21,7 +22,11 @@ function person(w: number, h: number, draw: Draw, more?: { top: number; side: nu
  *  got as far as thinking he might be orange. He had a scarf. `scarf`: what colour it got to be, in the end. */
 export function guy(kind: Kind, scarf?: string): Sheet {
   // (The scarf's put on in colours nobody else has got, so it can be found again)
-  const MARK: Ramp = ['#ff00f0', '#ff00f1', '#ff00f2', '#ff00f3'], ug = hero(kind, MARK), w = ug.canvas.width, h = ug.h, [c, g] = canvas(w, h), [gc, gg] = canvas(w, h);
+  const ug = hero(kind, ['#ff00f0', '#ff00f1', '#ff00f2', '#ff00f3']);
+  return { ...biro(ug, scarf), moods: () => biro(ug.moods!(), scarf) };
+}
+function biro(ug: Sheet, scarf?: string): Sheet {
+  const w = ug.canvas.width, h = ug.h, [c, g] = canvas(w, h), [gc, gg] = canvas(w, h);
   g.drawImage(ug.canvas, 0, 0);
   const d = g.getImageData(0, 0, w, h), p = d.data, was = p.slice(), glow = gg.createImageData(w, h), rgb = (x: string) => { const n = parseInt(x.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const LINE = rgb('#243074'), FAINT = rgb('#7c88c4'), PAPER = rgb('#fffef8'), DIM = rgb('#d4d6ec'), HATCH = rgb('#f49a44'), EYE = rgb('#b8ecdc'), S = scarf ? ramp(scarf).map(rgb) : [PAPER, PAPER, DIM, DIM];
@@ -36,10 +41,11 @@ export function guy(kind: Kind, scarf?: string): Sheet {
   return { ...ug, canvas: c, glow: gc };
 }
 /** Doodles: whatever else was on there. A pen that was nearly out. */
-const doodle = (w: number, h: number, body: (p: Pix, o: { side: boolean; y: number; l: number; r: number; dir: Dir }) => void, line = '#283470') => (): Sheet => person(w, h, (p, { dir, step, blink }) => {
+const doodle = (w: number, h: number, body: (p: Pix, o: { side: boolean; y: number; l: number; r: number; dir: Dir }) => void, line = '#283470') => (): Sheet => person(w, h, (p, { dir, step, blink, feel }) => {
   const y = step % 2 ? 0 : 1, side = dir === 'e', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0;
   body(p, { side, y, l, r, dir });
-  if (dir !== 'n') for (const e of side ? [w / 2 + 1, w / 2 + 5] : [w / 2 - 4, w / 2 + 2]) p.px(e, h * 0.42 + y + (blink ? 1 : 0), K, 2, blink ? 1 : 3);
+  if (feel) features(p, Math.round(w / 2) - 4, Math.round(w / 2) + 3, Math.round(h * 0.42 + y), 3, Math.round(w / 2), Math.round(h * 0.42 + y) + 5, feel);
+  else if (dir !== 'n') for (const e of side ? [w / 2 + 1, w / 2 + 5] : [w / 2 - 4, w / 2 + 2]) p.px(e, h * 0.42 + y + (blink ? 1 : 0), K, 2, blink ? 1 : 3);
   p.outline(line);
 });
 const BIRO: Ramp = ['#d0dcff', '#7088e0', '#4858b0', '#2c3878'], CARD: Ramp = ['#ffffff', '#fbf2dc', '#e4d2ac', '#b89c74'];
@@ -48,7 +54,7 @@ const BIRO: Ramp = ['#d0dcff', '#7088e0', '#4858b0', '#2c3878'], CARD: Ramp = ['
 const TEAL: Ramp = ['#8ae8d0', '#4ab8a8', '#2e8a84', '#1e5a5a'], DTEAL: Ramp = ['#4ab8a8', '#2e8a84', '#1e5a5a', '#143c40'];
 const RED: Ramp = ['#ff9a9a', '#e8505a', '#b82a3a', '#7a1a2a'], CREAM: Ramp = ['#ffffff', '#f4ead0', '#d8c8a0', '#a8987a'];
 const AMBER: Ramp = ['#fff1a0', '#ffd24a', '#ffc040', '#c88a20'], STEEL: Ramp = ['#eef2fa', '#b8c0d0', '#8a8fa8', '#55607a'], BOOT: Ramp = ['#6a6a7a', '#55556a', '#3c3a50', '#28263a'];
-export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pose, blink }) => {
+export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pose, blink, feel }) => {
   const SUIT = on.body === 'boiler' ? MADE.navy : TEAL, FAR = on.body === 'boiler' ? MADE.navy : DTEAL, BIB = on.extra === 'apron' ? MADE.lead : on.body === 'overalls' ? MADE.denim : on.body === 'boiler' ? MADE.navy : CREAM, legs = on.body === 'overalls';
   const up = step % 2 ? 1 : 0, l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, side = dir === 'e';
   if (pose === 'down') {
@@ -81,9 +87,22 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
   const eyes = dir === 's' ? [12.5, 19.5] : side ? [17.5, 23] : [];
   for (const ex of eyes) {
     if (blink || pose === 'hurt') { p.px(ex - 2 + x, 12 + y, K, 4, 1); continue; }
-    p.part(ell(ex + x, 12.5 + y, 2.6), AMBER, { glow: true }).px(ex - 0.5 + x, 12 + y, '#5a3408', 1, 2);
+    const wide = feel?.mood === 'shock';
+    p.part(ell(ex + x, 12.5 + y, wide ? 3.3 : 2.6), AMBER, { glow: true }).px(ex - 0.5 + x, (feel?.mood === 'sad' ? 13 : 12) + y, '#5a3408', 1, wide ? 1 : 2);
+    // Her goggles have got lids
+    if (feel?.mood) {
+      const s = ex < 16 ? 1 : -1, lid = (over: (u: number, v: number) => boolean) => p.part(and(ell(ex, 12.5 + y, 3), (xx, yy) => over((xx - ex) * s, yy - 12.5 - y)), feel.mood === 'glad' ? TEAL : RED, { shade: 0.3 });
+      if (feel.mood === 'glad') lid((_, v) => v > 0.7); else if (feel.mood === 'cross') lid((u, v) => v < u * 0.75 - 0.4); else if (feel.mood === 'worried') lid((u, v) => v < -u * 0.7 - 1); else if (feel.mood === 'sad') lid((u, v) => v < -u * 0.5 - 0.2);
+    }
   }
-  if (dir !== 'n') p.px((side ? 18 : 14) + x, 15 + y, K, 4, 1);
+  if (feel) {
+    const m = feel.mood, o = feel.open;
+    if (m === 'glad') { p.px(13, 14, K).px(18, 14, K).px(13, 15, K, 6, 1); if (o) p.px(14, 15, '#8a2030', 4, 2); }
+    else if (m === 'shock') p.px(15, 15, K, 2, o ? 3 : 2);
+    else if (m === 'cross') { p.px(14, 15, K, 4, o ? 2 : 1).px(13, 16, K).px(18, 16, K); if (o) p.px(14, 15, '#ffffff', 4, 1); }
+    else if (m === 'sad' || m === 'worried') { if (o) p.px(15, 15, K, 2, 2); else p.px(13, 16, K).px(14, 15, K, 2, 1).px(16, m === 'sad' ? 15 : 16, K, 2, 1).px(18, m === 'sad' ? 16 : 15, K); if (m === 'sad') p.px(23, 14, '#ffe08a', 1, 2, true); }
+    else p.px(14, 15, K, 4, o ? 2 : 1);
+  } else if (dir !== 'n') p.px((side ? 18 : 14) + x, 15 + y, K, 4, 1);
   if (side) {
     // The near arm, and what's in it
     const tool = (hx: number, hy: number, tx: number, ty: number) => rivetTool(p, on.hands, hx + x, hy + y, tx + x, ty + y);
@@ -106,7 +125,7 @@ export const rivet = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
 const MINT: Ramp = ['#d8fff0', '#8af0c8', '#4ab8a0', '#2a7a70'];
 /** It'd fit in a rucksack. Smaller than ULTRAGUY, always. */
 export const pip = (on: On = {}): Sheet => ({ ...pipDrawn(on), scale: 0.7 });
-const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink }) => {
+const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink, feel }) => {
   const flap = (step % 2 || pose === 'idle1' || pose === 'cast2' ? 2 : 0) + ({ win: -3, win2: 2, wind: 3, swing: -4, attack: -2, after: 1 }[pose ?? ''] ?? 0), cy = pose === 'down' ? 19 : 11 + ({ wind: 1.5, swing: -1, after: 1, win2: -1 }[pose ?? ''] ?? 0), cx = 13 + ({ wind: -3, swing: 4, attack: 2, after: -1, hurt: -2 }[pose ?? ''] ?? 0), thin = { wind: 0.9, swing: -0.8 }[pose ?? ''] ?? 0;
   if (pose !== 'down') p.part(poly([cx - 2.5, 19], [cx + 2.5, 19], [cx + ({ wind: 2, swing: -6, attack: -3 }[pose ?? ''] ?? 0), 24 + (step % 2)]), ['#ffffff', '#d8f8ff', '#8ae0ff', '#5ab0f0'], { glow: true, line: false }).part(box(cx - 3, 17, cx + 3, 20, 1), DTEAL);
   const blow = { wind: 2, swing: -3, attack: -1 }[pose ?? ''] ?? 0;
@@ -121,10 +140,11 @@ const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink 
     const fx = dir === 'e' ? cx + 3.5 : cx, w = '#ffffff';
     p.part(ell(fx, cy + 0.5, dir === 'e' ? 4.6 : 5.6, 4.8), ['#1c4a48', '#12302f', '#0c2524', '#0c2524'], { line: true });
     const [a, b] = dir === 'e' ? [fx - 1.8, fx + 1.4] : [fx - 3, fx + 1.6];
-    if (blink || pose === 'hurt' || pose === 'down' || pose === 'win2') p.px(a, cy, w, 2, 1, true).px(b, cy, w, 2, 1, true);
+    if (feel) lights(p, a, b, cy - 2, fx, cy + 3, feel, w);
+    else if (blink || pose === 'hurt' || pose === 'down' || pose === 'win2') p.px(a, cy, w, 2, 1, true).px(b, cy, w, 2, 1, true);
     else if (pose === 'wind' || pose === 'swing') p.px(a, cy - 1, w, 2, 2, true).px(b, cy - 1, w, 2, 2, true).px(a - 1, cy - 2, w, 1, 1, true).px(b + 2, cy - 2, w, 1, 1, true);
     else p.px(a, cy - 2, w, 2, 3, true).px(b, cy - 2, w, 2, 3, true);
-    if (pose === 'win' || pose === 'win2' || pose === 'cast' || pose === 'cast2' || pose === 'swing' || pose === 'attack') p.px(fx - 1, cy + 2, w, 3, 2, true); else if (pose !== 'hurt') p.px(fx - 1, cy + 3, w, 2, 1, true);
+    if (feel) { /* (That's its mouth done) */ } else if (pose === 'win' || pose === 'win2' || pose === 'cast' || pose === 'cast2' || pose === 'swing' || pose === 'attack') p.px(fx - 1, cy + 2, w, 3, 2, true); else if (pose !== 'hurt') p.px(fx - 1, cy + 3, w, 2, 1, true);
   }
   pipBits(p, on, cx, cy, dir);
   charm(p, on.extra, { pin: dir === 's' ? [cx + 5.5, cy + 5] : dir === 'e' ? [cx - 4.5, cy + 3] : [cx, cy + 3], hip: dir === 'e' ? [cx - 5, cy + 5] : [cx + 6, cy + 5], crown: [cx + (on.body === 'pointyhat' ? 5 : 1), cy - (on.body === 'pointyhat' ? 5 : 7)], feet: [[cx - 6, cy - 9], [cx + 4.6, cy - 8]] });
@@ -133,7 +153,7 @@ const pipDrawn = (on: On): Sheet => person(26, 26, (p, { dir, step, pose, blink 
 
 // CULL: a big camera with one eye, and (these days) a pencil ----------------------------------------------------------------
 const SLATE: Ramp = ['#a8b4d0', '#6a7494', '#454c68', '#2a2e46'], DSLATE: Ramp = ['#6a7494', '#454c68', '#2a2e46', '#1e2036'], PALE: Ramp = ['#ffffff', '#f0ecff', '#cfc4f4', '#9a8ad0'], YEL: Ramp = ['#fff1a0', '#ffd24a', '#f0a830', '#b87820'];
-export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose, blink }) => {
+export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose, blink, feel }) => {
   const float = [0, 1, 2, 1][step] + (pose === 'idle1' || pose === 'cast2' ? 1 : pose === 'wind' || pose === 'after' ? 2 : pose === 'win2' ? 1 : 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -2 }[pose ?? ''] ?? 0, y = pose === 'down' ? 9 : pose === 'wait' ? 3 : float, side = dir === 'e';
   // A long coat of segments, that doesn't touch the ground
   for (let i = 0; i < 3; i++) p.part(poly([13 + i * 1.5 + x * 0.6, 23 + y + i * 4], [27 - i * 1.5 + x * 0.6, 23 + y + i * 4], [25 - i * 2 + x * 0.3, 29 + y + i * 4], [15 + i * 2 + x * 0.3, 29 + y + i * 4]), i % 2 ? SLATE : DSLATE);
@@ -145,7 +165,14 @@ export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose
   p.part(ell(14 + x, 5.5 + y, 4.8), SLATE).part(ell(23 + x, 5 + y, 5), SLATE).px(13 + x, 5 + y, K, 2, 2).px(22 + x, 4 + y, K, 2, 2);
   const eye = (cx: number, cy: number, r: number) => {
     p.part(ell(cx + x, cy + y, r + 1.6), STEEL).part(ell(cx + x, cy + y, r), ['#3a2e5a', '#2a2048', '#1e1638', '#1e1638']);
-    if (blink || pose === 'down' || pose === 'hurt') p.px(cx - 3 + x, cy + y, '#cfc4f4', 6, 1, true);
+    if (feel) {
+      // One eye, so the lid has to do all of it
+      const m = feel.mood, big = m === 'shock' ? 0.78 : m === 'worried' ? 0.42 : 0.58, down = m === 'sad' ? 1.6 : 0, LID: Ramp = ['#a8b4d0', '#6a7494', '#454c68', '#2a2e46'];
+      p.part(ell(cx, cy + y + down, r * big), PALE, { glow: true }).px(cx - 1.5, cy - 2 + y + down, '#ffffff', 1, 1, true);
+      if (m === 'shock') p.part(ell(cx, cy + y, 1), ['#3a2e5a', '#2a2048', '#1e1638', '#1e1638'], { line: false });
+      const over = m === 'glad' ? (_: number, yy: number) => yy > cy + y + 1 : m === 'cross' ? (xx: number, yy: number) => yy < cy + y - 1.4 + (xx - cx) * 0.24 : m === 'worried' ? (xx: number, yy: number) => yy < cy + y - 2.8 + Math.abs(xx - cx) * 0.4 : m === 'sad' ? (xx: number, yy: number) => yy < cy + y - 0.4 - (xx - cx) * 0.16 : null;
+      if (over) p.part(and(ell(cx, cy + y, r), over), LID);
+    } else if (blink || pose === 'down' || pose === 'hurt') p.px(cx - 3 + x, cy + y, '#cfc4f4', 6, 1, true);
     else p.part(ell(cx + x + (side ? 0.8 : 0), cy + y, r * 0.58), PALE, { glow: true }).px(cx - 1.5 + x, cy - 2 + y, '#ffffff', 1, 1, true);
   };
   if (side) {
@@ -154,7 +181,7 @@ export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose
     eye(28, 15.5, 5);
   } else {
     p.part(box(9, 9 + y, 31, 23 + y, 2.5), SLATE);
-    if (dir === 's') { p.part(poly([9, 9 + y], [4, 7 + y], [4, 25 + y], [9, 22 + y]), DSLATE).part(poly([31, 9 + y], [36, 7 + y], [36, 25 + y], [31, 22 + y]), DSLATE); eye(20, 15.5, 5.6); p.px(28, 11 + y, '#ff5a5a', 2, 2, true); }
+    if (dir === 's') { p.part(poly([9, 9 + y], [4, 7 + y], [4, 25 + y], [9, 22 + y]), DSLATE).part(poly([31, 9 + y], [36, 7 + y], [36, 25 + y], [31, 22 + y]), DSLATE); eye(20, 15.5, 5.6); p.px(28, 11 + y, feel?.open === false ? '#7a3040' : '#ff5a5a', 2, 2, feel?.open !== false); }
     else for (let i = 0; i < 4; i++) p.px(13, 12 + y + i * 2, '#2a2e46', 14, 1);
   }
   cullBody(p, on.body, x, y, dir);
@@ -175,7 +202,7 @@ export const cull = (on: On = {}): Sheet => person(40, 42, (p, { dir, step, pose
 
 // TICK and TOCK: the two little figures off a station clock. Brass, painted, with a key in the back ----------------------------
 const BRASS: Ramp = ['#fff4c0', '#f0c050', '#b88028', '#70481c'], ENAMEL: Ramp = ['#ffffff', '#fff6e4', '#e8d8b8', '#b09878'];
-const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (on: On = {}): Sheet => person(26, 32, (p, { dir, step, pose, blink }) => {
+const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (on: On = {}): Sheet => person(26, 32, (p, { dir, step, pose, blink, feel }) => {
   const side = dir === 'e', l = step === 1 ? 1.5 : 0, r = step === 3 ? 1.5 : 0;
   if (pose === 'down') { p.part(box(3, 22, 17, 31, 4), coat).part(ell(20, 26, 5.4), ENAMEL).part(box(21, 21, 25, 31, 1), dark).px(19, 24, K, 3, 1).px(19, 28, K, 3, 1).outline(); return; }
   const y = (pose === 'idle1' || pose === 'win2' || step % 2 ? 1 : 0) + (pose === 'wait' || pose === 'after' ? 2 : pose === 'wind' ? 1 : 0), x = { wind: -3, swing: 3, attack: 2, after: 3, hurt: -2 }[pose ?? ''] ?? 0, hop = pose === 'swing' ? 2 : 0;
@@ -192,9 +219,9 @@ const figure = (coat: Ramp, dark: Ramp, tickish: boolean) => (on: On = {}): Shee
   p.part(ell(13 + x, 9.4 + y, 6, 5.8), ENAMEL);
   if (dir !== 'n') {
     const [a, b] = side ? [14.4, 17.4] : [10.4, 14.6];
-    if (blink || pose === 'hurt') p.px(a + x, 10 + y, K, 2, 1).px(b + x, 10 + y, K, 2, 1); else p.px(a + x, 8.4 + y, K, 1, 3).px(b + x, 8.4 + y, K, 1, 3);
+    if (feel) features(p, 10, 15, 9, 2, 13, 13, feel); else if (blink || pose === 'hurt') p.px(a + x, 10 + y, K, 2, 1).px(b + x, 10 + y, K, 2, 1); else p.px(a + x, 8.4 + y, K, 1, 3).px(b + x, 8.4 + y, K, 1, 3);
     p.px(a - 1 + x, 12 + y, '#f09a90', 2, 1).px(b + 1 + x, 12 + y, '#f09a90', side ? 1 : 2, 1);
-    p.px((a + b) / 2 + x, 13 + y, '#8a3a40', tickish ? 2 : 1, 1);
+    if (!feel) p.px((a + b) / 2 + x, 13 + y, '#8a3a40', tickish ? 2 : 1, 1);
   }
   // A station cap: TICK's straight, TOCK's on the back of his head
   const t = tickish ? 0 : -1.4;
@@ -221,7 +248,7 @@ export const tick = figure(['#ffb0a0', '#e0484c', '#a82838', '#661828'], ['#b86a
 
 // DASH: a postie. She's leaning forward, and she isn't even going anywhere yet ------------------------------------------------
 const POST: Ramp = ['#ffa898', '#e8484a', '#b02c40', '#701c34'], NAVY: Ramp = ['#7a8ac8', '#3c4a88', '#28305e', '#181c3c'], SKIN: Ramp = ['#ffd8b8', '#d89a70', '#a86848', '#6c3c30'], HAIR: Ramp = ['#8a5a3c', '#54301f', '#3a2018', '#281410'], CANVAS: Ramp = ['#fff0c8', '#d8b878', '#a08048', '#685030'];
-export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose, blink }) => {
+export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose, blink, feel }) => {
   const side = dir === 'e', l = step === 1 ? 3 : 0, r = step === 3 ? 3 : 0;
   if (pose === 'down') { p.part(box(2, 27, 18, 34, 3), POST).part(box(1, 28, 5, 34, 1), NAVY).part(ell(22, 28, 5.6), SKIN).part(box(23, 22, 28, 32, 2), NAVY).px(21, 27, K, 3, 1).px(21, 30, K, 3, 1).outline(); return; }
   const TOP = on.body === 'windowed' ? MADE.paper : POST, SHORTS = on.body === 'shorts';
@@ -245,8 +272,8 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
   if (dir !== 'n') {
     p.part(and(ell(15 + x, 8 + y, 6.8, 6.2), (xx, yy) => yy < 5 + y || (side && xx < 11 + x)), HAIR);
     const [a, b] = side ? [16.4, 19.4] : [12, 17];
-    if (blink || pose === 'hurt') p.px(a + x, 9 + y, K, 2, 1).px(b + x, 9 + y, K, 2, 1); else p.px(a + x, 7.6 + y, K, 1.6, 3).px(b + x, 7.6 + y, K, 1.6, 3);
-    p.px(a - 1 + x, 11 + y, '#f08a78', 2, 1).px(b + 1 + x, 11 + y, '#f08a78', 1, 1).px((a + b) / 2 + x, 12 + y, '#8a3a40', 2, 1);
+    if (feel) features(p, 12, 18, 8, 2, 15, 12, feel); else if (blink || pose === 'hurt') p.px(a + x, 9 + y, K, 2, 1).px(b + x, 9 + y, K, 2, 1); else p.px(a + x, 7.6 + y, K, 1.6, 3).px(b + x, 7.6 + y, K, 1.6, 3);
+    p.px(a - 1 + x, 11 + y, '#f08a78', 2, 1).px(b + 1 + x, 11 + y, '#f08a78', 1, 1); if (!feel) p.px((a + b) / 2 + x, 12 + y, '#8a3a40', 2, 1);
   }
   // A cap, with a badge on. The peak goes first
   p.part(and(ell(15 + x, 5.4 + y, 7.2, 5.4), (_, yy) => yy < 5 + y), NAVY);
@@ -270,7 +297,7 @@ export const dash = (on: On = {}): Sheet => person(30, 36, (p, { dir, step, pose
 
 // STILE: a small turnstile, that's ever so pleased to see you ----------------------------------------------------------------
 const LIME: Ramp = ['#eaffb0', '#9ad84a', '#5ca038', '#2f6034'], CHROME: Ramp = ['#ffffff', '#c8d0e4', '#8a94b0', '#525a78'], FACE: Ramp = ['#2a3a40', '#1c2a30', '#142024', '#142024'];
-export const stile = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pose, blink }) => {
+export const stile = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pose, blink, feel }) => {
   const ARMS = on.hands === 'goldarms' ? BRASS : on.hands === 'newarms' ? MADE.glass : CHROME, KNOB: Ramp = on.hands === 'goldarms' ? MADE.white : on.hands === 'newarms' ? MADE.blue : ['#ffd0c0', '#f0705a', '#c04038', '#7a2028'], thick = on.hands ? 1.9 : 1.5;
   const side = dir === 'e', down = pose === 'down', l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = down ? 7 : (pose === 'idle1' || step % 2 || pose === 'cast2' ? 1 : 0) + ({ wait: 3, win: -2, wind: 2, after: 1 }[pose ?? ''] ?? 0), x = { wind: -3, swing: 4, attack: 3, after: 2, hurt: -3 }[pose ?? ''] ?? 0;
   // Four bolts' worth of feet. It's still getting used to them
@@ -283,8 +310,8 @@ export const stile = (on: On = {}): Sheet => person(32, 34, (p, { dir, step, pos
     const fx = side ? 17 + x : 15;
     p.part(box(fx - 7, 14.6 + y, fx + 6, 23.4 + y, 2), FACE);
     const g = '#c8ff8a', shut = blink || pose === 'hurt' || down;
-    for (const e of [fx - 3.4, fx + 1.8]) if (shut) p.px(e, 19 + y, g, 2, 1, true); else p.px(e, 17 + y, g, 2, 3, true);
-    if (!shut) p.px(fx - 2, 21.4 + y, g, 3, 1, true);
+    if (feel) lights(p, fx - 4, fx + 2, 16, fx, 21, feel, feel.mood === 'cross' ? '#ffb070' : g); else for (const e of [fx - 3.4, fx + 1.8]) if (shut) p.px(e, 19 + y, g, 2, 1, true); else p.px(e, 17 + y, g, 2, 3, true);
+    if (!shut && !feel) p.px(fx - 2, 21.4 + y, g, 3, 1, true);
     p.px(9 + x, 26 + y * 0.6, '#eaffb0', 9, 1);
     // It's wearing the mat
     if (on.body === 'doormat' || on.body === 'welcomemat') { const Y = 24.6 + y * 0.6, red = on.body === 'welcomemat'; p.part(box(fx - 8, Y, fx + 6.4, Y + 6.4, 0.6), red ? MADE.green : MADE.wood).px(fx - 6, Y + 2, red ? '#fff6e4' : '#3a2010', 11, 1); for (let i = 0; i < 5; i++) p.px(fx - 6 + i * 2.4, Y + 3.6, red ? '#fff6e4' : '#3a2010', 1, 2); }
@@ -303,7 +330,7 @@ const ramp = (hex: string): Ramp => {
   return [mix([255, 250, 225], 0.5), mix([255, 240, 200], 0.24), hex, mix([30, 16, 60], 0.42)];
 };
 interface Look { skin: string; coat: string; legs: string; hair?: string; hat?: { kind: 'flat' | 'top' | 'rain' | 'hard' | 'beret' | 'goggles' | 'bun' | 'hood'; colour: string }; beard?: string; apron?: string; glasses?: boolean }
-const folk = (k: Look) => (): Sheet => person(20, 30, (p, { dir, step, blink }) => {
+const folk = (k: Look) => (): Sheet => person(20, 30, (p, { dir, step, blink, feel }) => {
   const l = step === 1 ? 2 : 0, r = step === 3 ? 2 : 0, y = step % 2 ? 0 : 1, side = dir === 'e', skin = ramp(k.skin), coat = ramp(k.coat);
   p.part(box(5.5, 22 - l * 0.5, 9.5, 29 - l, 1), ramp(k.legs)).part(box(10.5, 22 - r * 0.5, 14.5, 29 - r, 1), ramp(k.legs));
   if (!side) for (const [ax, d] of [[4.5, r], [15.5, l]]) p.part(cap(ax, 16 + y, ax, 21 + y - d, 1.8), coat).px(ax - 1, 22 + y - d, k.skin, 2, 2);
@@ -314,9 +341,10 @@ const folk = (k: Look) => (): Sheet => person(20, 30, (p, { dir, step, blink }) 
   if (k.hair) p.part(dir === 'n' ? ell(10, 8 + y, 6.4, 6.2) : and(ell(10, 8 + y, 6.4, 6.4), (x, yy) => yy < 6 + y || (side && x < 7.5)), ramp(k.hair));
   if (dir !== 'n') {
     const [a, b] = side ? [11, 14] : [7, 12];
-    for (const ex of [a, b]) p.px(ex, 8 + y + (blink ? 1 : 0), K, 1, blink ? 1 : 2);
+    if (!feel) for (const ex of [a, b]) p.px(ex, 8 + y + (blink ? 1 : 0), K, 1, blink ? 1 : 2);
     if (k.glasses) p.px(a - 1, 7 + y, '#55607a', 3, 1).px(b - 1, 7 + y, '#55607a', 3, 1).px(a + 2, 8 + y, '#55607a');
     if (k.beard) p.part(and(ell(side ? 11.5 : 10, 12 + y, 4.6, 3.6), (_, yy) => yy > 10.4 + y), ramp(k.beard));
+    if (feel) features(p, 7, 12, 8 + y, 2, 10, 12 + y, feel);
   }
   const h = k.hat;
   if (h) {
