@@ -31,9 +31,11 @@ import { ODD_AT, jobs } from './story/odd';
 import { ROUTES, roads } from './story/roads';
 import { SHOPS } from './story/shops';
 import { Cue, Lost, type Scene, type Theatre } from './story/cue';
-import { AGAIN, CRAWL, opening } from './story/one';
+import { AGAIN, opening } from './story/one';
+import { beginning } from './art/pictures';
 import { bringIn, copyOut } from './ui/backup';
 import { CUP, openMenu } from './ui/menu';
+import { pictures } from './ui/pictures';
 import { openShop } from './ui/shop';
 import { VOICES, stagehand, anyKey, ask, choose, clock, el, face, place, say, sleep } from './ui/ui';
 hand();
@@ -384,6 +386,19 @@ const which = (title: string, all: readonly (Game | null)[], ok: (i: number) => 
 }), true, at, 'saves');
 
 // The beginning --------------------------------------------------------------------------------------------------------------------
+/** How it started. They only get it by itself the once. */
+let seen = false;
+async function start(): Promise<void> {
+  seen = true; play('tender');
+  await pictures(beginning(art), { on: (i) => { if (i === 1) noise('select', 0.6, 0.5); else if (i === 3) setTimeout(() => noise('powerUp', 1, 0.7), 3000); else if (i === 4) noise('whoosh', 0.7, 0.8); else if (i === 5) setTimeout(() => noise('bell', 0.5, 0.6), 900); } });
+  hush(1);
+}
+/** Nobody's been here before: so start at the start. (It wants a button pressing first, or there's no music) */
+async function first(): Promise<void> {
+  if (Array.from({ length: SLOTS }, (_, k) => taken(k)).some(Boolean)) return title();
+  const w = el('crawl', `<p style="animation: none">SOMEBODY’S LEFT A LAMP ON.</p><p class="go"><span class="hands">${key('ok')}</span><span class="thumbs">Tap</span></p>`);
+  await anyKey(); w.remove(); await start(); await title();
+}
 async function title(): Promise<void> {
   busy = true; playing = false; due = 0;
   const all = Array.from({ length: SLOTS }, (_, k) => load(k)), at = latest(all), was = all[at] ?? null, more = all.some((s) => s?.flags.finished);
@@ -394,10 +409,11 @@ async function title(): Promise<void> {
   const t = el('title', `<h1>ULTRAGUY<span>TAKING TURNS</span></h1><div class="win pick"></div><div class="foot"><span class="thumbs">Tap to pick. Your left thumb walks.</span><span class="hands">${key('walk')} to walk · ${key('ok')} picks · ${key('back')} backs out · ${key('menu')} menu</span></div>`);
   const pick = t.querySelector<HTMLElement>('.pick')!, some = all.filter(Boolean).length;
   for (;;) {
-    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
+    const opts = [...(was ? [{ text: 'CONTINUE', side: some > 1 ? `GAME ${at + 1}` : undefined }] : []), ...(some > 1 ? [{ text: 'LOAD GAME' }] : []), ...(more ? [{ text: 'ANOTHER GO' }] : []), { text: 'NEW GAME' }, { text: 'HOW IT STARTED' }, { text: some ? 'BACK UP' : 'BRING A GAME IN' }], what = opts[await choose(pick, opts, { back: false })].text;
     pick.hidden = true;
     let i = at, old: Game | null = null, hard: Game['how'];
-    if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
+    if (what === 'HOW IT STARTED') { await dark(500); t.hidden = true; await start(); t.hidden = false; play('title'); void light(900); i = -1; }
+    else if (what === 'LOAD GAME') i = await which('Which one?', all, (k) => !!all[k], at);
     else if (what === 'ANOTHER GO') {
       const done = all.flatMap((s, k) => (s?.flags.finished ? [k] : []));
       i = done.length > 1 ? await which('Go round again with which?', all, (k) => done.includes(k), done.includes(at) ? at : done[0]) : done[0];
@@ -436,22 +452,26 @@ async function title(): Promise<void> {
 /** From the top. */
 async function begin(): Promise<void> {
   busy = true; playing = false; marked = '';
-  const c = el('crawl');
-  let skip = false;
-  const off = listen(() => { skip = true; }), tap = () => { skip = true; };
-  addEventListener('pointerdown', tap);
-  hush(2);
-  for (const l of g.round ? AGAIN : CRAWL) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
-  for (let k = 0; k < 14 && !skip; k++) await sleep(100);
-  off(); removeEventListener('pointerdown', tap);
-  c.remove();
-  if (!skip) await cue.card(g.round ? 'CHAPTER ONE, AGAIN' : 'CHAPTER ONE', 'THE LONG WAY ROUND');
+  if (g.round) await recap(); else { if (!seen) await start(); await cue.card('CHAPTER ONE', 'THE LONG WAY ROUND'); }
   enter('halfway', g.x, g.z, 's'); hush(0.1);
   playing = true;
   await scene(opening);
   tune();
   place('HALFWAY');
   free();
+}
+/** You've been here before. */
+async function recap(): Promise<void> {
+  const c = el('crawl');
+  let skip = false;
+  const off = listen(() => { skip = true; }), tap = () => { skip = true; };
+  addEventListener('pointerdown', tap);
+  hush(2);
+  for (const l of AGAIN) { if (skip) break; const p = document.createElement('p'); p.textContent = l; c.append(p); for (let k = 0; k < 20 && !skip; k++) await sleep(100); }
+  for (let k = 0; k < 14 && !skip; k++) await sleep(100);
+  off(); removeEventListener('pointerdown', tap);
+  c.remove();
+  if (!skip) await cue.card('CHAPTER ONE, AGAIN', 'THE LONG WAY ROUND');
 }
 
 // Round and round ----------------------------------------------------------------------------------------------------------------------
@@ -489,6 +509,6 @@ if (import.meta.env.DEV && (q.has('at') || q.has('fight'))) {
   playing = true; rest(g); g.once = +(q.get('once') ?? 0);
   enter(map, +x, +z, 'n'); stage.fade = 0;
   if (q.has('fight')) { const f = q.get('fight')!.split(',') as FoeId[]; void battle(f, q.get('in') ?? 'wood', { tune: FOES[f[0]].boss ? 'boss' : 'battle', bump: q.has('bump'), rescue: q.get('rescue')?.split(',') as HeroId[] | undefined }).then(() => light()).then(free); } else field!.free = true;
-} else void title();
-if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick, scene } });
+} else void first();
+if (import.meta.env.DEV) Object.assign(window, { ug: { get field() { return field; }, get fight() { return fight; }, get g() { return g; }, stage, press, lift, tick, scene, art } });
 requestAnimationFrame(frame);
