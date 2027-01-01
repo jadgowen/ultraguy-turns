@@ -107,7 +107,7 @@ export class Cue {
   async card(over: string, name: string): Promise<void> {
     await this.t.dark(700);
     const n = CHAPTERS[over];
-    if (n !== undefined) { noise('bell', 0.6); await pictures([opener(n, this.t.art, this.g.party.map((m) => m.id), over, name)]); return; }
+    if (n !== undefined) { noise('bell', 0.6); await pictures([opener(n, this.t.art, this.g.party.map((m) => m.id), over, name)], { foot: false }); return; }
     const w = el('crawl card', `<p>${over}</p><p class="big">${name}</p>`);
     noise('bell', 0.6);
     await sleep(3000);
