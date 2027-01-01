@@ -117,11 +117,10 @@ export class Field {
     if (key && !this.acts.has(key) && /^([se]|idle)\d$/.test(s.frame) && !this.free) { if (mood === 'shock') this.act(key, 'gasp', 650); else if (mood === 'sad') this.act(key, 'slump', 1500); }
   }
   /** Black along the top and the bottom, when it matters. */
-  private bars: HTMLElement | null = null;
-  wide(on: boolean): void { if (on === !!this.bars) return; if (on) { const b = (this.bars = el('bars', '<i></i><i></i>')); void b.offsetHeight; b.classList.add('on'); } else { const b = this.bars!; this.bars = null; b.classList.remove('on'); setTimeout(() => b.remove(), 700); } }
+  wide(on: boolean): void { document.body.classList.toggle('wide', on); }
   private acting(): void {
     const now = performance.now();
-    if (this.free && this.bars) { const b = this.bars; this.bars = null; b.classList.remove('on'); setTimeout(() => b.remove(), 700); }
+    if (this.free) this.wide(false);
     if (this.free && this.acts.size) for (const id of [...this.acts.keys()]) this.act(id, null);
     for (const [id, a] of this.acts) { const s = this.who(id), t = now - a.t0; if (!s) this.acts.delete(id); else if (t > a.ms) this.act(id, null); else s.set(a.what === 'laugh' && Math.floor(t / 150) % 2 ? 'laugh2' : a.what, a.flip); }
     for (const [s, j] of this.jolts) {
@@ -355,5 +354,5 @@ export class Field {
   hide(): void { this.prompt.style.display = 'none'; }
   leave(id: string): void { for (const m of [this.extras, this.npcs]) { m.get(id)?.s.dispose(); m.delete(id); } }
   keep(): void { this.g.map = this.map.id; this.g.x = this.pos.x; this.g.z = this.pos.z; }
-  dispose(): void { this.bars?.remove(); this.prompt.remove(); for (const b of this.bubbles) b.e.remove(); for (const p of this.extras.values()) p.s.dispose(); for (const s of this.party) s.dispose(); for (const n of this.npcs.values()) n.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
+  dispose(): void { this.prompt.remove(); for (const b of this.bubbles) b.e.remove(); for (const p of this.extras.values()) p.s.dispose(); for (const s of this.party) s.dispose(); for (const n of this.npcs.values()) n.s.dispose(); for (const s of this.world.sprites.values()) s.dispose(); this.world.dispose(); }
 }

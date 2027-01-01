@@ -265,4 +265,4 @@ body.large .equip-page .figure { height: 4em; } body.large .equip-page .figure c
 @media (min-width: 641px) { body.large .trying { gap: .15em; } }
 
 /* A big moment */
-.bars i { position: absolute; left: 0; right: 0; height: 8.5vh; background: #05040c; transition: transform .6s ease; } .bars i:first-child { top: 0; transform: translateY(-101%); } .bars i:last-child { bottom: 0; transform: translateY(101%); } .bars.on i { transform: none; }
+body.scene.wide #ui::before, body.scene.wide #ui::after { height: 11vh; }
