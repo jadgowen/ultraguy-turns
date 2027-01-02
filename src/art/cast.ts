@@ -7,7 +7,7 @@ import { ACTS, BLUR, FIGHT, HANDS, K, Pix, and, arc, box, canvas, cap, ell, not,
 /** Frames everybody has: s0-s3, n0-n3, e0-e3 (walking; 0's standing), and for a fight, all facing right: FIGHT, in pix.ts. */
 export type Dir = 's' | 'n' | 'e';
 type Draw = (p: Pix, o: { dir: Dir; step: number; pose?: string; blink?: boolean; /** Only when it's their face that matters. */ feel?: Feeling }) => void;
-function person(w: number, h: number, draw: Draw, more?: { top: number; side: number }): Sheet {
+export function person(w: number, h: number, draw: Draw, more?: { top: number; side: number }): Sheet {
   const f: Record<string, (p: Pix) => void> = {};
   for (const dir of ['s', 'n', 'e'] as const) for (let step = 0; step < 4; step++) f[`${dir}${step}`] = (p) => draw(p, { dir, step });
   f.blink = (p) => draw(p, { dir: 's', step: 0, blink: true });

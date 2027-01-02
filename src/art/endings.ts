@@ -172,7 +172,7 @@ export function ending(art: Art, f: Record<string, boolean>, did: (job: string) 
     g.drawImage(top, 0, 0);
     // Somebody new, every couple of seconds
     const t = Math.max(0, s - 2.4), i = Math.floor(t / 2), k = ease((t % 2) / 1.3); who(g, art, NEW[i % NEW.length], 's0', 222, 152, { size: 1.9, done: s < 2.4 ? 0 : k, tall: spring((t % 2) / 0.4 + (s < 2.4 ? 1 : 0)) });
-    who(g, art, next, k > 0.95 ? 'cheer' : tick(s, 3) ? 'hug' : 'idle0', 158, 172, { size: 2.1, flip: true }); who(g, art, guy, k > 0.95 ? 'cheer' : tick(s, 1.2) ? 'point' : 's0', 92, 172, { size: 2.3 }); who(g, art, 'comma', `e${tick(s, 2) * 2}`, 36, 172 - (tick(s, 2) ? 3 : 0), { size: 1.7 });
+    who(g, art, next, k > 0.95 ? 'cheer' : tick(s, 3) ? 'hug' : 'point', 158, 172, { size: 2.1 }); who(g, art, guy, k > 0.95 ? 'cheer' : tick(s, 1.2) ? 'point' : 's0', 92, 172, { size: 2.3 }); who(g, art, 'comma', `e${tick(s, 2) * 2}`, 36, 172 - (tick(s, 2) ? 3 : 0), { size: 1.7 });
   });
 
   // And --------------------------------------------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ export function ending(art: Art, f: Record<string, boolean>, did: (job: string) 
     g.drawImage(road, 0, 0); glow(g, 160, 104, 120, '#ffc060', 0.75); glow(g, 160, 108, 30, '#fff8d0', 1);
     // Off they go: and then he has a look round, to see if you're coming
     const k = ease((s - 2.2) / 6) * 0.42, f4 = Math.floor(s * 6) % 4, lot: [string, number, number][] = [['stile', -96, 148], ['dash', 100, 148], ['tock', -50, 152], ['cull', 60, 154], ['rivet', -84, 170], [guy, 92, 172], [next, 42, 174], ['pip', -38, 168]];
-    for (const [id, x, y] of lot) { const z = 1 - k; who(g, art, id, id === next ? 'idle0' : s < 2.2 ? 'n0' : `n${(f4 + Math.abs(x)) % 4}`, 160 + x * z, 122 + (y - 122) * z - (id === next && s > 2.2 ? Math.abs(Math.sin(s * 9)) * 2 : 0), { size: 1.7 * z }); }
+    for (const [id, x, y] of lot) { const z = 1 - k; who(g, art, id, s < 2.2 ? 'n0' : `n${(f4 + Math.abs(x)) % 4}`, 160 + x * z, 122 + (y - 122) * z, { size: 1.7 * z }); }
     const stop = s > 5.4, z = 1 - (stop ? ease(3.2 / 6) * 0.42 : k); who(g, art, 'ultraguy', stop ? (s > 6.2 ? 'up' : 's0') : s < 2.2 ? 'n0' : `n${f4}`, 160, 122 + 54 * z, { size: 1.9 * z });
   });
   return all;

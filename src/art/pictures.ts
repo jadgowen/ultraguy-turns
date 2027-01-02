@@ -202,7 +202,7 @@ export function beginning(art: Art): Picture[] {
       g.fillStyle = PENCIL; for (let x = 10; x < 552; x++) if (x % 17) g.fillRect(x, 138 + (x % 23 === 0 ? 1 : 0), 1, 1);
       QUEUE.forEach((id, i) => { const k = i === 7 ? 0 : ease((s - 0.5 - i * 0.62) / 0.6), x = 40 + i * 58; who(g, art, id, k >= 1 ? (Math.floor(s * 3 + i) % 6 ? 's0' : 'cheer') : i === 7 ? 'up' : 'e0', x, 138 - (k >= 1 && s - 1.1 - i * 0.62 < 0.4 ? Math.sin(((s - 1.1 - i * 0.62) / 0.4) * Math.PI) * 7 : 0), { done: k, size: 1.5, flip: i === 7 }); });
       // (There's somebody behind him. Hardly anybody notices)
-      who(g, art, 'next_orange', 'idle0', 40 + 8 * 58, 138, { pencil: true, size: 1.5, alpha: 0.16 + 0.1 * ease((s - 5) / 2) });
+      who(g, art, 'next_orange', 's0', 40 + 8 * 58, 138, { pencil: true, size: 1.5, alpha: 0.16 + 0.1 * ease((s - 5) / 2) });
       if (s > 5.6) { g.fillStyle = PENCIL; for (let i = 0; i < Math.min(3, Math.floor((s - 5.6) / 0.45) + 1); i++) g.fillRect(439 + i * 6, 72, 3, 3); }
       g.restore();
     } },

@@ -1,8 +1,8 @@
 // What's in the wood. Facing right, as everybody is; two frames of standing about, one of having a go, and one of being hit.
 import type { FoeId } from '../game/data';
-import { tick } from './cast';
+import { person, tick } from './cast';
 import { features, moodSheet } from './moods';
-import { K, Pix, and, box, cap, ell, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
+import { HANDS, K, Pix, and, box, cap, ell, not, poly, seeded, sheet, type Ramp, type Sheet } from './pix';
 
 const MOSS: Ramp = ['#d8f08a', '#8cc84a', '#4e8c38', '#2a5a34'], STONE: Ramp = ['#d0d4d8', '#9aa0a8', '#6a7080', '#454a5e'], BARK: Ramp = ['#d8a878', '#a87048', '#74462e', '#46281e'];
 const PAPER: Ramp = ['#ffffff', '#f6efdc', '#d8c8a8', '#a08c78'], CLOAK: Ramp = ['#b088e0', '#7a50b8', '#4c2f86', '#2e1c58'], BRASS: Ramp = ['#fff0b0', '#f0c050', '#b88028', '#74481c'], IRON: Ramp = ['#a8b0c8', '#6a7290', '#444a68', '#282c46'];
@@ -80,16 +80,27 @@ const nextArt = (fill?: Ramp): (() => Sheet) => () => {
   return { ...acted(70, 90, d, !!fill), moods: () => nextFace(fill) };
 };
 
-/** NEXT, once it's been finished. (It'd been on tiptoe) */
-export const nextDone = (fill: Ramp): (() => Sheet) => () => ({ moods: () => nextFace(fill), ...sheet(30, 34, Object.fromEntries(['idle0', 'idle1', 'sit', 'slump', 'gasp', 'cheer', 'laugh', 'laugh2', 'hug'].map((pose, i) => [pose, (p: Pix) => {
-  const y = pose === 'idle1' || pose === 'laugh2' ? 1 : pose === 'sit' ? 5 : 0, feel = ({ slump: 'sad', gasp: 'shock', cheer: 'glad', laugh: 'glad', laugh2: 'glad' } as const)[pose], up = pose === 'cheer' ? -11 : pose === 'gasp' ? -6 : 0;
-  p.part(poly([11, 18 + y], [19, 18 + y], [22, 32], [8, 32]), fill).part(ell(15, 11 + y, 8.6, 8.2), fill);
-  for (const x of pose === 'hug' ? [24, 28] : [4.5, 25.5]) p.part(ell(x, 24 + y + up, 2.6, 2.4), fill);
-  if (feel) features(p, 12, 18, 8 + y, 3, 15, 16 + y, { mood: feel, open: pose !== 'slump' });
-  else p.px(12, 9 + y, K, 2, 4).px(18, 9 + y, K, 2, 4).px(12, 9 + y, '#ffffff', 1, 1, true).px(18, 9 + y, '#ffffff', 1, 1, true).px(13, 15 + y, K).px(14, 16 + y, K, 4, 1).px(18, 15 + y, K);
+/** NEXT, once it's been finished, from every side. (It'd been on tiptoe) Nobody's rubbed the guide lines out at the back. */
+export const nextDone = (fill: Ramp): (() => Sheet) => () => ({ ...person(30, 34, (p, { dir, step, pose, blink, feel }) => {
+  const sat = pose === 'sit' || pose === 'down', y = sat ? 5 : pose === 'idle1' || pose === 'laugh2' || step % 2 ? 1 : 0, l = step === 1 ? 1 : 0, r = step === 3 ? 1 : 0, side = dir === 'e', sway = side ? 0 : r - l, act = HANDS[pose ?? ''];
+  const hand = (x: number, yy: number) => p.part(ell(x, yy, 2.6, 2.4), fill), foot = (x: number, yy: number) => p.part(ell(x, yy, 2.6, 1.7), fill);
+  // Whichever foot's going, and the hand that's behind
+  if (sat) { foot(10, 32); foot(20, 32); } else if (side) { const d = (l - r) * 4; foot(13 - d, 32 - r * 1.5); foot(17 + d, 32 - l * 1.5); } else { foot(11.5, 32 - l * 2); foot(18.5, 32 - r * 2); }
+  if (side && !act && pose !== 'hug') hand(pose === 'up' ? 8 : 18 - (l - r) * 5, 23.5 + y);
+  p.part(poly([11 + sway, 18 + y], [19 + sway, 18 + y], [22, 31], [8, 31]), fill).part(ell(15 + sway, 11 + y, 8.6, 8.2), fill);
+  if (act) for (const s of [-1, 1]) hand(15 + s * (10.5 + act[0]), 18 + y + act[1]);
+  else if (pose === 'hug') { hand(24, 21 + y); hand(27, 23.5 + y); }
+  else if (pose === 'point' || pose === 'attack' || pose === 'swing') hand(28, 19 + y);
+  else if (pose === 'win' || pose === 'win2' || pose === 'cast' || pose === 'cast2') hand(24, 11 + y);
+  else if (side) hand(13 + (l - r) * 5, 24.5 + y);
+  else { hand(4.5 + sway, 24 + y - r * 2); hand(25.5 + sway, 24 + y - l * 2); }
+  if (dir === 'n') { p.line(15 + sway, 4 + y, 15 + sway, 17 + y, fill[2]).line(8 + sway, 11 + y, 22 + sway, 11 + y, fill[2]); p.outline(); return; }
+  const a = (side ? 15 : 12) + sway, b = (side ? 20 : 18) + sway;
+  if (feel) features(p, a, b, 8 + y, 3, 15 + sway, 16 + y, feel);
+  else if (pose === 'hurt' || pose === 'down' || blink) p.px(a, 11 + y, K, 2, 1).px(b, 11 + y, K, 2, 1).px(a + 2, 16 + y, K, 3, 1);
+  else { const up = pose === 'up' ? 2 : 0; p.px(a, 9 + y - up, K, 2, 4).px(b, 9 + y - up, K, 2, 4).px(a, 9 + y - up, '#ffffff', 1, 1, true).px(b, 9 + y - up, '#ffffff', 1, 1, true); const m = side ? 16 : 13 + sway; p.px(m, 15 + y, K).px(m + 1, 16 + y, K, side ? 2 : 4, 1).px(m + (side ? 3 : 5), 15 + y, K); }
   p.outline();
-  if (pose === 'slump') p.lean(0, 3);
-}]))) });
+}), moods: () => nextFace(fill) });
 
 const BLOT: Ramp = ['#8a90d0', '#34386a', '#1e2040', '#10122a'], WAX: Ramp = ['#ffc0b0', '#e04850', '#a82440', '#64142c'], RIB: Ramp = ['#d8c8ff', '#8c70e0', '#5c44a8', '#382870'];
 /** What it says. It's said four for years; then it's five; and in the end there's nobody waiting at all. */
